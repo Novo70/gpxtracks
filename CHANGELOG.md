@@ -1,0 +1,77 @@
+# Changelog
+
+## 1.1.0 – 2026-12-19
+
+### Suche und Trackliste
+
+- Sofortsuche mit kombinierbaren, einzeln entfernbaren Filtern und gespeicherten Klappzuständen. Mit Strg+K (Mac: ⌘K) gelangst du direkt ins Suchfeld, mit Esc im Suchfeld löschst du den Suchtext.
+- Sortierbare Trackliste mit Länge, Dauer, Höhengewinn sowie Symbolen für Rundtracks und Streckentracks. Höhenauffälligkeiten erscheinen in der Liste bei gezielter Suche. Die Trackliste und die Übersichtskarte heben denselben Track beim Überfahren mit der Maus hervor.
+
+### Karte, Höhenprofil und Trackdetails
+
+- Karte, Höhenprofil und Trackdetails lassen sich in der Höhe anpassen; auf breiten Bildschirmen können Karte und Details nebeneinander mit einstellbarer Breite angezeigt werden. Die Aufteilung bleibt im Browser gespeichert. Trackdetails lassen sich maximieren; auf schmalen Bildschirmen scrollen Karte, Profil und Details gemeinsam.
+- Interaktives Höhenprofil: Auf der Karte und im Profil wird die jeweils zugehörige Position angezeigt und lässt sich fixieren. Ein Doppelklick im Profil zoomt auf die Strecke. Der Track-Editor verwendet einheitliche Höhen- und Kilometerachsen sowie denselben roten Positionsmarker.
+- Kartenwerkzeuge für Vollbild, Seitenleiste, Richtungspfeile, Sehenswürdigkeiten und Hintergrundkarte. Kompakte Kennzahlen und Ortsangaben, aufklappbare Detailabschnitte und Bearbeitungsaktionen direkt neben dem Tracknamen.
+
+### Import, Sicherung und Betrieb
+
+- Einzelne OSM-Geometrien mit Topologiefehlern brechen den Regionsimport nicht mehr ab. Ihre OSM-IDs stehen im Containerprotokoll.
+- GPX-Import per Drag & Drop mit Fortschritt und Ergebnis je Datei. Importierte und bereits vorhandene Tracks lassen sich direkt öffnen, mehrere neue Tracks gemeinsam anzeigen.
+- Einheitliche Download-Schaltflächen, verständlichere Hinweise zum Sicherungsverzeichnis, zur Auswahl externer Sicherungsdateien und zum Prüfbericht.
+- Höhengewinne werden für spätere Starts lokal zwischengespeichert. Die Bearbeitung von Zusatzdaten bleibt geöffnet, wenn eine laufende Höhenberechnung die gefilterte Liste verändert.
+- Übersichtliche Hauptnavigation; Versionsangabe, Lizenz und Hilfe unter **Einstellungen → Über gpxTracks**. Ausdrücklicher Sicherheitshinweis zur fehlenden integrierten Authentifizierung in der Anwendung und Dokumentation.
+
+### Hinweise zum Update
+
+Vor dem [Update](docs/INSTALLATION.md#update) eine [Sicherung](docs/SICHERUNG.md) erstellen. Das Archivformat bleibt unverändert. Die einmalige Übernahme älterer Hessen-Pilotdaten entfällt; Regionen lassen sich weiterhin über die Regionsverwaltung installieren.
+
+## 1.0.1 – 2026-12-18
+
+- Track-Editor überarbeitet: Werkzeugleiste mit Auswählen, Bereich, Ergänzen, Entfernen und Lücke schließen statt Auswahlliste „Kartenklick“. In schmalen Spalten stehen die Werkzeuge in zwei Zeilen. Bei **Entfernen** löscht ein Einzelklick den getroffenen Punkt, ein Doppelklick zoomt nur. Darunter stehen Auswahl entfernen und Kürzen. Ausgewählte Punkte lassen sich direkt am Griff verschieben.
+- Übersichtliche Auswahlkarte mit Navigation, „In Karte zeigen“ und „Alle Punkte“. Werkzeugleiste und Hinweis auf ungespeicherte Änderungen bleiben beim Scrollen sichtbar, geänderte Werte sind in der Speichervorschau hervorgehoben.
+- Neu im Editor: Höhen glätten, Umschalt-Klick zum Erweitern, Profil-Hover mit Markierung in der Karte und Tastenkürzel. Höhenprofil und Abschnitte lassen sich einklappen, der Zustand bleibt im Browser gespeichert. Bei geschlossenem Profil erhält die Karte mehr Platz.
+- Einzeltrackansicht und Track-Editor zeigen Start, Ziel und Richtungspfeile einheitlich an. Im Editor lassen sich Aufzeichnungslücken mit Kartenklicks schließen. Höhe und Zeit der neuen Punkte werden nach Wegstrecke interpoliert.
+- Installation mit einer Compose-Datei. Ein separates Docker-Volume oder ein über `GPX_BACKUP_DIR` eingebundener Ordner dient als Sicherungsziel. Beim [Update](docs/INSTALLATION.md#update) die bisherige lokale Compose-Datei vorher sichern.
+- SQLite-Sicherungen vom Gerät oder aus dem Sicherungsordner prüfen und nach ausdrücklicher Bestätigung wiederherstellen. Der vorherige Stand bleibt als Download verfügbar.
+- Größenlimit für Sicherungsprüfungen, konfigurierbare IP-Bindung und Schutz vor Einbettung in fremde Seiten. Build-Werkzeuge aktualisiert und den privaten Repository-Link aus Ortsanfragen entfernt.
+- Anwendungslizenz AGPL-3.0-only hinterlegt. Karten mit Leaflet direkt eingebunden. Schnellstart, Ansichten mit Beispieldaten und automatisierte Prüfungen in GitHub Actions ergänzt.
+- Die Titelleiste zeigt das neue gpxTracks-Logo (Tracksymbol mit Schriftzug, als SVG) neben der Versionsnummer. Das Favicon verwendet dasselbe Tracksymbol.
+
+## 1.0.0 – 2026-12-17
+
+Erstes reguläres Release von gpxTracks. Die folgenden Funktionen fassen die Entwicklung seit den Vorabständen `v0.1` bis `v0.7` zusammen.
+
+### Tracks archivieren und finden
+
+- Mehrere GPX-Dateien importieren, identische Dateien erkennen und Originale unverändert herunterladen.
+- Tracks mit Namen, Trackart, Tags, Wetter, Schwierigkeit und Verkehrsmittel ergänzen. Manuelle Ortskorrekturen bleiben auch bei einer neuen Zuordnung erhalten.
+- Freitext, Zeitraum, Länge, Zusatzdaten und Höhenauffälligkeiten kombinieren. Die Umkreissuche unterstützt Ortsnamen, Koordinaten und Kartenklicks.
+- Übersichtskarte, Einzeltrack und aufklappbare Trackdetails nutzen. Auf dem Smartphone lässt sich zwischen Liste und Karte wechseln.
+
+### Orte und Sehenswürdigkeiten
+
+- Regionale OpenStreetMap-Daten direkt auf dem NAS verwalten. Die lokale Auswertung erkennt Ortschaften, Stadtteile, Gemeinden und Sehenswürdigkeiten entlang der Strecke.
+- Lokale Daten, Online-Dienste oder eine Kombination auswählen. Für Ortslagen und POI-Kategorien lassen sich eigene Abstände festlegen.
+- Unter **Dienste & Regionen** den Katalog aktualisieren, Regionen installieren, Fortschritt prüfen und fehlgeschlagene Abfragen wiederholen.
+
+### Höhenprofil und Track-Editor
+
+- Geglättete Höhenkurve mit geprüften Extremwerten und Streckenorten anzeigen. Die Details erläutern die Berechnung und verknüpfen auffällige Messungen mit Karte und Editor.
+- Einzelne Ausreißer werden für die Auswertung korrigiert. Auffällige Messreihen werden zur Prüfung markiert. Hinweise in der Trackliste erscheinen nur bei gezielter Suche.
+- Punkte verschieben, einfügen oder entfernen, Start und Ziel kürzen und Höhen für einzelne Punkte oder markierte Bereiche ändern. Zeiten ergänzter Abschnitte lassen sich eingeben oder schätzen.
+- Vor dem Speichern die Auswirkungen vergleichen. Gespeicherte Änderungen lassen sich zurücknehmen oder vollständig auf das Original zurücksetzen.
+
+### Sicherung und Betrieb
+
+- Konsistente SQLite-Sicherungen herunterladen oder direkt auf dem NAS erstellen und prüfen. Automatische Sicherungen mit Zeitplan und Aufbewahrung sind optional.
+- Bearbeitete Tracks, aktuelle Fassungen oder Originaldateien als ZIP oder direkt auf das NAS exportieren. Auf Wunsch aktualisiert gpxTracks bearbeitete GPX-Dateien nach dem Speichern.
+- Einheitliche Kopfzeilen mit Versionsnummer, thematisch gruppierte Einstellungen und ein filterbares Betriebsprotokoll. Die Weboberfläche und die API melden dieselbe Version. Der Dateizusatz für bearbeitete Tracks gilt für Einzel- und Sammelexporte.
+
+- Neues Symbol für den Browser-Tab. Historische Access-Dateien bei `git archive` ausgeschlossen und fünf Python-Cachedateien entfernt.
+- Anleitung an die Orts- und POI-Listen angepasst, Git-Updates per Release-Tag beschrieben und Datenbankspalten für Bearbeitungen und NAS-Exporte ergänzt.
+
+### Hinweise zum Umstieg
+
+Vor dem [Update](docs/INSTALLATION.md#update) eine [Sicherung](docs/SICHERUNG.md) erstellen. Projektname, Datenvolume, eigene Compose-Datei und `.env` beibehalten. Beim Start ergänzt die Anwendung fehlende Datenbankstrukturen. Ein GPX-Neuimport ist nicht erforderlich.
+
+Der direkte NAS-Export benötigt einen beschreibbaren Ordner unter `/backup`. Downloads funktionieren auch ohne diese Freigabe. Die SQLite-Sicherung enthält die Trackoriginale und den Bearbeitungsverlauf. Installierte OSM-Regionen und der separat gespeicherte API-Schlüssel sind darin nicht enthalten.

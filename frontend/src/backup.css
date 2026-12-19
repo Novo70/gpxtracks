@@ -1,0 +1,13 @@
+.backups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;overflow-wrap:anywhere}
+.backup-card{background:white;border:1px solid var(--line);border-radius:8px;padding:18px;min-width:0}
+.backup-card:last-of-type,.backup-target,.backups>p{grid-column:1/-1}
+.backup-card label{margin-top:12px}
+.backup-actions,.backup-target{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.backup-target{justify-content:space-between}
+.backup-actions{margin:14px 0 6px}
+.backup-card small{margin-top:5px}
+@media(max-width:740px){.backups{grid-template-columns:100%;gap:10px}.backup-card{padding:12px}}
+.restore{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.restore summary{cursor:pointer;font-weight:600;color:#963222}
+.restore input{max-width:18rem}
+.restore button:first-child:enabled{color:white;background:#9c3126;border-color:#9c3126}

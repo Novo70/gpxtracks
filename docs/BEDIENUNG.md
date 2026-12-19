@@ -1,0 +1,281 @@
+# Bedienung
+
+**Sicherheitshinweis:** gpxTracks besitzt keine integrierte Authentifizierung und keine Benutzer- oder Rollenverwaltung. Alle Personen und Geräte mit Netzwerkzugriff können über die Oberfläche und API sämtliche Tracks und persönliche Orts- und Zeitdaten lesen, herunterladen und verändern, Einstellungen ändern sowie das gesamte Archiv ersetzen. Die Anwendung ausschließlich in abgesicherten, vertrauenswürdigen Netzwerken oder über ein VPN für berechtigte Nutzer betreiben. Nicht direkt im Internet freigeben.
+
+Unter **Einstellungen → Über gpxTracks** findest du Version, Lizenz, Bedienungsanleitung und Versionshistorie. Die Kopfzeile zeigt das **gpxTracks**-Logo und auf Unterseiten zusätzlich den Seitennamen. In der Hauptansicht öffnest du dort die Verwaltungsseiten. Auf schmalen Bildschirmen findest du sie im **Menü**. Mit **← Zurück** oder der Zurück-Taste des Browsers kehrst du zur vorherigen Ansicht zurück. Du kannst auch direkt zwischen Seiten wechseln, etwa von `#einstellungen` zu `#dienste`.
+
+## Tracks importieren
+
+Unter **Importieren** eine oder mehrere Dateien auf die Ablagefläche ziehen oder über **GPX-Dateien auswählen** öffnen. Der Import startet sofort. Je nach Einstellungen ergänzt gpxTracks anschließend Orte und Sehenswürdigkeiten im Hintergrund. Die Anwendung zeigt den Fortschritt; den Tab bis zum Abschluss offen lassen. Nach einem Abbruch kann dieselbe Auswahl erneut importiert werden. Dieselben Dateiinhalte werden auch nach Umbenennung als Duplikat erkannt. Gleichnamige Dateien mit anderem Inhalt bleiben erhalten. Ein Fehler bei einer Datei verhindert den Import der übrigen nicht.
+
+Nach dem Import zeigt die Liste für jede Datei das Ergebnis. Mit **Track öffnen** gelangst du auch bei einem Duplikat zum vorhandenen Track. Bei mehreren neuen Tracks zeigt **Importierte Tracks anzeigen** diese gemeinsam auf der Karte und in der Liste. Beide Aktionen lösen die bisherige Suche ab. Mit **×** am Filter **Letzter Import** erweiterst du die Auswahl wieder auf den Bestand.
+
+Pro Datei (bis 32 MiB) entsteht ein Eintrag. Tracksegmente bleiben getrennt; Lücken zwischen ihnen zählen nicht zur Streckenlänge. Reine Wegpunkt- oder Routendateien ohne Trackpunkte werden abgewiesen.
+
+## Tracks suchen und anzeigen
+
+**Tracks suchen** filtert Liste und Übersicht nach einer kurzen Tippause. Das Suchfeld durchsucht die im Archiv vorhandenen Namen, Dateinamen, Beschreibungen, Orte, Sehenswürdigkeiten und Zusatzdaten. So findest du mit „Marburg“ Tracks, in deren Daten der Name vorkommt. **Strg+K** (Mac: **⌘K**) setzt den Fokus ins Suchfeld. **Esc** im Suchfeld oder **×** rechts im Feld löscht nur den Suchtext.
+
+**Umkreissuche** und **Weitere Filter** lassen sich einzeln aufklappen. Der Browser merkt sich beide Klappzustände. Gültige Änderungen wirken automatisch. Unter der Suche entfernt **×** an einem aktiven Filter nur dieses Kriterium. **Zurücksetzen** löscht die gesamte Suche. Bei einer leeren Trefferliste ist dafür auch **Suche zurücksetzen** verfügbar.
+
+Die Liste lässt sich nach Datum, Name, Länge, Dauer, Höhengewinn oder bei einer Umkreissuche nach Abstand sortieren. Die Dauer enthält Pausen. Beim ersten Start nach dem Update ergänzt der Server die Höhengewinne im Hintergrund und speichert sie für weitere Starts. Neue oder geänderte Tracks und geänderte Höhenparameter können eine Neuberechnung auslösen. Bis dahin steht dort „…“, bei fehlenden Werten „–“. Bei aktiven Höhenmetern als Filter erscheinen passende Tracks nach und nach.
+
+Fahre in der Übersicht mit der Maus über einen Eintrag oder eine Linie. Derselbe Track wird in der jeweils anderen Ansicht hervorgehoben. Die Strecke erscheint kräftig blau und breiter, die übrigen Tracks treten in den Hintergrund. Erst ein Klick öffnet den Track.
+
+- **Umkreissuche** aufklappen, um Tracks in der Nähe eines Punktes zu finden. Unter **Mittelpunkt** einen Ortsnamen eingeben und einen Treffer anklicken oder mit den Pfeiltasten und Enter auswählen. Bei Bedarf den Radius ändern. Der Mittelpunkt ist der gespeicherte Ortspunkt, bei Ortsflächen gegebenenfalls ein Punkt innerhalb der Fläche.
+- Alternativ **Punkt auf Karte wählen** und in die Karte klicken oder unter **Koordinaten eingeben** Breite und Länge eingeben, z. B. `51.3, 9.5`. Beides funktioniert unabhängig von Ortsdiensten.
+- Ein aktiver Umkreis bleibt mit Mittelpunkt und Radius in der Überschrift sichtbar. **×** entfernt nur den Umkreis. Beispiel für eine Kombination mit **Weitere Filter** ist die Eingabe „Burg“ unter **Tracks suchen** im Umkreis von 20 km um Marburg mit mindestens 5 km Tracklänge.
+
+Bei **Nur lokal** und **Lokal mit Online-Ergänzung** erscheinen ab zwei Zeichen bis zu zwölf Vorschläge aus installierten Regionen. Gleichnamige Orte lassen sich anhand der Gebietsangaben und bei Bedarf der Koordinaten unterscheiden. Die lokale Suche kennt Ortsnamen, keine Straßenadressen. Der Mischbetrieb bietet bei eingerichtetem [Ortsdienst](INSTALLATION.md#ortssuche-aktivieren) zusätzlich **Weitere Orte online suchen**. Bei **Online-Dienste** startet **Ort online suchen** oder Enter im Ortsfeld die Abfrage. Beim Tippen gehen keine Anfragen an externe Anbieter.
+
+Standardmäßig sind die Treffer nach dem kürzesten Abstand vom Suchmittelpunkt zur Strecke sortiert. **Abstand** ist die Luftlinie zum nächsten Punkt auf dem Track, nicht die Streckenlänge oder Anfahrtsdistanz. Lücken zwischen Segmenten zählen nicht. Ohne Umkreis gilt wieder die zeitliche Sortierung.
+
+Die Umkreissuche berücksichtigt den Streckenverlauf, nicht nur Start und Ziel. Ein vorhandener Textfilter schränkt die Umkreissuche zusätzlich ein. **Zurücksetzen** setzt die Suche zurück.
+
+### Übersicht und Einzeltrack
+
+Die Übersicht zeigt die Treffer der Liste, anfangs den gesamten Bestand. Die Legende ordnet Farben den Trackarten zu. Bei mehr als acht benannten Arten wiederholen sich Farben. Beim ersten Aufruf können die vereinfachten Vorschauen etwas Zeit benötigen. Beim Überfahren einer Strecke erscheinen Name, Startdatum und Länge. Eine Linie oder einen Listeneintrag auswählen, um den vollständigen Track mit Details zu öffnen. Der Pfeil **Zur Übersicht** links vom Tracknamen behält die Suche bei. Auf dem Smartphone zwischen **Liste** und **Karte** wechseln.
+
+In der Einzeltrackansicht und im Track-Editor markieren **Start** (grün) und **Ziel** (rot) die Endpunkte. Blaue Pfeile zeigen die Laufrichtung. Bei einem Rundtrack bleiben beide Beschriftungen sichtbar, auch wenn Start und Ziel zusammenfallen. In der Übersicht bleiben die Linien ohne Pfeile und Beschriftungen.
+
+### Kartenwerkzeuge
+
+Am rechten Kartenrand findest du die Werkzeuge. **Ganzer Track** passt den Kartenausschnitt wieder an den gesamten Track an. **Vollbild** nutzt das gesamte Browserfenster. Mit **Esc** oder der Schaltfläche oben rechts kehrst du zurück. Am großen Bildschirm lässt sich die **Trackliste** ausblenden. Auf dem Smartphone dienen dazu **Liste** und **Karte**.
+
+**Laufrichtung** schaltet die Pfeile um. Start und Ziel bleiben sichtbar. **Sehenswürdigkeiten** blendet vorhandene Treffer aus oder ein. Wählst du einen Treffer in den Details, erscheinen die Markierungen wieder. **Hintergrundkarte** schaltet die in den Einstellungen aktivierte Kartenquelle für die aktuelle Ansicht um.
+
+### Weitere Filter
+
+Unter **Weitere Filter** Zeitraum, Kilometer- und Höhengewinngrenzen, Trackart, Schwierigkeit, Verkehrsmittel und Tag nach Bedarf kombinieren. Alle Bedingungen einschließlich Text und Umkreis müssen zutreffen. Von und bis zählen mit; maßgeblich sind das gespeicherte Startdatum des aktuellen Tracks und die ungerundete Länge. Ohne Startzeit erscheint ein Track nur bei leerem Zeitraum. Tags mit Komma oder Semikolon trennen. **Unvollständige Zusatzdaten** findet Tracks mit mindestens einem leeren Eingabefeld, auch wenn bereits ein Name aus der Datei angezeigt wird.
+
+### Auffällige Höhendaten prüfen
+
+Die farbigen Hinweise und der Prüfstatus erscheinen in der Trackliste nur bei aktiver Suche nach auffälligen, korrigierten, fehlenden oder ungeprüften Höhenangaben. Die Hinweise in den Trackdetails bleiben unabhängig von der Suche sichtbar.
+
+1. **Weitere Filter → Höhendaten → Alle Auffälligkeiten** wählen. Wahlweise nur **Korrigierte Einzelmessungen**, **Auffällige Messreihen** oder **Fehlende Höhenangaben** auswählen. Letzteres umfasst Lücken und Tracks ganz ohne Höhenwerte.
+2. **Nur ungeprüfte Auffälligkeiten** aktivieren. Das Häkchen allein findet alle noch ungeprüften Auffälligkeiten. Andere Suchbedingungen gelten weiter. Mit **Zurücksetzen** lässt sich die Suche zuvor zurücksetzen.
+3. Einen Treffer öffnen und unter **Details zur Höhenberechnung** die Werte prüfen. **Als geprüft markieren** gilt für alle Hinweise dieses Tracks auf allen Geräten. Bei aktiver Beschränkung auf ungeprüfte Tracks fällt der Treffer sofort aus der Auswahl.
+4. Zum erneuten Prüfen das Häkchen entfernen und nach Aktualisierung der Liste beim Track **Prüfstatus zurücksetzen** wählen. Die Hinweise und Messwerte bleiben in beiden Fällen erhalten.
+
+Beim ersten Start nach dem Update prüft gpxTracks den Bestand lokal im Hintergrund. Neue Dateien werden nach dem Import automatisch berücksichtigt. Während die Fortschrittsanzeige läuft, können weitere Treffer hinzukommen. Fehlgeschlagene Prüfungen stehen im Protokoll und werden beim nächsten Start erneut versucht.
+
+## Einstellungen
+
+**Einstellungen** öffnet eine eigene Seite. Beim ersten Aufruf sind alle Bereiche geschlossen. Die Kurzinfos neben den Überschriften zeigen unter anderem die Datenquelle und den Suchradius. Einzelne Bereiche lassen sich unabhängig voneinander öffnen. **Alle aufklappen** und **Alle zuklappen** ändern alle Bereiche gleichzeitig. Der Browser merkt sich die Auswahl für die Sitzung im aktuellen Tab.
+
+- **Datenquellen** legt die Betriebsart und das Aktualisierungsintervall fest.
+- **Allgemein** enthält den Standardradius und die Grenze für Rundtracks.
+- **Kartendarstellung** enthält den Kartendienst und den Urheberhinweis.
+- **Höhenberechnung** steuert die Glättung.
+- **Orte und Ortssuche** enthält den Anbieter, Suchadressen und die automatische Online-Zuordnung einschließlich Zwischenorten.
+- **Sehenswürdigkeiten** enthält Overpass und die Kategorien für lokale und online gefundene Ziele.
+- **Sicherung & Export** legt die Unterordner im Sicherungsziel, die Dateinamen und die optionalen Automatiken fest.
+
+Unter **Dienste & Regionen** findest du Regionsdownloads, Katalog, lokale Auswertung, Dienststatus und Wiederholungen. Diese Aktionen wirken sofort. Bei deaktivierten Diensten öffnest du den jeweiligen Abschnitt und springst über die Schaltfläche zur passenden Einstellungsgruppe. Im Modus **Nur lokal** führt der Sprung für Online-Dienste zuerst zu **Datenquellen**. Beim Abschalten eines Dienstes bleiben eigene Adressen für das nächste Einschalten gespeichert.
+
+Unter **Sicherung** kannst du SQLite-Sicherungen erstellen, prüfen und nach Bestätigung als vollständiges Archiv wiederherstellen sowie bearbeitete Tracks, aktuelle Fassungen oder Originaldateien gesammelt im Sicherungsordner oder als ZIP speichern. Die [Anleitung zur Sicherung](SICHERUNG.md) beschreibt die Einrichtung.
+
+In der gpxTracks-Kopfzeile wird **Speichern** aktiv, sobald du etwas änderst. Es übernimmt die Änderungen für alle Geräte und führt zur vorherigen Ansicht zurück. Bei ungespeicherten Änderungen öffnet sich ein Dialog. **Abbrechen** oder die Escape-Taste lässt die Eingaben zur weiteren Bearbeitung stehen. **Verwerfen** wechselt ohne Speichern zum gewählten Ziel. **Speichern** wechselt erst nach erfolgreicher Übernahme dorthin.
+
+Bereits gestartete Aktionen wie Regionsimporte laufen weiter. Bei der Rückkehr zur Trackansicht bleiben Suchfelder, Auswahl und Scrollposition erhalten, sofern der Track weiterhin zu den Filtern passt.
+
+### Suchradius und Dienste
+
+Nach Änderungen andere offene Fenster neu laden. Der Standardradius (0,1–1000 km) gilt beim Öffnen und bei **Zurücksetzen**. Die Mindestpause für neue Ortsanfragen lässt sich auf 1,1–3600 Sekunden setzen. Zum Abschalten der Online-Ortssuche unter **Orte und Ortssuche** den Schalter **Online-Ortssuche für den Umkreis** ausschalten und speichern. Die Hintergrundkarte lädt bei eingerichtetem Kartendienst automatisch. Zum Abschalten **Hintergrundkarte automatisch laden** in den Einstellungen abwählen und speichern. Die Tracklinien bleiben sichtbar. [Adressen und Einrichtung](INSTALLATION.md#ortssuche-aktivieren).
+
+## Quellenangaben
+
+Bei aktiven OSM-Datenquellen steht der verlinkte Hinweis auf OpenStreetMap unten rechts auf der Karte, auch ohne Hintergrundkarte. Auf dem Smartphone erscheint er in der Listenansicht unter dem Suchformular. Die Quellenangabe eines anderen Kartenanbieters wird bei aktiver Hintergrundkarte zusätzlich angezeigt.
+
+## Platz für Karte und Trackdetails
+
+Ziehe am großen Bildschirm die Trennlinie über **Trackdetails** nach oben, um mehr Angaben zu sehen. Nach unten vergrößerst du die Karte. Deine Aufteilung bleibt im Browser gespeichert. Ein Doppelklick auf den Griff stellt die Standardaufteilung wieder her. Mit der Tastatur erreichst du den Griff über Tab. Die Pfeiltasten ↑ und ↓ verschieben ihn, Enter setzt ihn zurück.
+
+Ab 1280 Pixel Fensterbreite schaltet das Symbol **Nebeneinander anzeigen** neben der Überschrift der Trackdetails auf drei Spalten um. Die Trackliste bleibt links. Karte und Höhenprofil teilen sich den übrigen Platz mit den Trackdetails, zunächst je zur Hälfte. Ziehe den senkrechten Griff nach links oder rechts, um die Breiten anzupassen (30–70 %). Mit Tab und den Pfeiltasten ← und → ist der Griff auch per Tastatur bedienbar. Doppelklick oder Enter setzt die Breiten auf 50:50 zurück. Der Browser merkt sich die Aufteilung und das Breitenverhältnis. **Untereinander anzeigen** kehrt zur bisherigen Ansicht zurück. In kleineren Fenstern und bei eingeklappten Trackdetails wird automatisch die vertikale Ansicht verwendet.
+
+Die Schaltfläche **Trackdetails maximieren** rechts neben der Überschrift blendet Karte und Höhenprofil aus. Die Trackliste bleibt verfügbar, sodass du mehrere Tracks nacheinander ansehen kannst. Mit **Aufteilung wiederherstellen** oder Esc kehrst du zurück. Bei der Auswahl eines Kartenpunkts aus den Details erscheint die Karte automatisch wieder.
+
+Auf dem Smartphone scrollst du durch Karte, Höhenprofil und Trackdetails gemeinsam. Zum freien Verschieben der Karte öffnest du **Vollbild**. Die Zoomtasten und das Antippen eines Trackpunkts bleiben in der normalen Ansicht verfügbar.
+
+## Zusatzdaten und Originaldatei
+
+Mit **Trackdetails** unter der Karte kannst du die Angaben einklappen und die Karte vergrößern. Beim Aufklappen bleiben offene Eingaben erhalten. Der Browser merkt sich die geöffneten Abschnitte auch beim Trackwechsel. **Grunddaten** und **Start, Ziel und Streckenverlauf** sind beim ersten Aufruf geöffnet. Du kannst Zusatzdaten, Sehenswürdigkeiten, Details zur Höhenberechnung, die Originalbeschreibung, GPX-Dateien und die manuelle Aktualisierung je nach Verfügbarkeit einzeln aufklappen.
+
+Die Ansicht zeigt ausgefüllte Zusatzdaten oder einen kurzen Hinweis, wenn noch keine vorhanden sind.
+
+Neben dem Tracknamen **Angaben bearbeiten** wählen. Hier lassen sich Name, Trackart, Tags, Wetter, Schwierigkeit und Verkehrsmittel ändern. Die Trackdetails öffnen sich automatisch. Auf schmalen Bildschirmen zeigt der Stift diese Aktion an. Mit **Änderungen speichern** bestätigen. Nach erfolgreichem Speichern erscheinen die Werte direkt in der Ansicht. Bei einem Fehler bleiben die Eingaben zur Korrektur geöffnet. **Abbrechen** verwirft Eingaben. Während der Bearbeitung ist die Suche gesperrt. Bei Trackwechsel oder Seitenwechsel können offene Änderungen gespeichert oder verworfen werden.
+
+**Original-GPX herunterladen** lädt die unveränderte importierte Datei herunter.
+
+
+## Track bearbeiten
+
+Neben dem Tracknamen öffnet **Track bearbeiten** den Punkteditor. Auf schmalen Bildschirmen zeigt das Streckensymbol diese Aktion an. Am großen Bildschirm stehen die Werkzeuge links und die Karte mit Trackname, Legende und Höhenprofil rechts. Auf schmalen Bildschirmen folgen die Werkzeuge unter dem Höhenprofil. Die Kopfzeile enthält **Rückgängig** und **Wiederholen** als Pfeilsymbole, **Abbrechen** und **Speichern …**. Bei einer Auffälligkeit in **Details zur Höhenberechnung** führt **Im Editor öffnen** direkt zum Punkt oder zu den Messungen zwischen den beiden Randpunkten. Die Randpunkte bleiben für die Interpolation erhalten. Die graue Linie zeigt den Import, Blau den Arbeitsstand und Orange die Auswahl. Grün beschriftet den Start und Rot das Ziel des Arbeitsstands. Auch beim Rundtrack bleiben beide Bezeichnungen sichtbar. Die blauen Pfeile zeigen die Aufzeichnungsrichtung. Der orange Kreis markiert die Auswahl. Im Editor siehst du die einzelnen Höhen vor automatischer Ausreißerprüfung und Glättung.
+
+Die Werkzeugleiste und darunter der Hinweis auf noch nicht gespeicherte Änderungen bleiben beim Scrollen immer sichtbar. Über die Überschriften lassen sich Höhenprofil, **Punkte genau wählen** und die Abschnitte für Höhe, Zeitangaben, gespeicherte Änderungen und Tastenkürzel einzeln auf- und zuklappen. Der Browser merkt sich, welche Abschnitte offen sind. Die Zeitangaben erscheinen bei neu ergänzten Start- oder Zielpunkten.
+
+Ein Klick auf **Höhenprofil** unter der Karte klappt das Diagramm ein und vergrößert die Karte. Ein weiterer Klick blendet es wieder ein. Die Auswahl bleibt dabei erhalten.
+
+In schmalen Spalten verteilen sich die fünf Werkzeuge auf zwei Zeilen. Der Hinweis unter der Werkzeugleiste fasst die noch nicht gespeicherten Änderungen zusammen, z. B. „1 entfernt · 3 Höhen geändert“. Die Werkzeugleiste legt fest, was ein Klick in die Karte bewirkt: **Auswählen**, **Bereich**, **Ergänzen**, **Entfernen** oder **Lücke schließen**. Ein aktives Werkzeug zeigt oben in der Karte einen kurzen Hinweis mit **Fertig**. **Esc** oder ein zweiter Klick auf das Werkzeug kehrt ebenfalls zu **Auswählen** zurück.
+
+1. Auf Karte oder Höhenprofil einen Punkt wählen. Beim Überfahren des Profils oder der Strecke in der Karte mit der Maus werden Kilometer, Höhe und Punktnummer angezeigt. Ein roter Punkt markiert den zugehörigen Trackpunkt in der Karte und eine Hilfslinie die Position im Höhenprofil. Die Vorschau verändert die Auswahl nicht. Das Profil zeigt die Höhen des aktuellen Arbeitsstands vor Glättung mit Höhen- und Kilometerachse. Mit den Pfeilen neben der Punktnummer oder den Pfeiltasten der Tastatur zum vorigen oder nächsten Punkt wechseln. Für mehrere Punkte im Profil mit gedrückter Maustaste ziehen, in der Karte mit Umschalt-Klick erweitern, mit Umschalt + Pfeiltaste schrittweise erweitern oder **Bereich** wählen und Anfang und Ende anklicken. Die Auswahl bleibt im Ausgangssegment. **In Karte zeigen** zoomt auf die Auswahl, **Alle Punkte** bzw. **Ganzes Segment** wählt alles. Unter **Punkte genau wählen** lassen sich Segment und Punktnummern eingeben.
+2. Unter **Höhe** setzt **Setzen** der gesamten Auswahl dieselbe Höhe. **Addieren** verschiebt sie um den eingegebenen Betrag, z. B. −5 m. **Interpolieren** berechnet die Höhen anhand der Entfernung zwischen den beiden angrenzenden Punkten. **Glätten** ersetzt jede Höhe der Auswahl durch den Mittelwert aus ihr und bis zu zwei Nachbarn auf jeder Seite. Dafür sind mindestens drei Punkte nötig. Punkte ohne Höhe bleiben leer. **Originalhöhe** stellt die importierte Höhe wieder her und entfernt die Höhenangabe an neu eingefügten Punkten.
+3. Mit dem Werkzeug **Entfernen** löscht ein Einzelklick den getroffenen Punkt nach einer kurzen Verzögerung. Ein Doppelklick zoomt nur. Ein roter Punkt zeigt vorher, welcher Punkt getroffen wird. Weil die Punkte bei geringer Vergrößerung zu dicht liegen, zoomt ein Klick zunächst auf die Stelle heran. Für mehrere Punkte bleibt das Werkzeug aktiv, während im Höhenprofil ein Bereich gezogen oder in der Karte mit Umschalt-Klick erweitert wird. Darunter entfernt **Punkt … entfernen** bzw. **… ausgewählte Punkte entfernen** die Auswahl, auch mit der Taste **Entf** in jedem Werkzeug. Innerhalb eines Segments werden die verbleibenden Nachbarn direkt verbunden. **Track ab Punkt … beginnen** und **Track bei Punkt … beenden** kürzen den Track. Dabei entfallen auch frühere bzw. spätere Segmente. Mindestens zwei Punkte müssen übrig bleiben.
+4. Zum Ergänzen **Ergänzen** wählen und festlegen, wo neue Punkte hinkommen: **Vor dem Start**, **Nach der Auswahl** oder **Am Ende**. Bei fehlendem Anfang vom bisherigen Start aus rückwärts klicken, ansonsten in Laufrichtung. Die Punkte sind durch gerade Linien verbunden. Eine Höhe ist optional. Fehlende Höhen werden als Lücken angezeigt.
+5. Ein einzeln ausgewählter Punkt hat in der Karte einen orangefarbenen Griff. Zum Verschieben den Griff ziehen. Während des Ziehens zeigt die Karte die neuen Verbindungslinien und die Verschiebung in Metern. Höhe und Messzeit bleiben erhalten. **Zurück an Originalposition** setzt die Koordinaten eines importierten Punkts zurück.
+6. Neu ergänzte Punkte am Anfang oder Ende haben zunächst keine Zeit. Mit **Startzeit ergänzen** oder **Zielzeit ergänzen** Datum und Uhrzeit in der Zeitzone deines Geräts eingeben oder einen Vorschlag berechnen lassen. Die Schätzung lässt sich vor der Übernahme ändern. Erst **Startzeit übernehmen** bzw. **Zielzeit übernehmen** wendet den Wert auf den Arbeitsstand an. **Zeiten entfernen** löscht die Zeiten der ergänzten Punkte am jeweiligen Ende.
+
+Die Schätzung nutzt bis zu 500 m der angrenzenden Aufzeichnung im selben Segment. Intervalle über zwei Minuten, Geschwindigkeiten außerhalb von 0,5 bis 180 km/h und starke Abweichungen vom typischen Tempo entfallen. Mindestens zwei geeignete Intervalle sind nötig. Die App verteilt die Zeiten der neuen Punkte nach Wegstrecke. Fehlt am angrenzenden Messpunkt die Zeit, kann nur der äußere Punkt eine manuelle Zeit erhalten. Ohne Zeit am neuen Start oder Ziel bleiben Dauer und Durchschnittsgeschwindigkeit offen. Ein Hinweis bei den Grunddaten kennzeichnet ergänzte und geschätzte Zeiten.
+
+Ab Zoomstufe 17 erscheinen im Kartenausschnitt blaue Trackpunkte, ab Stufe 19 größere Punkte. Grün zeigt Ergänzungen, Violett Änderungen, Grau die ursprünglichen Positionen verschobener Punkte und Orange die Auswahl.
+
+### Aufzeichnungslücke schließen
+
+Ist der Weg während einer Aufnahme ausgefallen und zeigt der Track eine gerade Verbindung, lässt sich der tatsächliche Verlauf nachzeichnen.
+
+1. Den letzten Punkt **vor** der Lücke auswählen. Alternativ beide direkt aufeinanderfolgenden Randpunkte markieren. Die Pfeile zeigen, in welcher Richtung der Weg aufgezeichnet wurde.
+2. In der Werkzeugleiste **Lücke schließen** wählen. Die gestrichelte Linie führt zum nächsten Punkt desselben Segments. Das Werkzeug bleibt am Segmentende und bei einer größeren Auswahl deaktiviert.
+3. Den Weg vom ersten zum zweiten Randpunkt mit einem oder mehreren Klicks nachzeichnen. Den zweiten Randpunkt selbst auslassen. **Rückgängig** entfernt den letzten Schritt.
+4. **Lücke fertig** wählen und den Verlauf prüfen. Über **Speichern …** vergleichen und speichern.
+
+[Beispiel mit zwei eingefügten Punkten](bilder/reparatur.png)
+
+Mit jedem Klick verteilt gpxTracks den Höhenunterschied und die verstrichene Zeit neu auf die gezeichnete Wegstrecke. Bei einem Viertel der Wegstrecke entfallen also ein Viertel der Höhendifferenz und ein Viertel der Zeit auf den ersten Abschnitt. Das ist eine Schätzung ohne Geländemodell oder Pausenerkennung. Die Randwerte bleiben erhalten. Fehlt eine Randhöhe, bleiben die neuen Höhen leer. Fehlen Zeitstempel oder steigen sie nicht an, bleiben die neuen Zeiten leer. Getrennte GPX-Segmente werden nicht verbunden.
+
+### Änderungen prüfen und speichern
+
+**Rückgängig** und **Wiederholen** betreffen die letzten 40 Schritte der laufenden Bearbeitung. **Speichern …** öffnet **Änderungen prüfen** mit der Zusammenfassung und dem Vergleich von Anzahl der Punkte, Länge, Dauer, Auf- und Abstieg und Rundtrackstatus. Geänderte Werte sind hervorgehoben. Erst **Änderungen speichern** speichert. **Abbrechen** fragt bei offenen Änderungen vor dem Verwerfen nach und nennt dabei die Zusammenfassung.
+
+**Tastenkürzel** im Editor, solange kein Eingabefeld aktiv ist:
+
+| Taste | Wirkung |
+|---|---|
+| ← / → | Voriger / nächster Punkt |
+| Umschalt + ← / → | Auswahl erweitern |
+| Umschalt + Klick in die Karte | Auswahl bis zum Punkt erweitern |
+| Entf | Auswahl entfernen |
+| F | Auswahl in der Karte zeigen |
+| Esc | Werkzeug beenden bzw. Auswahl auf den ersten Punkt verkleinern |
+| Strg + Z / Strg + Y (Mac: ⌘) | Rückgängig / Wiederholen |
+
+Die Trackansicht und Suche verwenden danach den gespeicherten Stand. Die Höhenprüfung läuft erneut. Dadurch kann der Track aus einer gefilterten Liste verschwinden. Bei geänderter Strecke werden Orte und Sehenswürdigkeiten entsprechend der Konfiguration neu ausgewertet. Manuelle Ortsangaben bleiben erhalten. Prüfe sie bei geändertem Start oder Ziel.
+
+**Gespeicherte Änderungen** zeigt den Verlauf. Ohne offene Bearbeitung kannst du die letzte Speicherung zurücknehmen oder den gesamten Bearbeitungsverlauf mit **Original wiederherstellen** löschen. Beide Aktionen haben eine Vorschau. Die importierte Datei bleibt immer über **Original-GPX herunterladen** verfügbar. Für die geänderte Fassung gibt es **Bearbeitete GPX herunterladen** mit dem unter **Sicherung & Export** eingestellten Dateizusatz (Standard `_bearbeitet`). Die GPX-Beschreibung stammt weiterhin vom Import und kann frühere Streckenwerte enthalten.
+
+## Grunddaten eines Tracks
+
+Über der Karte steht der selbst vergebene Trackname, ersatzweise der Name aus der GPX-Datei oder der Dateiname ohne Endung. Den vollständigen Dateinamen findest du beim Download des Originals.
+
+**Grunddaten** zeigt Länge, Dauer, Durchschnittsgeschwindigkeit, Höhengewinn, Höhenverlust und den höchsten Punkt. Unter **Start, Ziel und Streckenverlauf** findest du Start- und Zielzeit der aktuellen Fassung mit Datum in der Zeitzone des Browsers. Die Durchschnittsgeschwindigkeit entspricht der gesamten Streckenlänge geteilt durch die Zeit zwischen diesen beiden Zeitpunkten, einschließlich Pausen. Fehlen Zeitstempel an den Streckenenden, kann der Wert abweichen. Ohne positive Zeitspanne wird keine Geschwindigkeit angezeigt. Ein Strich steht für fehlende Werte. Höhengewinn und Höhenverlust stammen aus dem Höhenprofil.
+
+## Höhenprofil
+
+Direkt unter der Karte kannst du das Profil ein- und ausklappen. Die Ansicht bleibt im Browser gespeichert. Fahre über die Kurve oder die Tracklinie, um dieselbe Position auf beiden Flächen zu sehen. Die Anzeige nennt Strecke, geglättete Höhe und, sofern vorhanden, die Zeit am nächstgelegenen Trackpunkt in der Zeitzone des Browsers. Bei Überlagerungen wird der zuletzt betrachtete Abschnitt bevorzugt.
+
+Klicken oder Antippen fixiert die Position. Ein weiterer Klick versetzt sie. **Esc**, **×** oder ein Klick neben die Strecke hebt die Fixierung auf. Ein Doppelklick im Profil vergrößert den Kartenausschnitt an der Stelle. **Ganzer Track** stellt die Übersicht des Tracks wieder her.
+
+Das **Höhenprofil** zeigt immer die geglättete Kurve. Höhenachse, Kilometerachse und Ortsmarken passen sich der verfügbaren Breite an. Die beiden Punkte markieren die niedrigste und höchste gemessene Höhe nach Ausreißerprüfung. Sie können neben der geglätteten Linie liegen. Bei gleichen Extremwerten zählt jeweils die erste Position. Unter **Details zur Höhenberechnung** findest du die Erklärung der Markierungen, die Streckenkilometer und den Vergleich mit den ungeglätteten Werten der aktuellen Fassung. Im Track-Editor siehst du die Werte vor Glättung und automatischer Korrektur.
+
+Vor der Glättung prüft gpxTracks alle Höhenmessungen innerhalb jedes zusammenhängenden Abschnitts auf einzelne Sprünge. Die beiden Nachbarhöhen dürfen höchstens 5 m auseinanderliegen. Der Sprung muss auf beiden Seiten jeweils größer als 20 m und größer als die zugehörige horizontale Entfernung sein. Für die Auswertung ersetzt gpxTracks einen solchen Messwert durch einen Zwischenwert, gewichtet nach der zurückgelegten Strecke. Bei identischer Position aller drei Punkte gilt der Mittelwert der Nachbarhöhen. Randpunkte und direkt aufeinanderfolgende auffällige Werte bleiben unverändert. Die Prüfung ist eine Näherung und kann auch eine echte, sehr steile Spitze erfassen.
+
+Die Korrektur gilt für die Extremwerte, die Profilkurve und die geglätteten Summen für Auf- und Abstieg. Die Glättungsstrecke beeinflusst die Extremwerte nicht. Bei Korrekturen zeigt **Details zur Höhenberechnung** deren Anzahl an. Die Spalte **Original** zeigt die importierten Messwerte, bei manuell geänderten Tracks steht dort **Bearbeitet** mit den Werten der gespeicherten Fassung. Die automatische Ausreißerprüfung verändert keine der beiden GPX-Dateien.
+
+Unter **Details zur Höhenberechnung** stehen für jede korrigierte Einzelmessung der Streckenkilometer sowie die ursprüngliche und die interpolierte Höhe. Wähle **Auf Karte zeigen**, um den Messpunkt zu markieren. Bei einer auffälligen Messreihe wird der gesamte Abschnitt hervorgehoben. Der Marker zeigt darin den Punkt mit der größten Höhenabweichung vom Mittelwert der beiden Randhöhen. **Ganzer Track** entfernt die Markierung und zeigt wieder den vollständigen Track. Die Kartenansicht ändert den Prüfstatus nicht.
+
+Die Einzelheiten **auffälliger Höhenmessreihen** erscheinen in den aufgeklappten Details. Die Trackliste zeigt die Hinweise nur bei gezielter Suche nach Höhendaten. Der Hinweis nennt den Streckenabschnitt und ändert keine Höhenwerte. Innerhalb von höchstens 250 m müssen mindestens zwei aufeinanderfolgende Messungen mindestens 20 m über oder unter beiden Randhöhen liegen. Die Randhöhen dürfen höchstens 3 m voneinander abweichen. Vor und nach dem Ausschlag müssen jeweils vier Messpunkte einschließlich des Randpunkts in einem Höhenbereich von höchstens 5 m liegen. Auch ein echter Geländeeinschnitt oder eine Kuppe kann diese Bedingungen erfüllen.
+
+Unter **Einstellungen → Höhenberechnung** legst du für alle Tracks fest, welche Werte in den Grunddaten stehen. Die Glättung ist standardmäßig aktiv. Nach dem Speichern wird auch ein geöffneter Track neu berechnet.
+
+- **Glättungsstrecke** (5–500 m, Standard 50 m): Die Anwendung interpoliert Höhen entlang der Strecke in Meterabständen und mittelt sie um jeden Messpunkt. Anfang und Ende jedes zusammenhängenden Abschnitts bleiben erhalten.
+- **Mindesthöhenänderung** (0–30 m, Standard 3 m): Für Auf- und Abstieg zählt ein Richtungswechsel erst nach dieser Gegenbewegung vom letzten Hoch- oder Tiefpunkt. Viele kleine Schritte bergauf zählen zusammen. Der Endpunkt wird immer berücksichtigt. Bei 0 m zählen alle Änderungen der geglätteten Kurve.
+
+Größere Werte unterdrücken mehr Messrauschen, können aber kleine Anstiege verdecken. Ohne Glättung werden alle positiven und negativen Höhenunterschiede der aktuellen Trackfassung summiert. Segmentgrenzen und fehlende Höhen unterbrechen die Berechnung. Die Auswertung läuft lokal ohne Neuimport oder externen Höhendienst. Die GPX-Datei und die Angaben in ihrer Beschreibung bleiben unverändert.
+
+## Start und Ziel automatisch zuordnen
+
+Bei **Nur lokal** bestimmt gpxTracks die Orte aus den [installierten Regionen](OSM.md). Für die optionale Online-Zuordnung gilt Folgendes.
+
+Bei [Geocode.maps.co](INSTALLATION.md#geocodemapsco) unter **Einstellungen** den Haken bei **Start und Ziel automatisch zuordnen** setzen. Bei einem eigenen Anbieter eine [Reverse-Adresse einrichten](INSTALLATION.md#automatische-ortszuordnung). Das NAS arbeitet nach dem Speichern im Hintergrund weiter, auch bei geschlossenem Browser. Die Anzeige unter **Dienste & Regionen → Online-Ortsdienst** zählt eindeutige Positionen. Solange Zuordnungen ausstehen, aktualisieren sich die Ortsangaben der Liste und der geöffneten Trackdetails alle fünf Sekunden aus der lokalen Datenbank. **Trackliste aktualisieren** führt die aktuelle Suche erneut aus, etwa wenn neue Treffer hinzugekommen sind. Über die Textsuche sind Orts-, Regions- und Ländernamen auffindbar.
+
+Für die Online-Zuordnung werden Start und Ziel auf drei Nachkommastellen gerundet. An Ortsgrenzen kann der Nachbarort erscheinen. Manuelle Zusatzdaten bleiben erhalten. Bei Fehlern unter **Dienste & Regionen → Online-Ortsdienst** den Dienst prüfen und **Fehler erneut versuchen** wählen. Zum Stoppen die automatische Zuordnung ausschalten und speichern. Bereits gestartete Anfragen können noch abschließen. Ergebnisse sind nur bei ausgewähltem Dienst sichtbar und werden bei erneuter Auswahl wiederverwendet.
+
+## Ortsinformationen ansehen und korrigieren
+
+Einen Track öffnen. Unter **Start, Ziel und Streckenverlauf** erscheinen nur ausgefüllte Ortsangaben. Fehlen sie vollständig, zeigt eine Zeile den Status. **Zeiten und Koordinaten** lässt sich dann separat aufklappen. Die Koordinaten zeigen Breite und Länge der aktuellen Trackfassung mit sechs Nachkommastellen. Für Online-Abfragen verwendet der Server gerundete Werte.
+
+- **Angaben bearbeiten** öffnet die Felder für Ort, Region und Land. Nur die abweichenden Werte eingeben. Die automatische Angabe erscheint als Platzhalter. Ohne automatische Angabe bleibt das Eingabefeld leer.
+- **Änderungen speichern** übernimmt die Änderungen für diesen Track. Andere Tracks am selben Ort bleiben unverändert. Liste und Textsuche berücksichtigen die Korrekturen.
+- Ein Feld leeren oder **Korrekturen zurücksetzen** wählen und erneut speichern, um die automatischen Werte zu verwenden. Zum Verschieben eines Punkts **Track bearbeiten** wählen.
+
+Bei erfolgreicher automatischer Zuordnung stehen die Ortsdaten direkt unter Start und Ziel. **Manuell** kennzeichnet eigene Korrekturen. Bei **Bestandsangabe** konnte eine ältere Beschriftung nicht eindeutig aufgeteilt werden. Sie bleibt zur Kontrolle sichtbar. Bei **Dienst pausiert** wartet das NAS automatisch. Bei **Fehlgeschlagen** unter Einstellungen den Dienst prüfen und **Fehler erneut versuchen** wählen. Manuelle Angaben bleiben auch bei ausgeschalteter Automatik sichtbar.
+
+## GPX-Beschreibung und Rundtrack
+
+Unter den Zusatzdaten steht, sofern vorhanden, der zunächst zugeklappte Abschnitt **Originalbeschreibung der GPX-Datei**. Die übernommenen Angaben können von den berechneten Werten abweichen. Darunter lässt sich die Originaldatei herunterladen. Absätze, Zeilenumbrüche, Hervorhebungen, Überschriften, Listen und HTTP(S)-Links werden formatiert angezeigt. Eingebettete Bilder und Skripte werden nicht geladen. Die Textsuche erfasst die Beschreibung ebenfalls. Die Anwendung bevorzugt die erste nicht leere Trackbeschreibung, dann die Beschreibung in den Metadaten und zuletzt die des GPX-Dokuments. Beschreibungen einzelner Wegpunkte werden nicht als Trackbeschreibung verwendet.
+
+Die Trackliste kennzeichnet **Rundtrack** (Kreispfeil) und **Streckentrack** (gerader Pfeil) in der Zeile mit Länge, Höhengewinn und Dauer. Beim Überfahren des Symbols erscheint die Bezeichnung. Ein Track mit positiver Länge gilt als **Rundtrack**, wenn Start und Ziel höchstens 100 m Luftlinie auseinanderliegen. Tracks mit größerem Start-Ziel-Abstand gelten als Streckentracks. Den Grenzwert unter **Einstellungen → Allgemein** zwischen 0 und 5000 m ändern. Hin- und Rückwege auf derselben Strecke können ebenfalls als Rundtrack gelten. Die Details zeigen den Start-Ziel-Abstand separat.
+
+## Ereignisprotokoll
+
+**Protokoll** zeigt die neuesten Ereignisse zuerst in der lokalen Zeit des Browsers. Nach Stufe und Bereich filtern, mit **Ältere** und **Neuere** blättern und mit **Aktualisieren** zum aktuellen Stand wechseln. Für abgewiesene Dateien **Import** und **Fehler** wählen, für Wartezeiten des Hintergrunddienstes **Ortszuordnung** und **Warnung**.
+
+Das Protokoll erfasst unter anderem Importergebnisse, Änderungen an Tracks und Einstellungen, Sicherungsvorgänge sowie Probleme der Ortszuordnung. Es enthält Dateinamen, aber keine API-Schlüssel, GPX-Inhalte oder Suchtexte aus den Anfragen. Es bleiben maximal 5.000 Einträge erhalten.
+
+## Orte und Sehenswürdigkeiten entlang der Strecke
+
+Unter **Einstellungen → Datenquellen** die Datenquelle auswählen. Die [Anleitung zur Regionsverwaltung](OSM.md) erklärt lokale Auswertung, Online-Ergänzung, Höhenprofil und Aktualisierung. Die folgenden Online-Einstellungen gelten nur in den Betriebsarten mit Online-Diensten.
+
+Nach der [Einrichtung](INSTALLATION.md#entlang-der-strecke) einen Track öffnen. Je nach Einstellungen zeigen die Trackdetails **Orte** und **Sehenswürdigkeiten (Anzahl)** in Streckenreihenfolge. Die Listen aktualisieren sich während der Verarbeitung automatisch. Auf der Karte markieren orange Punkte die Sehenswürdigkeiten. Eine Sehenswürdigkeit in der Liste anklicken, um die Karte darauf zu zentrieren.
+
+- **Orte:** Der Ortsdienst ordnet Stichproben alle 1.000 m sowie die Segmentenden zu. Aufeinanderfolgende gleiche Angaben werden gebündelt. Kilometerangaben sind Näherungswerte. Sie zeigen, wo der Ort erstmals erkannt wurde, nicht die genaue Ortsgrenze. Kurze Durchfahrten können fehlen, und der Dienst kann statt eines Ortsteils die Gemeinde nennen. Den Abstand bei Bedarf auf 250 bis 10.000 m einstellen.
+- **Sehenswürdigkeiten:** Pro Kategorie gilt ein eigener Höchstabstand zum Track. Bei Flächen zählt die kürzeste Entfernung zur verfügbaren Geometrie, innerhalb der Fläche 0 m. Ohne Umriss kann nur die gespeicherte Position berücksichtigt werden. Die Kilometerangabe beschreibt die nächste Annäherung. Das ist kein Nachweis eines Besuchs. Mehrfach passierte Objekte erscheinen einmal. Die Daten stammen von [OpenStreetMap-Mitwirkenden](https://www.openstreetmap.org/copyright).
+- **Tracks suchen:** Im Freitextfeld z. B. einen Ortsnamen, einen Burgnamen oder „Aussichtspunkt“ eingeben. Umkreis und weitere Filter sind kombinierbar. Die Suche nutzt nur bereits ausgewertete Daten aktiver Dienste. Bei laufender Verarbeitung die Suche später durch Ändern des Suchbegriffs oder Neuladen der Anwendung aktualisieren.
+
+Die Abstände werden lokal näherungsweise berechnet. Segmentlücken werden nicht verbunden. Unter **Einstellungen → Sehenswürdigkeiten** Kategorien auswählen, je Kategorie 10 bis 1.000 ganze Meter eintragen und speichern. Die Auswahl gilt für Karte, Details und Textsuche. **Standardwerte wiederherstellen** setzt die Auswahl und alle Abstände im Formular zurück. Anschließend speichern.
+
+| Standard | Kategorien und Abstände |
+| --- | --- |
+| Aktiv | Burgen und Schlösser 300 m, Ruinen 250 m |
+| Aktiv | Aussichtstürme, touristische Attraktionen, Gipfel und Wasserfälle je 200 m |
+| Aktiv | Aussichtspunkte, Museen, historische Gebäude, archäologische Fundstätten und Naturdenkmäler je 150 m |
+| Aktiv | Höhlen 100 m, Denkmäler und Gedenkstätten 75 m |
+| Aus | Kirchen 100 m, Kunstwerke 50 m, Galerien 75 m, Stolpersteine 25 m, Freizeitparks und Zoos 200 m |
+
+Die Auswahl filtert lokal. Das NAS lädt auch inaktive Kategorien mit, damit Änderungen keine neuen Abfragen auslösen. Wie vollständig die Treffer sind, hängt von den Namen und Kennzeichnungen in OpenStreetMap ab. Die Kategorie „Historische Gebäude“ erfasst z. B. als historisch gekennzeichnete Gebäude, nicht automatisch jede Kirche.
+
+## POI-Abfragen steuern
+
+Unter **Einstellungen → Sehenswürdigkeiten → Overpass für Sehenswürdigkeiten** den primären Server wählen. Bei bereits eingetragener Adresse von overpass-api.de bleibt FOSSGIS der Hauptserver. Private.coffee übernimmt bei einer Störung, sofern der automatische Wechsel aktiv ist. Du kannst die Rollen durch die Auswahl des anderen Servers tauschen. Beide verwenden dieselben gespeicherten Gebiete. Eine eigene Adresse hat einen separaten Cache und keinen automatischen Ersatz.
+
+Nach standardmäßig drei aufeinanderfolgenden Dienstfehlern (z. B. HTTP 502) kann der jeweils andere Server während der lokalen Fehlerpause übernehmen. Nach Ablauf der Pause wird zuerst wieder der Hauptserver versucht. Der Mindestabstand, das Tageskontingent und vom Anbieter vorgegebene Wartezeiten gelten für beide zusammen. HTTP 502, ungültiges JSON, HTML-Fehlerseiten und gemeldete Datenbank-Verbindungsfehler bei HTTP 200 lassen das Gebiet und ggf. den manuellen Auftrag offen, ohne einen Fehlversuch des Gebiets zu verbrauchen.
+
+**Server vergleichen:** Automatische POI-Abfragen und automatischen Serverwechsel abwählen, Hauptserver auswählen und speichern. Für denselben Track jeweils **POIs neu suchen** ausführen. Erst nach Abschluss auf den zweiten Server wechseln. Unter den Einstellungen stehen die heutigen Abrufe, Erfolge, Fehler und die mittlere Dauer aller gemessenen Versuche je Server (inklusive Fehlern). Schnelle Fehler können den Durchschnitt senken. Für den Vergleich erfolgreicher Abrufe das Protokoll verwenden. Nach dem Test die gewünschten Automatiken wieder einschalten.
+
+Für einen Live-Test unter **Einstellungen → Sehenswürdigkeiten** die Option **Alle Overpass-Abrufe protokollieren** einschalten und speichern. Danach wieder ausschalten und speichern. Standardmäßig erscheinen bei erfolgreichen Abrufen nur Messwerte über 10 Sekunden oder über 2 MiB im Protokoll. Fehler werden immer protokolliert. Die Tagesstatistik zählt alle Abrufe.
+
+Unter **Einstellungen → Sehenswürdigkeiten** die Overpass-Adresse eingetragen lassen und **POIs automatisch abfragen** abwählen. Nach dem Speichern bleiben Treffer, Suche und lokale Auswertung verfügbar. Bereits gestartete Abfragen und manuelle Aufträge laufen weiter. Für einen Test am gewünschten Track **POIs neu suchen** wählen. Zum Fortsetzen der automatischen Abfragen den Haken wieder setzen und speichern.
+
+In den Trackdetails zeigt z. B. **3 von 5 Gebieten ausgewertet · Ergebnis noch unvollständig**, dass für zwei Gebiete noch Daten fehlen. Die bisher gefundenen Sehenswürdigkeiten erscheinen bereits in der Liste, auf der Karte und in der Textsuche, auch bei ausgeschalteter Automatik. Nach weiteren Auswertungen eine bereits ausgeführte Suche erneut starten. Ein Gebiet ohne Treffer zählt als ausgewertet. Bei Viertelung zählen die vier Teilgebiete anstelle des ursprünglichen Gebiets; die Gesamtzahl kann deshalb steigen.
+
+**Vollständig** bedeutet, dass alle benötigten Gebiete ausgewertet wurden, auch wenn keine Sehenswürdigkeit gefunden wurde. **Unvollständig** umfasst Tracks mit Teilergebnissen oder zurückgestellten Fehlern. **Offen** umfasst Tracks ohne Auswertung, auch noch nicht vorbereitete Tracks. Mehrere Tracks können sich ein Gebiet teilen. Die Anzahl vorgemerkter Gebiete ist deshalb keine Trackzahl. Zeiten werden in der Zeitzone des Browsers angezeigt.
+
+Fehlende Gebiete erhalten bei technischen Fehlern nach 1, 6 und dann dreimal nach jeweils 24 Stunden einen neuen Versuch. Dienstpausen und Tageskontingent können ihn verschieben. Bei HTTP 429/502/503 wartet die Anwendung ohne den Fehlversuchszähler des Gebiets zu erhöhen. Bei endgültigen Fehlern **Fehlgeschlagene Gebiete erneut versuchen** wählen und die Automatik aktivieren. Wenn eine manuelle Aktualisierung vorhandener Daten scheitert, bleiben diese erhalten. Bei Bedarf die manuelle Suche erneut starten.
+
+Unter **Dienste & Regionen** stehen folgende Aktionen bereit.
+
+- **Lokale Ortsdienst-Pausen zurücksetzen**: nach einem Schlüsselwechsel zuerst den neuen Schlüssel speichern. Die Schaltfläche hebt lokale Fehlerpausen für die gespeicherten Ortsdienste auf. Bereits fehlgeschlagene Positionen bei Bedarf über **Fehler erneut versuchen** anstoßen.
+- **Lokale POI-Pausen zurücksetzen**: lokale Fehlerpause beenden und vorgemerkte Gebiete wieder zulassen. Das Tageskontingent bleibt bestehen.
+- **Tageskontingent erneut freigeben**: nur bei ausgeschöpftem lokalem Limit. Nach Bestätigung steht das eingestellte Kontingent erneut zur Verfügung (Standard: 100 Abfragen). Die Tagesstatistik einschließlich der bisherigen Versuche bleibt erhalten.
+
+Die Aktionen wirken sofort und werden protokolliert. Mindestabstände, vom Anbieter gesetzte Wartezeiten und nicht eindeutig zuordenbare Altfristen bleiben wirksam.
+
+## Suche für einen einzelnen Track wiederholen
+
+Zuerst die gewünschten Einstellungen speichern. In der Karte oder Liste den Track wählen und **Orts- und POI-Daten aktualisieren** unter dem GPX-Download öffnen. Der Abschnitt ist standardmäßig zugeklappt. Fortschritt, Pausen und Fehler manueller Aufträge bleiben in der Überschrift sichtbar.
+
+- **Orte neu suchen** fragt Start und Ziel sowie, falls aktiviert, Zwischenorte im gespeicherten Abstand erneut ab. Identische gerundete Punkte zählen einmal. Manuelle Ortskorrekturen behalten Vorrang; automatische Werte sind beim Bearbeiten als Platzhalter sichtbar, wenn das Korrekturfeld leer ist.
+- **POIs neu suchen** lädt die betroffenen Gebiete neu und berechnet die Treffer mit den aktuellen Kategorieabständen. Auch bereits gespeicherte Gebiete verbrauchen dabei erneut Abfragen des Tageskontingents.
+
+Der jeweilige Dienst muss aktiviert sein. Der Auftrag läuft im Hintergrund bevorzugt vor der regulären Warteschlange und bleibt beim Wechsel des Tracks erhalten. Die Anzeige zählt bearbeitete Positionen bzw. Gebiete, nicht Treffer. Pausen und Fehler erscheinen direkt am Track. Bei einem technischen Fehler bleiben bisherige Ergebnisse für den betroffenen Punkt oder das Gebiet erhalten. Eine erfolgreiche Antwort ohne Treffer kann alte Angaben ersetzen. Der Cache für gleiche Positionen und Gebiete wird gemeinsam genutzt. Für andere Tracks wird keine neue Abfrage gestartet.
+
+Die letzte Auswertung steht unter den Schaltflächen. Die Freitextsuche bei Bedarf erneut ausführen. Beim Wechsel des Dienstes oder der zugehörigen Streckeneinstellungen werden zugehörige manuelle Aufträge verworfen.

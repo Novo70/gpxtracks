@@ -1,0 +1,39 @@
+import React,{useRef,useState} from 'react'
+
+export default function ImportPanel({busy,upload,report,catalog,show}){
+  const input=useRef(null)
+  const [dragging,drag]=useState(false)
+  const {rows,total}=report
+  const tracks=new Map(catalog.map(t=>[t.id,t]))
+  const added=rows.filter(r=>r.status==='importiert').map(r=>r.id)
+  const failed=rows.filter(r=>r.error).length
+  function start(files){
+    if(!busy&&files.length)upload(Array.from(files))
+  }
+  return <div className="imports">
+    <div className="drop-area" data-dragging={dragging}
+      onDragOver={e=>{e.preventDefault();drag(!busy)}}
+      onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget))drag(false)}}
+      onDrop={e=>{e.preventDefault();drag(false);start(e.dataTransfer.files)}}>
+      <strong>GPX-Dateien hier ablegen</strong>
+      <button className="primary" disabled={busy} onClick={()=>input.current.click()}>GPX-Dateien auswählen</button>
+      <input ref={input} hidden disabled={busy} type="file" multiple accept=".gpx"
+        onChange={e=>{start(e.target.files);e.target.value=''}}/>
+      <small>Der Import startet sofort. Lass die Seite bis zum Abschluss geöffnet.</small>
+    </div>
+    <p>Identische Dateien werden übersprungen. Je nach Einstellungen ergänzt gpxTracks anschließend Orte und Sehenswürdigkeiten im Hintergrund.</p>
+    {total>0&&<>
+      {busy&&<progress aria-label="Importfortschritt" value={rows.length} max={total}/>}
+      <p role="status">{busy?rows.length+' von '+total+' verarbeitet':added.length+' importiert · '+(rows.length-added.length-failed)+' bereits vorhanden · '+failed+' Fehler'}</p>
+      {!busy&&added.length>1&&<button onClick={()=>show('',new Set(added))}>Importierte Tracks anzeigen</button>}
+      <ul className="import-results">{rows.map(({name,id,status,error},i)=>{
+        const t=tracks.get(id)
+        return <li key={i}>
+          <div><strong>{t?.meta.Trackname||t?.title||name}</strong>{t&&<small>{name}</small>}</div>
+          {error?<span className="import-error">{error}</span>:<span>{status}</span>}
+          {!busy&&t&&<button onClick={()=>show(id,null)}>Track öffnen</button>}
+        </li>
+      })}</ul>
+    </>}
+  </div>
+}

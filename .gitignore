@@ -1,0 +1,40 @@
+# Persönliche Konfiguration und lokale Docker-Varianten
+.env
+.env.*
+!.env.example
+/compose.override.yaml
+
+# Lokale Archive, Backups, OSM-Downloads und Zugangsdaten
+/data/
+/backup/
+/osm-test/
+*.sqlite
+*.sqlite-*
+*.osm.pbf
+maps-co.key
+
+# Frontend und Testausgaben
+node_modules/
+/frontend/dist/
+/static/gpx/
+test-results/
+playwright-report/
+
+# Python
+__pycache__/
+.pytest_cache/
+*.py[cod]
+.venv/
+venv/
+
+# Lokale Arbeitsdateien
+*.tmp
+*.temp
+*.log
+*.bak
+*.old
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+@eaDir/

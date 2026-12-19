@@ -1,0 +1,16 @@
+services:
+  gpx:
+    build: .
+    environment:
+      GPX_GEOCODER_URL: ${GPX_GEOCODER_URL:-}
+      GPX_RESTORE_MAX_MIB: ${GPX_RESTORE_MAX_MIB:-2048}
+      GPX_BACKUP_EXTERNAL: "${GPX_BACKUP_DIR:+1}"
+    ports:
+      - "${GPX_BIND_IP:-0.0.0.0}:${GPX_PORT:-8094}:8000"
+    volumes:
+      - archive:/data
+      - "${GPX_BACKUP_DIR:-backups}:/backup"
+    restart: unless-stopped
+volumes:
+  archive:
+  backups:

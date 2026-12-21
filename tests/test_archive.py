@@ -10,6 +10,78 @@ H={'X-GPX-Action':'1'}
 
 
 class ArchiveTest(unittest.TestCase):
+    def test_activity_catalogue(self):
+        def save(data):
+            return self.client.put('/api/settings',headers=H,json=data)
+        settings=self.client.get('/api/settings').json()
+        catalogue=settings['activities']
+        catalogue['default']='0'
+        self.assertEqual(save(settings).status_code,200)
+        t=self.load()
+        self.assertEqual(t['activity'],'Wandern')
+        self.assertEqual(t['meta'],{'Aktivität':'0'})
+        self.assertEqual(save(settings).status_code,422)
+        settings=self.client.get('/api/settings').json()
+        activity=settings['activities']['items'][0]
+        activity['name']='Wandertour'
+        activity['enabled']=False
+        self.assertEqual(save(settings).status_code,422)
+        settings['activities']['default']=''
+        updated=save(settings).json()
+        self.assertEqual(self.client.get('/api/tracks?q=wandertour').json()[0]['activity'],'Wandertour')
+        updated['activities']['items'].pop(0)
+        self.assertEqual(save(updated).status_code,422)
+        self.assertEqual(self.client.put('/api/tracks/'+t['id'],headers=H,json={
+            'meta':{'Aktivität':'0','Notizen':'Schöner Weg'},'revision':0}).status_code,200)
+
+    def test_personal_data(self):
+        t=self.load()
+        def edit(meta):
+            return self.client.put('/api/tracks/'+t['id'],headers=H,json={'meta':meta,'revision':0})
+        for invalid in [{'Bewertung':'6'},{'Aktivität':'Bus'},{'Wetter':'Sonnig, Test'},
+                        {'Schwierigkeit':'x'},{'Notizen':2},{'Verkehrsmittel':'Bahn'}]:
+            self.assertEqual(edit(invalid).status_code,422)
+        meta={'Trackname':'Tour','Aktivität':'0','Bewertung':'5','Schwierigkeit':'Mittel',
+              'Wetter':'Sonnig, Regen','Notizen':'Hütte\nAussicht','Tourenform':'Hin- und Rückweg','Tags':'See'}
+        self.assertEqual(edit(meta).status_code,200)
+        self.assertEqual(self.client.get('/api/tracks?q=Hütte').json()[0]['meta'],meta)
+
+    def test_bulk_metadata_atomic(self):
+        first=self.load()
+        second=self.post('import?name=B.gpx',GPX.replace(b'Test',b'Other')).json()
+        personal={'Notizen':'Pause','Bewertung':'5','Schwierigkeit':'Leicht'}
+        self.assertEqual(self.client.put('/api/tracks/'+first['id'],headers=H,json={
+            'meta':personal,'revision':0}).status_code,200)
+        rows=[{'id':first['id'],'revision':1},{'id':second['id'],'revision':1}]
+        def update(patch):
+            return self.client.put('/api/metadata',headers=H,json={'tracks':rows,'meta':patch})
+        self.assertEqual(update({'Tags':'Wald'}).status_code,409)
+        self.assertTrue(all('Tags' not in t['meta'] for t in self.client.get('/api/tracks').json()))
+        rows[1]['revision']=0
+        self.assertEqual(update({'Notizen':'x'}).status_code,422)
+        self.assertEqual(update({'Aktivität':'2','Tags':'Wald'}).json(),{'count':2})
+        for row in rows:
+            row['revision']+=1
+        self.assertEqual(update({'Tags':'wald, See'}).status_code,200)
+        for t in self.client.get('/api/tracks').json():
+            previous=personal if t['id']==first['id'] else {}
+            self.assertEqual(t['meta'],previous|{'Aktivität':'2','Tags':'Wald, See'})
+            self.assertEqual(t['revision'],3 if previous else 2)
+
+    def test_tag_length_after_normalization(self):
+        track=self.load()
+        url='/api/tracks/'+track['id']
+        # The limit refers to stored, normalized tags, including separators.
+        self.assertEqual(self.client.put(url,headers=H,json={
+            'meta':{'Tags':'a'*1998+',b'},'revision':0}).status_code,422)
+        word='x'*2000
+        self.assertEqual(self.client.put(url,headers=H,json={
+            'meta':{'Tags':word},'revision':0}).status_code,200)
+        # Repeated tags do not increase the length in a bulk update.
+        self.assertEqual(self.client.put('/api/metadata',headers=H,json={
+            'tracks':[{'id':track['id'],'revision':1}],'meta':{'Tags':word}}).status_code,200)
+        self.assertEqual(self.client.get('/api/tracks').json()[0]['meta']['Tags'],word)
+
     def setUp(self):
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -25,6 +97,78 @@ class ArchiveTest(unittest.TestCase):
         track=self.client.get('/api/tracks').json()[0]
         self.assertEqual(result,{'status':'importiert','id':track['id']})
         return track
+    def test_waypoints_and_backup(self):
+        from archive import core, waypoints
+        import sqlite3
+        from pathlib import Path
+        key=self.load()['id']
+        url='/api/tracks/'+key+'/waypoints'
+        def write(**data):
+            return self.client.post(url,headers=H,json=data)
+        def restore(data):
+            token=self.post('backup/check',data).json()['token']
+            self.assertTrue(token)
+            result=self.client.post('/api/backup/restore',headers=H,json=dict(token=token,confirm='ERSETZEN'))
+            self.assertEqual(result.status_code,200,result.text)
+        self.assertEqual(self.client.post(url,json={}).status_code,403)
+        settings=self.client.get('/api/settings').json()
+        cat=dict(id='test',name='Test',color='#115599',enabled=True)
+        settings['waypoint_categories']['items'].append(cat)
+        self.assertEqual(self.client.put('/api/settings',headers=H,json=settings).status_code,200)
+        self.assertEqual(write(action='category',name='Test',color='#115599').status_code,422)
+        point=dict(name='Turm',description='Aussicht',latitude=51,longitude=9,category_id=cat['id'])
+        self.assertEqual(write(action='save',**dict(point,latitude=91)).status_code,422)
+        point=write(action='save',**point).json()['items'][0]
+        settings=self.client.get('/api/settings').json()
+        catalogue=settings['waypoint_categories']
+        self.assertEqual(catalogue['items'][-1]['waypoints'],1)
+        self.assertEqual(catalogue['items'][-1]['tracks'],1)
+        used=catalogue['items'].pop()
+        self.assertEqual(self.client.put('/api/settings',headers=H,json=settings).status_code,422)
+        catalogue['items'].insert(0,dict(used,name='Aussichtspunkt'))
+        self.assertEqual(self.client.put('/api/settings',headers=H,json=settings).status_code,422)
+        catalogue['items'][0]=dict(used,name='Aussicht Test',enabled=False,color='#445566')
+        inactive={**settings,'waypoint_categories':{**catalogue,'items':[dict(a,enabled=False) for a in catalogue['items']]}}
+        self.assertEqual(self.client.put('/api/settings',headers=H,json=inactive).status_code,422)
+        response=self.client.put('/api/settings',headers=H,json=settings)
+        self.assertEqual(response.status_code,200,response.text)
+        self.assertEqual(self.client.get(url).json()['categories'][0]['name'],'Aussicht Test')
+        self.assertEqual(write(action='save',name='Neu',latitude=51,longitude=9,category_id=cat['id']).status_code,422)
+        self.assertEqual(self.client.put('/api/settings',headers=H,json=settings).status_code,422)
+        updated=write(action='save',**dict(point,longitude=10)).json()['items'][0]
+        self.assertEqual(write(action='remove',**point).status_code,409)
+        self.assertEqual(updated['longitude'],10)
+        snapshot=self.client.get('/api/backup').content
+        self.assertEqual(write(action='remove',**updated).json()['items'],[])
+        restore(snapshot)
+        self.assertEqual(self.client.get(url).json()['items'],[updated])
+        self.assertFalse(self.client.get(url).json()['categories'][0]['enabled'])
+        self.assertEqual(self.client.get('/api/tracks/'+key+'/original').content,GPX)
+        other=self.post('import?name=Two.gpx',GPX.replace(b'lon="2"',b'lon="3"')).json()['id']
+        with core.db() as c:
+            c.execute('INSERT INTO track_waypoints(track_id,waypoint_id) VALUES (?,?)',(other,updated['id']))
+        counts=self.client.get('/api/settings').json()['waypoint_categories']['items'][0]
+        self.assertEqual((counts['waypoints'],counts['tracks']),(1,2))
+        self.assertEqual(write(action='remove',**updated).json()['items'],[])
+        with core.db() as c:
+            self.assertEqual(waypoints.points(c,other),[updated])
+        counts=self.client.get('/api/settings').json()['waypoint_categories']['items'][0]
+        self.assertEqual((counts['waypoints'],counts['tracks']),(1,1))
+        legacy=Path(os.environ['GPX_DATA'])/'legacy.sqlite'
+        legacy.write_bytes(snapshot)
+        with sqlite3.connect(legacy) as conn:
+            conn.execute('ALTER TABLE waypoint_categories DROP COLUMN enabled')
+            conn.execute('ALTER TABLE waypoint_categories DROP COLUMN position')
+        restore(legacy.read_bytes())
+        self.assertEqual(self.client.get(url).json()['items'],[updated])
+        self.assertTrue(all(c['enabled'] for c in self.client.get(url).json()['categories']))
+        with sqlite3.connect(legacy) as conn:
+            for table in waypoints.TABLES:
+                conn.execute('DROP TABLE '+table)
+        restore(legacy.read_bytes())
+        self.assertEqual(self.client.get(url).json()['items'],[])
+        self.assertEqual(len(self.client.get(url).json()['categories']),7)
+
     def test_roundtrip(self):
         t=self.load()
         self.assertAlmostEqual(t['km'],222.39,places=1)

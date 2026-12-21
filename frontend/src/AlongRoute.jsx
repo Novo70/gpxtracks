@@ -142,8 +142,8 @@ function Categories({values,set}){
     set({...values,categories:Object.fromEntries(Object.entries(options).map(([k,v])=>
       [k,{...v,enabled:v.default_enabled,meters:v.default_meters}]))})
   }
-  return <details className="categories">
-    <summary>Kategorien und Suchradien · {Object.values(options).filter(v=>v.enabled).length} von {Object.keys(options).length} aktiv</summary>
+  return <div className="categories">
+    <h2>Kategorien und Suchradien</h2>
     <small>Abstand zur Strecke in Metern. Änderungen gelten nach dem Speichern für Anzeige und Suche.</small>
     <table><thead><tr><th>Kategorie</th><th>Abstand (m)</th></tr></thead>
       <tbody>{Object.entries(options).map(([code,item])=><tr key={code}>
@@ -153,7 +153,7 @@ function Categories({values,set}){
       </tr>)}</tbody>
     </table>
     <button type="button" onClick={reset}>Standardwerte wiederherstellen</button>
-  </details>
+  </div>
 }
 
 function OverpassSettings({values,set,bind}){

@@ -1,4 +1,4 @@
-export const fields=['Trackname','Trackart','Tags','Wetter','Schwierigkeit','Verkehrsmittel']
+export const fields=['Trackname','Aktivität','Bewertung','Tourenform','Schwierigkeit','Wetter','Tags','Notizen']
 
 export function hasChanges(editor,active){
   return !!editor&&!!active&&(fields.some(k=>(editor.meta[k]||'')!==(active.meta[k]||''))||

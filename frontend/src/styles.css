@@ -55,7 +55,6 @@ select{font:inherit;width:100%;padding:7px;border:1px solid #b7c2cf;border-radiu
 .track-summary dd{margin:0;color:#17375e;font-size:1.13rem;font-weight:600;font-variant-numeric:tabular-nums}
 .track-summary small{display:inline-block;font-size:.81rem}
 .track-kind{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.92rem;margin-bottom:12px;color:var(--muted)}
-.track-kind span:first-child{color:#17375e;font-weight:600}
 .track-file{margin-top:5px}
 @container(max-width:680px){.track-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container(max-width:465px){.track-summary div:nth-child(3),.track-summary div:last-child{grid-column:1/-1}}
@@ -81,12 +80,14 @@ select{font:inherit;width:100%;padding:7px;border:1px solid #b7c2cf;border-radiu
 .manual-search{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin:8px 0}
 .manual-search button{min-width:150px}
 
-.categories{margin:12px 0}
+.categories{margin:16px 0 0}
+.categories:first-child{margin-top:0}
+.categories h2{margin:0 0 8px}
 .categories table{width:100%;max-width:560px;text-align:left;border-collapse:collapse}
 .categories td{border-bottom:1px solid var(--line);padding:4px}
 .categories td:last-child{width:115px}
 .categories td input[type=number]{margin:0}
-.categories button{margin:10px 0}
+.categories button{margin:10px 0 0}
 
 .elevation details{margin-top:8px}
 .elevation summary{padding:6px 0}
@@ -263,9 +264,9 @@ button.danger{color:#a32222;border-color:#e7bcbc;background:#fffafa}
 .chips button{font-size:.87rem;padding:6px 8px}
 .chips:not(:empty){padding:9px 0 0}
 .chips button{border-radius:16px;padding:3px 9px;overflow-wrap:anywhere;max-width:100%}
-.list-heading{justify-content:space-between;margin:10px 0;flex-wrap:wrap}
-.list-heading h2{margin:0}
-.list-heading select{width:auto;max-width:100%;margin:0;font-size:.86rem;padding:5px}
+.list-heading{display:grid;grid-template-columns:auto minmax(0,1fr) auto;margin:10px 0}
+.list-heading h2{margin:0;white-space:nowrap}
+.list-heading select{justify-self:end;width:auto;min-width:0;max-width:100%;margin:0;font-size:.86rem;padding:5px}
 .list button{padding:10px 11px;color:#17375e;border-radius:7px;margin-bottom:3px}
 .list button.linked,.list button:focus-visible{background:#e6f3ff;box-shadow:inset 3px 0 #2982c6}
 .tour-name{align-items:flex-start}

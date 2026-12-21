@@ -1,5 +1,27 @@
 # Changelog
 
+## Unveröffentlicht
+
+## 1.2.0 – 2026-12-21
+
+### Eigene Angaben und Suche
+
+- Tracks mit Aktivität, Tourenform, Sternebewertung, Schwierigkeit, Wetter, Stichwörtern und Notizen ergänzen. Die automatische Rundtour-Erkennung bleibt als Vorgabe erhalten. In der Übersicht kennzeichnen frei konfigurierbare Aktivitätsfarben die Tracks.
+- Eigene Angaben gezielt filtern und Notizen über die Textsuche finden. Stichwörter lassen sich gemeinsam (UND) oder alternativ (ODER) suchen. Aktivitäten und neue Stichwörter über die Mehrfachbearbeitung mehreren ausgewählten Tracks zuordnen.
+- Im Bearbeitungsmodus erscheinen nur eigene Angaben und Ortskorrekturen. Karte und Höhenprofil bleiben verfügbar; die übrigen Detailabschnitte behalten ihren Klappzustand.
+
+### Persönliche Wegpunkte
+
+- Persönliche Wegpunkte auf der Karte anlegen, benennen, beschreiben, verschieben und löschen. Die Positionswahl lässt sich auch ohne eingerichtete Hintergrundkarte abbrechen. Bei Bearbeitungskonflikten können die Wegpunkte des Tracks direkt neu geladen werden. Die Anzahl erscheint erst nach erfolgreichem Laden. Die Markierungen sind unabhängig von automatisch ermittelten Sehenswürdigkeiten einblendbar.
+- Wegpunktkategorien zentral in den Einstellungen verwalten, farblich unterscheiden, sortieren und deaktivieren. Die Anzeige nennt die Zahl der zugeordneten Wegpunkte und Tracks und weist auf die Auswirkungen von Änderungen hin. Verwendete Kategorien bleiben erhalten; die Einstellungen erklären die Löschbeschränkung.
+- Kategorien und Suchradien für automatisch ermittelte Sehenswürdigkeiten sind direkt in der Einstellungsgruppe sichtbar.
+
+### Hinweise zum Update
+
+- Vor dem [Update](docs/INSTALLATION.md#update) eine [SQLite-Sicherung](docs/SICHERUNG.md) erstellen. Die neuen Tabellen werden beim Start automatisch angelegt. Original-GPX-Dateien und gespeicherte Streckenbearbeitungen bleiben erhalten.
+- Die bisherigen Freitextfelder Trackart und Verkehrsmittel werden nicht automatisch einer Aktivität oder Tourenform zugeordnet. Frühere Wetter- und Schwierigkeitswerte bleiben nur bei passenden Auswahlwerten sichtbar; nicht unterstützte Angaben entfallen beim nächsten Speichern eigener Angaben (auch bei Mehrfachbearbeitung). Die Sicherung vor dem Update aufbewahren.
+- Eigene Angaben, persönliche Wegpunkte und deren Kategorien sind Bestandteil der SQLite-Sicherung. Die GPX-Exporte enthalten noch keine zusätzlich erfassten persönlichen Wegpunkte. Die trackübergreifende Wegpunktverwaltung und der erweiterte GPX-Export sind für spätere Versionen vorgesehen.
+
 ## 1.1.0 – 2026-12-19
 
 ### Suche und Trackliste

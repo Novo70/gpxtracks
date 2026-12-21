@@ -1,7 +1,12 @@
 const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase()
-export const tags=value=>(value||'').split(/[,;]/).map(x=>x.trim()).filter(Boolean)
-export const names=['Trackart','Schwierigkeit','Verkehrsmittel','Tags']
-const fields=['Trackname',...names,'Wetter']
+export function tags(value){
+  const unique=new Map()
+  for(const tag of (value||'').split(/[,;]/).map(x=>x.trim()).filter(Boolean)){
+    if(!unique.has(tag.toLowerCase()))unique.set(tag.toLowerCase(),tag)
+  }
+  return [...unique.values()]
+}
+export const tour=(t,manual=true)=>manual&&t.meta.Tourenform||(t.loop==null?'':t.loop?'Rundtour':'Streckentour')
 
 export const hasFindings=c=>!!(c&&!c.failed&&(c.warnings||c.spikes||c.missing))
 
@@ -17,10 +22,17 @@ export function matches(t,f,gain){
   const day=t.start?.slice(0,10)
   if(f.from && (!day || day<f.from) || f.to && (!day || day>f.to))return false
   if(f.min && t.km<Number(f.min) || f.max && t.km>Number(f.max))return false
-  if(f.missing && !fields.some(k=>!t.meta[k]?.trim()))return false
-  return names.every(k=>!f[k] || (k==='Tags'
-    ? tags(t.meta.Tags).some(tag=>same(tag,f.Tags))
-    : same(t.meta[k]||'',f[k])))
+  const m=t.meta
+  if(f.rating&&+(m.Bewertung||0)<+f.rating)return false
+  if(f.Tourenform&&f.Tourenform!==tour(t))return false
+  if(f.Wetter&&!tags(m.Wetter).includes(f.Wetter))return false
+  if(f.personal==='Ohne Aktivität'&&m.Aktivität||f.personal==='Ohne Bewertung'&&m.Bewertung||
+    f.personal==='Ohne eigenen Tracknamen'&&m.Trackname||f.personal==='Ohne eigene Angaben'&&Object.values(m).some(v=>v.trim())||
+    f.personal==='Mit Notizen'&&!m.Notizen)return false
+  const wanted=tags(f.Tags)
+  const present=tags(m.Tags)
+  if(wanted.length&&!wanted[f.anyTag?'some':'every'](word=>present.some(tag=>same(tag,word))))return false
+  return (!f.Aktivität||f.Aktivität===m.Aktivität)&&(!f.Schwierigkeit||same(f.Schwierigkeit,m.Schwierigkeit||''))
 }
 
 export function duration(t){

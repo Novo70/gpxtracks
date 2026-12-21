@@ -14,7 +14,7 @@ Pro Datei (bis 32 MiB) entsteht ein Eintrag. Tracksegmente bleiben getrennt; Lü
 
 ## Tracks suchen und anzeigen
 
-**Tracks suchen** filtert Liste und Übersicht nach einer kurzen Tippause. Das Suchfeld durchsucht die im Archiv vorhandenen Namen, Dateinamen, Beschreibungen, Orte, Sehenswürdigkeiten und Zusatzdaten. So findest du mit „Marburg“ Tracks, in deren Daten der Name vorkommt. **Strg+K** (Mac: **⌘K**) setzt den Fokus ins Suchfeld. **Esc** im Suchfeld oder **×** rechts im Feld löscht nur den Suchtext.
+**Tracks suchen** filtert Liste und Übersicht nach einer kurzen Tippause. Das Suchfeld durchsucht die im Archiv vorhandenen Namen, Dateinamen, Beschreibungen, Orte, Sehenswürdigkeiten und eigene Angaben einschließlich Notizen. So findest du mit „Marburg“ Tracks, in deren Daten der Name vorkommt. **Strg+K** (Mac: **⌘K**) setzt den Fokus ins Suchfeld. **Esc** im Suchfeld oder **×** rechts im Feld löscht nur den Suchtext.
 
 **Umkreissuche** und **Weitere Filter** lassen sich einzeln aufklappen. Der Browser merkt sich beide Klappzustände. Gültige Änderungen wirken automatisch. Unter der Suche entfernt **×** an einem aktiven Filter nur dieses Kriterium. **Zurücksetzen** löscht die gesamte Suche. Bei einer leeren Trefferliste ist dafür auch **Suche zurücksetzen** verfügbar.
 
@@ -34,9 +34,9 @@ Die Umkreissuche berücksichtigt den Streckenverlauf, nicht nur Start und Ziel. 
 
 ### Übersicht und Einzeltrack
 
-Die Übersicht zeigt die Treffer der Liste, anfangs den gesamten Bestand. Die Legende ordnet Farben den Trackarten zu. Bei mehr als acht benannten Arten wiederholen sich Farben. Beim ersten Aufruf können die vereinfachten Vorschauen etwas Zeit benötigen. Beim Überfahren einer Strecke erscheinen Name, Startdatum und Länge. Eine Linie oder einen Listeneintrag auswählen, um den vollständigen Track mit Details zu öffnen. Der Pfeil **Zur Übersicht** links vom Tracknamen behält die Suche bei. Auf dem Smartphone zwischen **Liste** und **Karte** wechseln.
+Die Übersicht zeigt die Treffer der Liste, anfangs den gesamten Bestand. Die Legende zeigt die unter **Einstellungen → Aktivitäten** festgelegten Farben. Beim ersten Aufruf können die vereinfachten Vorschauen etwas Zeit benötigen. Beim Überfahren einer Strecke erscheinen Name, Startdatum und Länge. Eine Linie oder einen Listeneintrag auswählen, um den vollständigen Track mit Details zu öffnen. Der Pfeil **Zur Übersicht** links vom Tracknamen behält die Suche bei. Auf dem Smartphone zwischen **Liste** und **Karte** wechseln.
 
-In der Einzeltrackansicht und im Track-Editor markieren **Start** (grün) und **Ziel** (rot) die Endpunkte. Blaue Pfeile zeigen die Laufrichtung. Bei einem Rundtrack bleiben beide Beschriftungen sichtbar, auch wenn Start und Ziel zusammenfallen. In der Übersicht bleiben die Linien ohne Pfeile und Beschriftungen.
+In der Einzeltrackansicht und im Track-Editor markieren **Start** (grün) und **Ziel** (rot) die Endpunkte. Blaue Pfeile zeigen die Laufrichtung. Bei einer Rundtour bleiben beide Beschriftungen sichtbar, auch wenn Start und Ziel zusammenfallen. In der Übersicht bleiben die Linien ohne Pfeile und Beschriftungen.
 
 ### Kartenwerkzeuge
 
@@ -46,7 +46,9 @@ Am rechten Kartenrand findest du die Werkzeuge. **Ganzer Track** passt den Karte
 
 ### Weitere Filter
 
-Unter **Weitere Filter** Zeitraum, Kilometer- und Höhengewinngrenzen, Trackart, Schwierigkeit, Verkehrsmittel und Tag nach Bedarf kombinieren. Alle Bedingungen einschließlich Text und Umkreis müssen zutreffen. Von und bis zählen mit; maßgeblich sind das gespeicherte Startdatum des aktuellen Tracks und die ungerundete Länge. Ohne Startzeit erscheint ein Track nur bei leerem Zeitraum. Tags mit Komma oder Semikolon trennen. **Unvollständige Zusatzdaten** findet Tracks mit mindestens einem leeren Eingabefeld, auch wenn bereits ein Name aus der Datei angezeigt wird.
+Unter **Weitere Filter** lassen sich Zeitraum, Kilometer- und Höhengewinngrenzen mit Aktivität, Mindestbewertung, Schwierigkeit, Tourenform und Wetter kombinieren. Die Grenzen zählen mit. Maßgeblich sind Startdatum und ungerundete Länge des aktuellen Tracks. Ohne Startzeit erscheint ein Track nur bei leerem Zeitraum. Bei mehreren Wetterlagen genügt eine Übereinstimmung.
+
+Stichwörter mit Enter, **+**, Komma oder Semikolon trennen. Die Suche verlangt standardmäßig alle eingegebenen Stichwörter. Für alternative Treffer **Mindestens ein Stichwort (ODER)** aktivieren. Der Filter **Eigene Angaben** findet Tracks mit Notizen, ohne Aktivität, ohne Bewertung, ohne eigenen Tracknamen oder ganz ohne eigene Angaben. Ein automatisch angezeigter GPX-Name zählt dabei nicht als eigener Name.
 
 ### Auffällige Höhendaten prüfen
 
@@ -64,11 +66,13 @@ Beim ersten Start nach dem Update prüft gpxTracks den Bestand lokal im Hintergr
 **Einstellungen** öffnet eine eigene Seite. Beim ersten Aufruf sind alle Bereiche geschlossen. Die Kurzinfos neben den Überschriften zeigen unter anderem die Datenquelle und den Suchradius. Einzelne Bereiche lassen sich unabhängig voneinander öffnen. **Alle aufklappen** und **Alle zuklappen** ändern alle Bereiche gleichzeitig. Der Browser merkt sich die Auswahl für die Sitzung im aktuellen Tab.
 
 - **Datenquellen** legt die Betriebsart und das Aktualisierungsintervall fest.
-- **Allgemein** enthält den Standardradius und die Grenze für Rundtracks.
+- **Aktivitäten** verwaltet Aktivitätsnamen, Symbole, Kartenfarben, Reihenfolge, Aktivierung und Standard für neue Importe.
+- **Wegpunktkategorien** verwaltet die Namen, Farben, Reihenfolge und Aktivierung persönlicher Wegpunktkategorien. Die Nutzung wird pro Kategorie in Wegpunkten und unterschiedlichen Tracks angezeigt.
+- **Allgemein** enthält den Standardradius und die Grenze für Rundtouren.
 - **Kartendarstellung** enthält den Kartendienst und den Urheberhinweis.
 - **Höhenberechnung** steuert die Glättung.
 - **Orte und Ortssuche** enthält den Anbieter, Suchadressen und die automatische Online-Zuordnung einschließlich Zwischenorten.
-- **Sehenswürdigkeiten** enthält Overpass und die Kategorien für lokale und online gefundene Ziele.
+- **Sehenswürdigkeiten** enthält Overpass und die direkt sichtbaren Kategorien mit Suchradien für lokale und online gefundene Ziele.
 - **Sicherung & Export** legt die Unterordner im Sicherungsziel, die Dateinamen und die optionalen Automatiken fest.
 
 Unter **Dienste & Regionen** findest du Regionsdownloads, Katalog, lokale Auswertung, Dienststatus und Wiederholungen. Diese Aktionen wirken sofort. Bei deaktivierten Diensten öffnest du den jeweiligen Abschnitt und springst über die Schaltfläche zur passenden Einstellungsgruppe. Im Modus **Nur lokal** führt der Sprung für Online-Dienste zuerst zu **Datenquellen**. Beim Abschalten eines Dienstes bleiben eigene Adressen für das nächste Einschalten gespeichert.
@@ -97,20 +101,37 @@ Die Schaltfläche **Trackdetails maximieren** rechts neben der Überschrift blen
 
 Auf dem Smartphone scrollst du durch Karte, Höhenprofil und Trackdetails gemeinsam. Zum freien Verschieben der Karte öffnest du **Vollbild**. Die Zoomtasten und das Antippen eines Trackpunkts bleiben in der normalen Ansicht verfügbar.
 
-## Zusatzdaten und Originaldatei
+## Eigene Angaben und Originaldatei
 
-Mit **Trackdetails** unter der Karte kannst du die Angaben einklappen und die Karte vergrößern. Beim Aufklappen bleiben offene Eingaben erhalten. Der Browser merkt sich die geöffneten Abschnitte auch beim Trackwechsel. **Grunddaten** und **Start, Ziel und Streckenverlauf** sind beim ersten Aufruf geöffnet. Du kannst Zusatzdaten, Sehenswürdigkeiten, Details zur Höhenberechnung, die Originalbeschreibung, GPX-Dateien und die manuelle Aktualisierung je nach Verfügbarkeit einzeln aufklappen.
+Mit **Trackdetails** unter der Karte kannst du die Angaben einklappen und die Karte vergrößern. Beim Aufklappen bleiben offene Eingaben erhalten. Der Browser merkt sich die geöffneten Abschnitte auch beim Trackwechsel. **Grunddaten** und **Start, Ziel und Streckenverlauf** sind beim ersten Aufruf geöffnet. Du kannst **Eigene Angaben**, persönliche Wegpunkte, Sehenswürdigkeiten, Details zur Höhenberechnung, die Originalbeschreibung, GPX-Dateien und die manuelle Aktualisierung je nach Verfügbarkeit einzeln aufklappen.
 
-Die Ansicht zeigt ausgefüllte Zusatzdaten oder einen kurzen Hinweis, wenn noch keine vorhanden sind.
+Die Ansicht zeigt ausgefüllte eigene Angaben und die Tourenform. Diese steht ausschließlich unter **Eigene Angaben**, auch wenn noch keine Angaben erfasst wurden. Ohne manuelle Zuordnung erscheint die ermittelte Rund- oder Streckentour. Ob die automatische Zuordnung verwendet wird, ist im Bearbeitungsmodus erkennbar. Aktivität, Bewertung, Schwierigkeit, Wetter und Tourenform stehen bei ausreichender Breite nebeneinander. Trackname, Stichwörter und Notizen nutzen die volle Breite. Die Anordnung passt sich auch bei geteilter Kartenansicht und auf dem Smartphone der verfügbaren Breite an.
 
-Neben dem Tracknamen **Angaben bearbeiten** wählen. Hier lassen sich Name, Trackart, Tags, Wetter, Schwierigkeit und Verkehrsmittel ändern. Die Trackdetails öffnen sich automatisch. Auf schmalen Bildschirmen zeigt der Stift diese Aktion an. Mit **Änderungen speichern** bestätigen. Nach erfolgreichem Speichern erscheinen die Werte direkt in der Ansicht. Bei einem Fehler bleiben die Eingaben zur Korrektur geöffnet. **Abbrechen** verwirft Eingaben. Während der Bearbeitung ist die Suche gesperrt. Bei Trackwechsel oder Seitenwechsel können offene Änderungen gespeichert oder verworfen werden.
+Neben dem Tracknamen **Angaben bearbeiten** wählen. Alle Felder sind optional. Die Trackdetails öffnen sich automatisch. Der Bearbeitungsmodus zeigt nur eigene Angaben und die Ortskorrekturen. Karte und Höhenprofil bleiben verfügbar, sofern die Trackdetails nicht maximiert sind; nach Speichern oder Abbrechen erscheinen die übrigen Abschnitte wieder in ihrem bisherigen Aufklappzustand. Auf schmalen Bildschirmen zeigt der Stift diese Aktion an. Mit **Änderungen speichern** bestätigen. Nach erfolgreichem Speichern erscheinen die Werte direkt in der Ansicht. Bei einem Fehler bleiben die Eingaben zur Korrektur geöffnet. **Abbrechen** verwirft Eingaben. Während der Bearbeitung ist die Suche gesperrt. Bei Trackwechsel oder Seitenwechsel können offene Änderungen gespeichert oder verworfen werden.
+
+- **Aktivität** und **Schwierigkeit** aus der Liste auswählen. Unter **Tourenform** kannst du die automatische Einordnung überschreiben, etwa mit „Hin- und Rückweg“.
+- **Bewertung** durch Anklicken eines Sterns setzen. Ein erneuter Klick auf denselben Stern entfernt die Bewertung. Unter **Wetter** lassen sich mehrere Bedingungen an- und abwählen.
+- **Stichwörter** aus den Vorschlägen übernehmen oder frei eingeben. Enter oder **+** bestätigt die Eingabe, **×** entfernt ein Stichwort. Beim Speichern wird auch die letzte Eingabe übernommen. Die gespeicherten Stichwörter dürfen zusammen mit den Trennzeichen bis zu 2.000 Zeichen umfassen.
+- **Notizen** bieten Platz für bis zu 10.000 Zeichen einschließlich Absätzen. Die Originalbeschreibung bleibt separat erhalten.
+
+### Mehrere Tracks bearbeiten
+
+Zuerst die Trefferliste eingrenzen und rechts neben der Sortierung auf das Listensymbol **Mehrere Tracks bearbeiten** klicken. Einzelne Tracks oder alle Treffer markieren. Eine Aktivität festlegen, die Zuordnung entfernen oder unverändert lassen. Neue Stichwörter ergänzen die bisherigen, doppelte Einträge werden ignoriert. Vor dem Speichern die Anzahl auf der Schaltfläche prüfen. Wenn jemand zwischenzeitlich einen ausgewählten Track geändert hat, bleibt die gesamte Auswahl unverändert. Dann die Seite neu laden und die Auswahl wiederholen.
+
+### Aktivitäten verwalten
+
+Unter **Einstellungen → Aktivitäten** Namen, Symbol und Kartenfarbe anpassen, mit den Pfeilen sortieren oder eine neue Aktivität anlegen. **Schwierigkeit** steuert die Anzeige des Felds bei neuen Angaben. Bereits vergebene Werte bleiben bearbeitbar. Die Standardaktivität gilt nur für neue Importe. Eine genutzte Aktivität kann deaktiviert werden. Zum Löschen zunächst alle betroffenen Tracks über die Suche finden und neu zuordnen. Änderungen oben mit **Speichern** übernehmen.
+
+Beim Wechsel von 1.1.0 werden Trackart und Verkehrsmittel nicht zugeordnet. Frühere freie Wetter- und Schwierigkeitsangaben erscheinen nur bei passenden Auswahlwerten. Beim nächsten Speichern der eigenen Angaben (auch durch Mehrfachbearbeitung) entfallen nicht mehr unterstützte Werte. Vor dem Update eine SQLite-Sicherung der bisherigen Version aufbewahren.
+
+### Originaldatei
 
 **Original-GPX herunterladen** lädt die unveränderte importierte Datei herunter.
 
 
 ## Track bearbeiten
 
-Neben dem Tracknamen öffnet **Track bearbeiten** den Punkteditor. Auf schmalen Bildschirmen zeigt das Streckensymbol diese Aktion an. Am großen Bildschirm stehen die Werkzeuge links und die Karte mit Trackname, Legende und Höhenprofil rechts. Auf schmalen Bildschirmen folgen die Werkzeuge unter dem Höhenprofil. Die Kopfzeile enthält **Rückgängig** und **Wiederholen** als Pfeilsymbole, **Abbrechen** und **Speichern …**. Bei einer Auffälligkeit in **Details zur Höhenberechnung** führt **Im Editor öffnen** direkt zum Punkt oder zu den Messungen zwischen den beiden Randpunkten. Die Randpunkte bleiben für die Interpolation erhalten. Die graue Linie zeigt den Import, Blau den Arbeitsstand und Orange die Auswahl. Grün beschriftet den Start und Rot das Ziel des Arbeitsstands. Auch beim Rundtrack bleiben beide Bezeichnungen sichtbar. Die blauen Pfeile zeigen die Aufzeichnungsrichtung. Der orange Kreis markiert die Auswahl. Im Editor siehst du die einzelnen Höhen vor automatischer Ausreißerprüfung und Glättung.
+Neben dem Tracknamen öffnet **Track bearbeiten** den Punkteditor. Auf schmalen Bildschirmen zeigt das Streckensymbol diese Aktion an. Am großen Bildschirm stehen die Werkzeuge links und die Karte mit Trackname, Legende und Höhenprofil rechts. Auf schmalen Bildschirmen folgen die Werkzeuge unter dem Höhenprofil. Die Kopfzeile enthält **Rückgängig** und **Wiederholen** als Pfeilsymbole, **Abbrechen** und **Speichern …**. Bei einer Auffälligkeit in **Details zur Höhenberechnung** führt **Im Editor öffnen** direkt zum Punkt oder zu den Messungen zwischen den beiden Randpunkten. Die Randpunkte bleiben für die Interpolation erhalten. Die graue Linie zeigt den Import, Blau den Arbeitsstand und Orange die Auswahl. Grün beschriftet den Start und Rot das Ziel des Arbeitsstands. Auch bei einer Rundtour bleiben beide Bezeichnungen sichtbar. Die blauen Pfeile zeigen die Aufzeichnungsrichtung. Der orange Kreis markiert die Auswahl. Im Editor siehst du die einzelnen Höhen vor automatischer Ausreißerprüfung und Glättung.
 
 Die Werkzeugleiste und darunter der Hinweis auf noch nicht gespeicherte Änderungen bleiben beim Scrollen immer sichtbar. Über die Überschriften lassen sich Höhenprofil, **Punkte genau wählen** und die Abschnitte für Höhe, Zeitangaben, gespeicherte Änderungen und Tastenkürzel einzeln auf- und zuklappen. Der Browser merkt sich, welche Abschnitte offen sind. Die Zeitangaben erscheinen bei neu ergänzten Start- oder Zielpunkten.
 
@@ -144,7 +165,7 @@ Mit jedem Klick verteilt gpxTracks den Höhenunterschied und die verstrichene Ze
 
 ### Änderungen prüfen und speichern
 
-**Rückgängig** und **Wiederholen** betreffen die letzten 40 Schritte der laufenden Bearbeitung. **Speichern …** öffnet **Änderungen prüfen** mit der Zusammenfassung und dem Vergleich von Anzahl der Punkte, Länge, Dauer, Auf- und Abstieg und Rundtrackstatus. Geänderte Werte sind hervorgehoben. Erst **Änderungen speichern** speichert. **Abbrechen** fragt bei offenen Änderungen vor dem Verwerfen nach und nennt dabei die Zusammenfassung.
+**Rückgängig** und **Wiederholen** betreffen die letzten 40 Schritte der laufenden Bearbeitung. **Speichern …** öffnet **Änderungen prüfen** mit der Zusammenfassung und dem Vergleich von Anzahl der Punkte, Länge, Dauer, Auf- und Abstieg und automatischer Rundtour-Erkennung. Geänderte Werte sind hervorgehoben. Erst **Änderungen speichern** speichert. **Abbrechen** fragt bei offenen Änderungen vor dem Verwerfen nach und nennt dabei die Zusammenfassung.
 
 **Tastenkürzel** im Editor, solange kein Eingabefeld aktiv ist:
 
@@ -197,7 +218,7 @@ Bei **Nur lokal** bestimmt gpxTracks die Orte aus den [installierten Regionen](O
 
 Bei [Geocode.maps.co](INSTALLATION.md#geocodemapsco) unter **Einstellungen** den Haken bei **Start und Ziel automatisch zuordnen** setzen. Bei einem eigenen Anbieter eine [Reverse-Adresse einrichten](INSTALLATION.md#automatische-ortszuordnung). Das NAS arbeitet nach dem Speichern im Hintergrund weiter, auch bei geschlossenem Browser. Die Anzeige unter **Dienste & Regionen → Online-Ortsdienst** zählt eindeutige Positionen. Solange Zuordnungen ausstehen, aktualisieren sich die Ortsangaben der Liste und der geöffneten Trackdetails alle fünf Sekunden aus der lokalen Datenbank. **Trackliste aktualisieren** führt die aktuelle Suche erneut aus, etwa wenn neue Treffer hinzugekommen sind. Über die Textsuche sind Orts-, Regions- und Ländernamen auffindbar.
 
-Für die Online-Zuordnung werden Start und Ziel auf drei Nachkommastellen gerundet. An Ortsgrenzen kann der Nachbarort erscheinen. Manuelle Zusatzdaten bleiben erhalten. Bei Fehlern unter **Dienste & Regionen → Online-Ortsdienst** den Dienst prüfen und **Fehler erneut versuchen** wählen. Zum Stoppen die automatische Zuordnung ausschalten und speichern. Bereits gestartete Anfragen können noch abschließen. Ergebnisse sind nur bei ausgewähltem Dienst sichtbar und werden bei erneuter Auswahl wiederverwendet.
+Für die Online-Zuordnung werden Start und Ziel auf drei Nachkommastellen gerundet. An Ortsgrenzen kann der Nachbarort erscheinen. Eigene Angaben bleiben erhalten. Bei Fehlern unter **Dienste & Regionen → Online-Ortsdienst** den Dienst prüfen und **Fehler erneut versuchen** wählen. Zum Stoppen die automatische Zuordnung ausschalten und speichern. Bereits gestartete Anfragen können noch abschließen. Ergebnisse sind nur bei ausgewähltem Dienst sichtbar und werden bei erneuter Auswahl wiederverwendet.
 
 ## Ortsinformationen ansehen und korrigieren
 
@@ -209,11 +230,24 @@ Einen Track öffnen. Unter **Start, Ziel und Streckenverlauf** erscheinen nur au
 
 Bei erfolgreicher automatischer Zuordnung stehen die Ortsdaten direkt unter Start und Ziel. **Manuell** kennzeichnet eigene Korrekturen. Bei **Bestandsangabe** konnte eine ältere Beschriftung nicht eindeutig aufgeteilt werden. Sie bleibt zur Kontrolle sichtbar. Bei **Dienst pausiert** wartet das NAS automatisch. Bei **Fehlgeschlagen** unter Einstellungen den Dienst prüfen und **Fehler erneut versuchen** wählen. Manuelle Angaben bleiben auch bei ausgeschalteter Automatik sichtbar.
 
-## GPX-Beschreibung und Rundtrack
+## Persönliche Wegpunkte
 
-Unter den Zusatzdaten steht, sofern vorhanden, der zunächst zugeklappte Abschnitt **Originalbeschreibung der GPX-Datei**. Die übernommenen Angaben können von den berechneten Werten abweichen. Darunter lässt sich die Originaldatei herunterladen. Absätze, Zeilenumbrüche, Hervorhebungen, Überschriften, Listen und HTTP(S)-Links werden formatiert angezeigt. Eingebettete Bilder und Skripte werden nicht geladen. Die Textsuche erfasst die Beschreibung ebenfalls. Die Anwendung bevorzugt die erste nicht leere Trackbeschreibung, dann die Beschreibung in den Metadaten und zuletzt die des GPX-Dokuments. Beschreibungen einzelner Wegpunkte werden nicht als Trackbeschreibung verwendet.
+[Beispielansicht mit eigenen Angaben und persönlichen Wegpunkten](bilder/eigene-angaben.png)
 
-Die Trackliste kennzeichnet **Rundtrack** (Kreispfeil) und **Streckentrack** (gerader Pfeil) in der Zeile mit Länge, Höhengewinn und Dauer. Beim Überfahren des Symbols erscheint die Bezeichnung. Ein Track mit positiver Länge gilt als **Rundtrack**, wenn Start und Ziel höchstens 100 m Luftlinie auseinanderliegen. Tracks mit größerem Start-Ziel-Abstand gelten als Streckentracks. Den Grenzwert unter **Einstellungen → Allgemein** zwischen 0 und 5000 m ändern. Hin- und Rückwege auf derselben Strecke können ebenfalls als Rundtrack gelten. Die Details zeigen den Start-Ziel-Abstand separat.
+Im Abschnitt **Persönliche Wegpunkte** kannst du mit **+ Wegpunkt** eine Position auf der Karte wählen. Gib einen Namen ein, wähle eine Kategorie und ergänze bei Bedarf eine Beschreibung. Erst **Speichern** übernimmt den Punkt.
+
+- Ein Klick auf den Namen in der Liste zentriert die Karte. Ein Klick auf den farbigen Punkt öffnet seine Details.
+- Über **Bearbeiten → Position ändern** wählst du eine neue Stelle auf der Karte. **Löschen** erfordert eine Bestätigung. Bei zwischenzeitlichen Änderungen oder Löschung in einer anderen Sitzung zeigt der Dialog einen Konflikt an. Mit **Wegpunkte neu laden** verwirfst du die ungespeicherten Eingaben und lädst nur die aktuellen Wegpunkte des Tracks; anschließend kannst du den Eintrag erneut öffnen.
+- **Auf Karte anzeigen** schaltet die persönlichen Punkte unabhängig von OSM-Sehenswürdigkeiten ein und aus.
+- Unter **Einstellungen → Wegpunktkategorien** legst du Kategorien an. Änderungen an Namen und Farben gelten für alle zugeordneten Wegpunkte; bei verwendeten Kategorien erscheint ein Hinweis auf die betroffenen Wegpunkte und Tracks. Nur unbenutzte Kategorien sind löschbar. Deaktivierte Kategorien bleiben an bestehenden Wegpunkten erhalten und sind für neue Zuordnungen nicht auswählbar. Mindestens eine Kategorie muss aktiv bleiben.
+
+Die Wegpunkte gehören zum Archiv. Änderungen an der Wegstrecke und erneute POI-Suchen lassen sie unverändert. Die GPX-Downloads enthalten keine zusätzlich erfassten persönlichen Wegpunkte. Die [SQLite-Sicherung](SICHERUNG.md) umfasst die Wegpunkte und Kategorien. Persönliche Wegpunkte werden derzeit je Track erfasst; eine zentrale trackübergreifende Verwaltung, eine Suche nach Wegpunkten und der GPX-Export mit persönlichen Wegpunkten stehen noch nicht zur Verfügung.
+
+## GPX-Beschreibung und Tourenform
+
+Unter den eigenen Angaben steht, sofern vorhanden, der zunächst zugeklappte Abschnitt **Originalbeschreibung der GPX-Datei**. Die übernommenen Angaben können von den berechneten Werten abweichen. Unter **GPX-Dateien und Export** lässt sich die Originaldatei herunterladen. Absätze, Zeilenumbrüche, Hervorhebungen, Überschriften, Listen und HTTP(S)-Links werden formatiert angezeigt. Eingebettete Bilder und Skripte werden nicht geladen. Die Textsuche erfasst die Beschreibung ebenfalls. Die Anwendung bevorzugt die erste nicht leere Trackbeschreibung, dann die Beschreibung in den Metadaten und zuletzt die des GPX-Dokuments. Beschreibungen einzelner Wegpunkte werden nicht als Trackbeschreibung verwendet.
+
+Die Trackliste zeigt einen Kreispfeil für Rundtouren und Hin- und Rückwege sowie einen geraden Pfeil für Streckentouren. Beim Überfahren des Symbols erscheint die Bezeichnung. Die automatische Zuordnung stuft einen Track mit positiver Länge als Rundtour ein, wenn Start und Ziel höchstens 100 m Luftlinie auseinanderliegen. Den Grenzwert unter **Einstellungen → Allgemein** zwischen 0 und 5000 m ändern. Die manuelle Tourenform hat in der Liste, der Detailansicht und der Suche Vorrang.
 
 ## Ereignisprotokoll
 

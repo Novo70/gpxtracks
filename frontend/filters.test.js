@@ -1,26 +1,26 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {matches,heightFilterActive,invalidRange,searchParams} from './src/filters.js'
+import {matches,heightFilterActive,invalidRange,searchParams,tour} from './src/filters.js'
 
 const track={km:12,start:'2025-03-01T22:00:00Z',meta:{
-  Trackname:'Runde',Trackart:'Wandern',Schwierigkeit:'Leicht',
-  Wetter:'Sonne',Verkehrsmittel:'Bus',Tags:'Hessen; Wald, See'
+  Trackname:'Runde',Aktivität:'Wandern',Schwierigkeit:'Leicht',
+  Wetter:'Sonnig, Wind',Tourenform:'Rundtour',Tags:'Hessen; Wald, See'
 }}
 
 test('Alle Grenzen inklusive und vollständige Tags',()=>{
   const f={from:'2025-03-01',to:'2025-03-01',min:'12',max:'12',Tags:'wald',
-    Trackart:'wandern',Schwierigkeit:'leicht',Verkehrsmittel:'Bus'}
+    Aktivität:'Wandern',Schwierigkeit:'leicht',Tourenform:'Rundtour'}
   assert.ok(matches(track,f))
-  for(const other of [{Tags:'Wal'},{min:'13'},{max:'11'},{Trackart:'Rad'},
-    {from:'2025-03-02'},{to:'2025-02-28'},{Schwierigkeit:'schwer'},{Verkehrsmittel:'Bahn'}]){
+  for(const other of [{Tags:'Wal'},{min:'13'},{max:'11'},{Aktivität:'Rad'},
+    {from:'2025-03-02'},{to:'2025-02-28'},{Schwierigkeit:'schwer'},{Tourenform:'Streckentour'}]){
     assert.ok(!matches(track,{...f,...other}))
   }
 })
 
 test('Fehlende Angaben und undatierte Tracks',()=>{
-  assert.ok(!matches(track,{missing:true}))
-  const partial={...track,start:null,meta:{...track.meta,Wetter:' '}}
-  assert.ok(matches(partial,{missing:true}))
+  assert.ok(!matches(track,{personal:'Ohne eigenen Tracknamen'}))
+  const partial={...track,start:null,meta:{...track.meta,Trackname:''}}
+  assert.ok(matches(partial,{personal:'Ohne eigenen Tracknamen'}))
   assert.ok(!matches(partial,{to:'2026-01-01'}))
 })
 
@@ -46,7 +46,7 @@ test('Höhenfilter trennen Auffälligkeiten, unvollständige Prüfung und Prüfs
 })
 
 test('Höhenkennzeichen nur bei einer gezielten Suche nach Auffälligkeiten',()=>{
-  for(const f of [{},{height:'',unreviewed:false},{missing:true},{Tags:'See'}])
+  for(const f of [{},{height:'',unreviewed:false},{personal:'Ohne eigenen Tracknamen'},{Tags:'See'}])
     assert.equal(heightFilterActive(f),false)
   for(const height of ['all','warnings','spikes','missing'])
     assert.equal(heightFilterActive({height}),true)
@@ -77,4 +77,32 @@ test('Grenzen bei der Sofortsuche prüfen',()=>{
   assert.equal(invalidRange({gainMin:'21',gainMax:'20'}),true)
   assert.equal(invalidRange({min:'-1'}),true)
   assert.equal(invalidRange({from:'2026-03-01',to:'2026-02-01'}),true)
+})
+
+test('Eigene Angaben, Sterne, Wetter und kombinierte Stichwörter',()=>{
+  const item={...track,meta:{...track.meta,Bewertung:'4',Notizen:'Bank'}}
+  assert.ok(matches(item,{personal:'Mit Notizen',rating:'4',Wetter:'Wind',Tags:'Wald, SEE'}))
+  assert.ok(!matches(item,{Tags:'Wald, Park'}))
+  assert.ok(matches(item,{Tags:'Wald, Park',anyTag:true}))
+  for(const f of [{personal:'Ohne Bewertung'},{personal:'Ohne Aktivität'},{rating:'5'},{Wetter:'Heiter'}])
+    assert.ok(!matches(item,f))
+  assert.ok(matches({...track,meta:{}},{personal:'Ohne eigene Angaben'}))
+  assert.ok(!matches(track,{personal:'Ohne eigene Angaben'}))
+})
+test('Manuelle Tourenform hat Vorrang vor der automatischen Zuordnung',()=>{
+  const item={...track,loop:true,meta:{}}
+  assert.ok(matches(item,{Tourenform:'Rundtour'}))
+  item.meta.Tourenform='Hin- und Rückweg'
+  assert.ok(!matches(item,{Tourenform:'Rundtour'}))
+  assert.ok(matches(item,{Tourenform:'Hin- und Rückweg'}))
+})
+
+test('Automatische Tourenform bleibt von eigenen Angaben unabhängig',()=>{
+  const item={...track,loop:true,meta:{}}
+  assert.equal(tour(item),'Rundtour')
+  assert.ok(matches(item,{personal:'Ohne eigene Angaben',Tourenform:'Rundtour'}))
+  assert.equal(tour({...item,loop:false}),'Streckentour')
+  assert.equal(tour({...item,loop:null}),'')
+  assert.equal(tour({...item,meta:{Tourenform:'Hin- und Rückweg'}}),'Hin- und Rückweg')
+  assert.deepEqual(item.meta,{})
 })

@@ -36,11 +36,11 @@ Voraussetzung ist Docker mit Compose auf dem NAS.
 ## Update
 
 1. Eine [SQLite-Sicherung herunterladen und prüfen](SICHERUNG.md). Bisherige Version, Projektname, Einbindungen und `.env` festhalten. **Beim Umstieg von 1.0.0 die eigene `compose.yaml` vor dem Entpacken oder Git-Wechsel außerhalb des Projektordners sichern.** Ab 1.0.1 wird diese Datei mitgeliefert. Bei Git die bisherige lokale Datei danach aus dem Arbeitsverzeichnis verschieben, damit sie den Wechsel nicht blockiert.
-2. Das Release-ZIP im bisherigen Projektordner entpacken, ohne eine weitere Ordnerebene anzulegen. Bei Git-Installation mit `git status --short` lokale Änderungen prüfen und sichern. Für ein bereits veröffentlichtes Release den entsprechenden Tag wählen, zum Beispiel nach Veröffentlichung von 1.1.0.
+2. Das Release-ZIP im bisherigen Projektordner entpacken, ohne eine weitere Ordnerebene anzulegen. Bei Git-Installation mit `git status --short` lokale Änderungen prüfen und sichern. Den zur gewünschten Release-Version gehörenden Tag wählen, zum Beispiel für 1.2.0.
 
    ```bash
    git fetch origin --tags
-   git checkout --detach refs/tags/v1.1.0
+   git checkout --detach refs/tags/v1.2.0
    ```
 
    Bei einem Tag ist „detached HEAD“ normal. Wer einem Branch folgt, verwendet dort weiterhin `git pull --ff-only`.
@@ -52,6 +52,12 @@ Voraussetzung ist Docker mit Compose auf dem NAS.
    ```
 
 5. Die Anwendung neu laden und Version unter **Einstellungen → Über gpxTracks**, Trackzahl und Sicherungsziel prüfen. Fehlende Datenbankstrukturen werden automatisch angelegt. Beim ersten Start nach dem Update werden fehlende Höhengewinne im Hintergrund berechnet und für spätere Starts gespeichert. Bei größeren Archiven kann dies einige Zeit dauern.
+
+### Besonderheiten beim Wechsel auf 1.2.0
+
+- Die Anwendung legt die Tabellen für persönliche Wegpunkte und Kategorien beim ersten Start automatisch an. Es sind keine manuellen Datenbankänderungen erforderlich.
+- Eigene Angaben werden über neue Auswahlfelder und Stammdaten erfasst. Alte Freitextwerte für Trackart und Verkehrsmittel werden nicht automatisch übernommen. Nicht unterstützte ältere Angaben werden beim nächsten Speichern der eigenen Angaben (auch bei Mehrfachbearbeitung) entfernt. Bewahre die Sicherung aus der bisherigen Version auf.
+- Beim Update anhand einiger Tracks prüfen, dass die Original-GPX, vorhandene Streckenkorrekturen und eigene Ortskorrekturen weiterhin verfügbar sind. Die neue Aktivitäts- und Wegpunktverwaltung unter **Einstellungen** kontrollieren.
 
 Die Daten liegen in `/data/archive.sqlite` im benannten Volume `archive` mit Compose-Projektpräfix. Einen bisher explizit gesetzten Projektnamen weiterverwenden. Bei einem unerwartet leeren Archiv zuerst Projektname und Volume prüfen. `docker compose down -v` würde das Volume entfernen. Für die Rückkehr zu einer älteren Version deren passende Sicherung in einem separaten Volume prüfen.
 

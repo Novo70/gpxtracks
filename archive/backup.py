@@ -14,7 +14,7 @@ from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 
 from .core import coord, db
-from . import restore
+from . import restore, metadata
 
 router = APIRouter(prefix='/api/backup')
 
@@ -52,6 +52,11 @@ def inspect(path):
             raise ValueError()
         if c.execute('PRAGMA integrity_check(1)').fetchall() != [('ok',)]:
             raise ValueError()
+        activities = {}
+        if c.execute("SELECT 1 FROM sqlite_schema WHERE name='parameter' AND type='table'").fetchone():
+            options = metadata.catalogue(c)
+            metadata.validate(options)
+            activities = {a['id']:a['name'] for a in options['items']}
         total = 0
         with_meta = 0
         examples = []
@@ -79,6 +84,8 @@ def inspect(path):
             total+=1
             with_meta+=bool(any(values.values()))
             if len(examples)<5:
+                if 'Aktivität' in values:
+                    values['Aktivität'] = activities.get(values['Aktivität'],'Unbekannt')
                 examples.append({'name':values.get('Trackname') or title,'filename':filename,'metadata':values})
         return {'tracks':total,'with_metadata':with_meta,'examples':examples}
 

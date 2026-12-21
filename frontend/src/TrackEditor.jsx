@@ -310,7 +310,7 @@ const stats=[
   ['Trackpunkte',v=>v.count],['Länge',v=>fmt(v.km,3)+' km'],['Dauer',duration],
   ['Startzeit',v=>clock(v.start)],['Zielzeit',v=>clock(v.finish)],
   ['Anstieg',v=>v.up==null?'–':fmt(v.up,0)+' m'],['Abstieg',v=>v.down==null?'–':fmt(v.down,0)+' m'],
-  ['Rundtrack',v=>v.loop?'Ja':'Nein']
+  ['Als Rundtour erkannt',v=>v.loop?'Ja':'Nein']
 ]
 const titles={save:'Änderungen speichern',undo:'Letzte Speicherung rückgängig machen',reset:'Original wiederherstellen'}
 

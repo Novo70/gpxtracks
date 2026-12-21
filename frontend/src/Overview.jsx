@@ -2,11 +2,9 @@ import React from 'react'
 import {Polyline,CircleMarker,Tooltip} from './MapLayers'
 
 export const trackBlue='#3388ff'
-const palette=['#00786b','#a04707','#7545a5','#af2358','#1456b3','#556c0b','#873f35','#00708f']
-export const kind=t=>t.meta.Trackart?.trim()||'Ohne Trackart'
-export function colors(tracks){
-  const names=[...new Set(tracks.map(kind))].sort()
-  return new Map(names.map((name,i)=>[name,name==='Ohne Trackart'?'#596579':palette[i%palette.length]]))
+export const kind=t=>t.activity||'Ohne Aktivität'
+export function colors(items){
+  return new Map([['Ohne Aktivität','#596579'],...items.map(a=>[a.name,a.color])])
 }
 
 // Keep pointer movement out of App. Only the two affected list rows and

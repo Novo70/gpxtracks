@@ -8,7 +8,8 @@ import xml.etree.ElementTree as ET
 from contextlib import contextmanager, closing
 from pathlib import Path
 
-FIELDS = ('Trackname', 'Trackart', 'Tags', 'Wetter', 'Schwierigkeit', 'Verkehrsmittel')
+from . import metadata, waypoints
+
 R = 6371.0088
 
 
@@ -29,6 +30,8 @@ def init():
           start TEXT, finish TEXT, km REAL NOT NULL, segments TEXT NOT NULL,
           original BLOB NOT NULL, meta TEXT NOT NULL DEFAULT '{}', revision INTEGER NOT NULL DEFAULT 0)""")
 
+        c.execute('CREATE TABLE IF NOT EXISTS parameter (name TEXT PRIMARY KEY NOT NULL, wert TEXT NOT NULL)')
+        waypoints.init(c)
         columns = {r['name'] for r in c.execute('PRAGMA table_info(tracks)')}
         if 'time_note' not in columns:
             c.execute('ALTER TABLE tracks ADD COLUMN time_note TEXT')
@@ -158,6 +161,9 @@ def ingest(name, raw):
     km = R*sum(arc(a,b) for s in segs for a,b in zip(s,s[1:]))
     title = root.findtext('./{*}trk/{*}name') or Path(name).stem
     with db() as c:
-        added = c.execute('INSERT OR IGNORE INTO tracks(id,filename,title,start,finish,km,segments,original,description,gap_m) VALUES(?,?,?,?,?,?,?,?,?,?)',
-                          (key,name,title,times[0] if times else None,times[-1] if times else None,km,json.dumps(segs),raw,description(root),gap(segs))).rowcount
+        c.execute('BEGIN IMMEDIATE')
+        default = metadata.catalogue(c)['default']
+        meta = {'Aktivität':default} if default else {}
+        added = c.execute('INSERT OR IGNORE INTO tracks(id,filename,title,start,finish,km,segments,original,description,gap_m,meta) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+                          (key,name,title,times[0] if times else None,times[-1] if times else None,km,json.dumps(segs),raw,description(root),gap(segs),json.dumps(meta))).rowcount
     return ('importiert' if added else 'bereits vorhanden'), key

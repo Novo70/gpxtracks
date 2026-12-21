@@ -26,11 +26,14 @@ import {Overview,colors,kind,createHighlight,trackBlue} from './Overview'
 import L from 'leaflet'
 import React,{useEffect,useState,useMemo,useRef} from 'react'
 import {MapContainer,TileLayer,Marker,Polyline,Circle,CircleMarker,Popup,useMap,useMapEvents} from './MapLayers'
-import {fields,hasChanges,selectedTrack} from './trackEdit'
+import {PersonalForm,PersonalView,Bulk} from './Personal'
+import {useWaypoints} from './Waypoints'
+import {tags} from './filters'
+import {hasChanges,selectedTrack} from './trackEdit'
 async function api(url,opts={}) {
   const r=await fetch('/api/'+url,{...opts,headers:{'X-GPX-Action':'1'}})
   const data=await r.json()
-  if(!r.ok)throw Error(data.detail||r.statusText)
+  if(!r.ok)throw Object.assign(Error(data.detail||r.statusText),{status:r.status})
   return data
 }
 const heightIcon=L.divIcon({className:'height-pin',iconSize:[18,18]})
@@ -88,39 +91,38 @@ function distance(km){
   return km<1?Math.round(km*1000)+' m':km.toLocaleString('de-DE',{maximumFractionDigits:2})+' km'
 }
 
-function Details({profile,t,openEditor,locate,review,manual,save,busy,segments,info,route,focus,settings,editor,setEditor,dirty}){
-  const filled=fields.filter(k=>t.meta[k]?.trim())
-  return <>
-  {editor&&<h2>Angaben bearbeiten</h2>}
-  {!editor&&<Panel name="summary" title="Grunddaten" initial>
-  <TrackSummary track={t} profile={profile}/>
-  {t.time_note&&<small>{t.time_note}</small>}
-  <div className="track-kind">
-    <span>{t.loop===null?'Rundtrack wird geprüft …':t.loop?'Rundtrack':'Streckentrack'}</span>
-    {t.gap_m!=null&&<span>Abstand zwischen Start und Ziel: {distance(t.gap_m/1000)}</span>}
-    {t.distance_km!=null&&<span>Abstand zum Suchpunkt: {distance(t.distance_km)}</span>}
-  </div>
-  </Panel>}
-  <form onSubmit={e=>{e.preventDefault();if(editor&&dirty&&!busy)save()}}>
-    {editor?<TrackLocations track={t} info={info} segments={segments} editing edits={editor.location_edits}
-      change={location_edits=>setEditor({...editor,location_edits})}/>:<Panel name="places" title="Start, Ziel und Streckenverlauf" initial>
-    <TrackLocations track={t} info={info} segments={segments} editing={!!editor}
-      edits={t.location_edits}/>
-    <AlongRoute data={route} focus={focus} settings={settings}/>
-    </Panel>}
-    {editor?<><h2>Zusatzdaten</h2>
-      <div className="fields">{fields.map(k=><label key={k}>{k}<input value={editor.meta[k]||''}
-        onChange={e=>setEditor({...editor,meta:{...editor.meta,[k]:e.target.value}})}/></label>)}</div>
+function Details({waypoints,catalog,profile,t,openEditor,locate,review,manual,save,busy,segments,info,route,focus,settings,editor,setEditor,dirty}){
+  const items=settings.activities.items
+  if(editor)return <>
+    <h2>Angaben bearbeiten</h2>
+    <form onSubmit={e=>{e.preventDefault();if(dirty&&!busy)save()}}>
+      <PersonalForm track={t} tracks={catalog} items={items} meta={editor.meta} set={meta=>setEditor({...editor,meta})}/>
+      <TrackLocations track={t} info={info} segments={segments} editing edits={editor.location_edits}
+        change={location_edits=>setEditor({...editor,location_edits})}/>
       <div className="edit-actions">
         <button type="button" disabled={busy} onClick={()=>setEditor(null)}>Abbrechen</button>
         <button className="primary" disabled={!dirty||busy}>Änderungen speichern</button>
-      </div></>:<Panel name="metadata" title="Zusatzdaten">{filled.length>0?<>
-      <dl className="metadata">{filled.map(k=><React.Fragment key={k}><dt>{k}</dt><dd>{t.meta[k]}</dd></React.Fragment>)}</dl>
-    </>:<small>Keine Zusatzdaten · Über „Angaben bearbeiten“ kannst du Trackart, Tags und mehr ergänzen.</small>}</Panel>}
-  </form>
+      </div>
+    </form>
+  </>
+  return <>
+  <Panel name="summary" title="Grunddaten" initial>
+    <TrackSummary track={t} profile={profile}/>
+    {t.time_note&&<small>{t.time_note}</small>}
+    {(t.gap_m!=null||t.distance_km!=null)&&<div className="track-kind">
+      {t.gap_m!=null&&<span>Abstand zwischen Start und Ziel: {distance(t.gap_m/1000)}</span>}
+      {t.distance_km!=null&&<span>Abstand zum Suchpunkt: {distance(t.distance_km)}</span>}
+    </div>}
+  </Panel>
+  <Panel name="metadata" title="Eigene Angaben"><PersonalView track={t} items={items}/></Panel>
+  <Panel name="places" title="Start, Ziel und Streckenverlauf" initial>
+    <TrackLocations track={t} info={info} segments={segments} edits={t.location_edits}/>
+    <AlongRoute data={route} focus={focus} settings={settings}/>
+  </Panel>
+  {waypoints}
   <AlongRoute pois data={route} focus={focus} settings={settings}/>
-  <Elevation edited={!!t.edited} openEditor={editor?null:openEditor} onLocate={locate} canLocate={segments.length>0} data={profile} towns={route?.towns}>
-    <HeightReview check={t.height_check} review={review} busy={busy} editing={!!editor}/>
+  <Elevation edited={!!t.edited} openEditor={openEditor} onLocate={locate} canLocate={segments.length>0} data={profile} towns={route?.towns}>
+    <HeightReview check={t.height_check} review={review} busy={busy}/>
   </Elevation>
   {t.description&&<Description text={t.description}/>}
   <Panel name="export" title="GPX-Dateien und Export">
@@ -166,11 +168,12 @@ export default function App(){
     if(key==='radius')return resetRadius()
     if(key==='q')return setQ('')
     if(key==='Letzter Import')return setImportIds(null)
+    if(key==='Tags')return setDraft(old=>({...old,Tags:'',anyTag:false}))
     setDraft(old=>({...old,[key]:''}))
   }
   const heightProgress=useHeightProgress(results,setList,api)
   const list=useMemo(()=>sortTracks(results.filter(t=>(!importIds||importIds.has(t.id))&&matches(t,applied,gains[t.id])),order,gains),[results,applied,gains,order,importIds])
-  const legend=useMemo(()=>colors(catalog),[catalog])
+  const legend=useMemo(()=>colors(settings?.activities.items||[]),[settings])
   // Refreshing statistics or sorting a list must not reset a manually panned map.
   const visibleIds=useMemo(()=>JSON.stringify(list.map(t=>t.id).sort()),[list])
   const preview=useMemo(()=>JSON.parse(visibleIds).flatMap(id=>geometry[id]||[]),[visibleIds,geometry])
@@ -231,7 +234,14 @@ export default function App(){
   function fitTrack(){
     cursor.clear();setSight(null);highlightHeight(null);refit(v=>v+1)
   }
-  const mark=active&&heightMark?.id===selected?heightMark:null
+  const wp=useWaypoints(active?.id,api,()=>{
+    expand(false);setPick(false);setSight(null);highlightHeight(null);setPane('map');cursor.clear()
+  },p=>{
+    expand(false);cursor.clear();setSight(null);setPane('map')
+    highlightHeight({id:selected,center:[p.latitude,p.longitude],label:p.name,waypoint:p.id})
+    requestAnimationFrame(()=>document.querySelector('.map')?.scrollIntoView({block:'center'}))
+  },settings?.waypoint_categories?.version)
+  const mark=active&&heightMark?.id===selected&&(!heightMark.waypoint||wp.focused(heightMark))?heightMark:null
   const [mapHint,showHint]=useState(true)
   const confirmTrack=useRef(null),continuation=useRef(null)
   const dirty=hasChanges(editor,active)
@@ -255,7 +265,13 @@ export default function App(){
   useEffect(()=>{if(!active||pick||page.name)expand(false)},[!!active,pick,page.name])
   useEffect(()=>{say('')},[page.name])
   function visit(key,group){
-    guard(()=>page.show(key,group))
+    guard(()=>{
+      if(key==='einstellungen')run(async()=>{
+        configure(await api('settings'))
+        page.show(key,group)
+      })
+      else page.show(key,group)
+    })
   }
   function reviewHeight(reviewed){
     if(busy||editor||!active)return
@@ -367,6 +383,7 @@ export default function App(){
     return ()=>window.removeEventListener('keydown',shortcut)
   },[page.name,busy,editor])
   function editDetails(){
+    wp.stop()
     setPick(false)
     setEditor({meta:active.meta,location_edits:active.location_edits})
     const details=section.current.querySelector('.trackdetails')
@@ -391,9 +408,10 @@ export default function App(){
     }
     page.close()
   }}/>}
-  {page.name==='einstellungen'&&settings&&<Settings api={api} page={page} message={msg} initial={settings} busy={busy} save={(values,delta)=>run(async()=>{
+  {page.name==='einstellungen'&&settings&&<Settings tracks={catalog} api={api} page={page} message={msg} initial={settings} busy={busy} save={(values,delta)=>run(async()=>{
     const updated=await api('settings',{method:'PUT',body:JSON.stringify(values)})
-    if(values.api_key||JSON.stringify(updated.categories)!==JSON.stringify(settings.categories)||['osm_mode','osm_m','loop_m','reverse','route_places','sample_m','overpass'].some(k=>updated[k]!==settings[k]))await refresh(filter,applied,true)
+    if(updated.activities.version!==settings.activities.version||values.api_key||JSON.stringify(updated.categories)!==JSON.stringify(settings.categories)||['osm_mode','osm_m','loop_m','reverse','route_places','sample_m','overpass'].some(k=>updated[k]!==settings[k]))await refresh(filter,applied,true)
+    if(applied.Aktivität&&!updated.activities.items.some(a=>a.id===applied.Aktivität))removeFilter('Aktivität')
     configure(updated);if(!point.trim()&&updated.radius!==settings.radius)setR(updated.radius)
     page.close(delta)
   })}/>}
@@ -436,12 +454,12 @@ export default function App(){
   </div>
   <RadiusFilter key={settings?.osm_mode+':'+settings?.geocoder} settings={settings} api={api} place={place}
     setPlace={setPlace} point={point} setPoint={setPoint} radius={radius} setR={setR} busy={busy}
-    pick={pick} togglePick={()=>{highlightHeight(null);setPick(!pick);if(!pick)setPane('map')}} clear={resetRadius}
+    pick={pick} togglePick={()=>{wp.stop();highlightHeight(null);setPick(!pick);if(!pick)setPane('map')}} clear={resetRadius}
     expanded={radiusOpen} show={showRadius} applied={appliedRadius}/>
   {point&&!valid&&<small role="alert">Koordinaten und Radius (0,1 bis 1000 km) prüfen.</small>}
   <button className="filter-toggle" type="button" aria-expanded={filtersOpen} aria-controls="filter-fields"
     onClick={()=>showFilters(!filtersOpen)}>Weitere Filter</button>
-  <div id="filter-fields" hidden={!filtersOpen}><Filters tracks={catalog} values={draft} set={setDraft}/></div>
+  <div id="filter-fields" hidden={!filtersOpen}><Filters items={settings?.activities.items||[]} tracks={catalog} values={draft} set={setDraft}/></div>
   {invalid&&<small role="alert">Bitte die Unter- und Obergrenzen prüfen.</small>}
   {hasSearch&&<button type="button" className="reset-search" onClick={resetSearch}>Zurücksetzen</button>}
   </fieldset>
@@ -449,7 +467,8 @@ export default function App(){
   {searchError&&<small role="alert">{searchError} <button type="button" onClick={()=>retry(n=>n+1)}>Erneut versuchen</button></small>}
   {credit.list&&<small className="list-credit"><a href={osmUrl}>{osmLabel}</a></small>}
   </form>
-  <Chips values={{q:new URLSearchParams(filter).get('q'),radius:appliedRadius,'Letzter Import':!!importIds,...applied}} busy={busy||!!editor} remove={removeFilter}/>
+  <Chips values={{q:new URLSearchParams(filter).get('q'),radius:appliedRadius,'Letzter Import':!!importIds,...applied,
+    Aktivität:settings?.activities.items.find(a=>a.id===applied.Aktivität)?.name,Tags:tags(applied.Tags).join(', '),anyTag:tags(applied.Tags).length>1&&applied.anyTag}} busy={busy||!!editor} remove={removeFilter}/>
   <div className="list-heading"><h2>Tracks ({list.length})</h2>
     <select aria-label="Tracks sortieren" value={order} onChange={e=>sort(e.target.value)}>
       <option value="recent">Neueste zuerst</option><option value="old">Älteste zuerst</option>
@@ -457,6 +476,15 @@ export default function App(){
       <option value="gain">Höchster Aufstieg</option><option value="duration">Längste Dauer</option>
       {nearby&&<option value="distance">Kürzester Abstand</option>}
     </select>
+  {settings&&<Bulk list={list} tracks={catalog} items={settings.activities.items} disabled={busy||searching||!!editor}
+    save={async body=>{
+      lock(true)
+      try{
+        const result=await api('metadata',{method:'PUT',body:JSON.stringify(body)})
+        try{await refresh(filter,applied,true);say(result.count+' Tracks aktualisiert.')}
+        catch{say('Änderungen gespeichert. Bitte Seite neu laden.')}
+      }finally{lock(false)}
+    }}/>}
   </div>
   {heightProgress}
   {gainError?<small role="alert">Höhengewinne nicht erreichbar. Erneuter Versuch folgt.</small>:
@@ -483,33 +511,35 @@ export default function App(){
   </div>
   {!active&&<div className="legend">{[...new Set(list.map(kind))].map(k=><span key={k}><i style={{background:legend.get(k)}}/>{k}</span>)}</div>}{pick&&<p role="status">Für den Suchmittelpunkt in die Karte klicken.</p>}
   <div className="map-frame">
+  {!editor&&wp.overlay}
   <MapTools {...{full,setFull,side,setSide,arrows,setArrows,pois,setPois,tiles,setTiles,active,fitTrack}}
     hasTiles={settings?.tiles_enabled==='1'&&!!settings.tiles} hasPois={!!route?.pois?.length}/>
-  {mark&&<div className="height-focus">
+  {mark&&!wp.moving&&<div className="height-focus">
     <strong role="status">{mark.label}</strong>
     <button type="button" aria-label="Markierung aufheben" onClick={fitTrack}>×</button>
   </div>}
-  {!mark&&mapHint&&settings?.tiles_enabled==='1'&&!settings.tiles&&<div className="map-hint">
+  {!mark&&!wp.moving&&mapHint&&settings?.tiles_enabled==='1'&&!settings.tiles&&<div className="map-hint">
     <button disabled={busy} onClick={()=>visit('einstellungen','map')}>Hintergrundkarte einrichten</button>
     <button aria-label="Kartenhinweis schließen" onClick={()=>showHint(false)}>×</button>
   </div>}
-  <MapContainer trackResize={false} center={[51.3,9.5]} zoom={6} preferCanvas className="map"><View full={full} reset={reset} single={!!active} highlight={mark} credit={credit.map} focus={focus} pane={pane} segments={active?segments:preview} choose={p=>{if(pick){setPlace('');showRadius(true);setPoint(p.lat.toFixed(6)+', '+p.lng.toFixed(6));setPick(false);setFull(false);setPane("list")}}}/>
+  <MapContainer trackResize={false} center={[51.3,9.5]} zoom={6} preferCanvas className="map"><View full={full} reset={reset} single={!!active} highlight={mark} credit={credit.map} focus={focus} pane={pane} segments={active?segments:preview} choose={p=>{if(!editor&&wp.moving)wp.choose(p);else if(pick){setPlace('');showRadius(true);setPoint(p.lat.toFixed(6)+', '+p.lng.toFixed(6));setPick(false);setFull(false);setPane("list")}}}/>
   {tiles&&settings?.tiles_enabled==='1'&&settings.tiles&&<TileLayer key={settings.tiles} url={settings.tiles}/>}
   {!active&&<Overview link={link} tracks={list} geometry={geometry} legend={legend} open={open} pick={pick}/>}
   {valid&&<Circle interactive={false} center={coords} radius={Number(radius)*1000} pathOptions={{color:'#0b60af',dashArray:'5 5',fillOpacity:.07}}/>}
   {valid&&<CircleMarker center={coords} radius={4}><Popup>Suchmittelpunkt</Popup></CircleMarker>}
   {active&&segments.length>0&&<>
     <Polyline positions={segments} interactive={false} pathOptions={{color:trackBlue}}/>
-    {!pick&&!page.name&&<PositionLayer cursor={cursor}/>}
+    {!pick&&!wp.moving&&!page.name&&<PositionLayer cursor={cursor}/>}
     <TrackDirection lines={segments} arrows={arrows}/>
   </>}
-  {active&&pois&&!pick&&<Sights data={route} focus={sight}/>}
+  {active&&pois&&!pick&&!wp.moving&&<Sights data={route} focus={sight}/>}
   {mark?.path&&<Polyline positions={mark.path} interactive={false} pathOptions={{color:'#d14b00',weight:7,opacity:.9}}/>}
-  {mark&&<Marker position={mark.center} icon={heightIcon} interactive={false} keyboard={false} title={mark.label}/>}
+  {!pick&&!editor&&wp.markers}
+  {mark&&!mark.waypoint&&<Marker position={mark.center} icon={heightIcon} interactive={false} keyboard={false} title={mark.label}/>}
   </MapContainer></div>
   {active&&<Profile data={profile} towns={route?.towns} cursor={cursor}/>}
   {active?<DetailSplit key={active.id} {...{section,expanded,expand,dirty,beside,setBeside,widthShare,setWidthShare}}>
-    <Details profile={profile} openEditor={range=>visit('editor',{id:active.id,revision:active.revision,range})} locate={locateHeight} review={reviewHeight} manual={<ManualSearch key={active.id} id={active.id} settings={settings} data={route} api={api} reload={reloadRoute}/>} route={route} focus={focusSight} settings={settings} key={active.id+':'+active.revision} t={active} segments={segments} info={current(active)} busy={busy} editor={editor} dirty={dirty} setEditor={setEditor} save={()=>saveTrack()}/>
+    <Details waypoints={wp.panel} catalog={catalog} profile={profile} openEditor={range=>visit('editor',{id:active.id,revision:active.revision,range})} locate={locateHeight} review={reviewHeight} manual={<ManualSearch key={active.id} id={active.id} settings={settings} data={route} api={api} reload={reloadRoute}/>} route={route} focus={focusSight} settings={settings} key={active.id+':'+active.revision} t={active} segments={segments} info={current(active)} busy={busy} editor={editor} dirty={dirty} setEditor={setEditor} save={()=>saveTrack()}/>
   </DetailSplit>:<p>{list.length?(preview.length?'Track auf der Karte oder in der Liste auswählen.':previewError?'Übersicht nicht verfügbar. Bitte Seite neu laden.':'Übersicht wird geladen …'):'Keine Tracks in der Auswahl.'}</p>}
   </section></main></div></>
 }

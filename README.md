@@ -20,10 +20,11 @@ Im Browser `http://<NAS-IP>:8094/gpx/` öffnen und **Importieren** wählen. Beim
 
 ## Funktionen
 
-- Tracks nach Ort, Umkreis, Zeitraum, Trackart, Tags oder Höhenauffälligkeiten durchsuchen.
+- Tracks mit Aktivität, Tourenform, Bewertung, Wetter, Schwierigkeit, Stichwörtern und Notizen ergänzen sowie nach diesen und weiteren Kriterien suchen und filtern.
+- Persönliche Wegpunkte auf der Karte anlegen, bearbeiten und mit eigenen Kategorien versehen. Aktivitäten und Wegpunktkategorien zentral pflegen.
 - Lokale OpenStreetMap-Regionen für Orte und Sehenswürdigkeiten installieren. Online-Dienste und Hintergrundkarte sind optional.
 - Höhenwerte korrigieren, Trackpunkte ergänzen oder verschieben und Tracks kürzen. Frühere Stände bleiben über den Bearbeitungsverlauf zugänglich.
-- SQLite-Sicherungen und GPX-Exporte herunterladen oder auf dem NAS ablegen. Ein Archiv lässt sich nach einer Prüfung vollständig wiederherstellen.
+- SQLite-Sicherungen und GPX-Exporte herunterladen oder auf dem NAS ablegen. Die SQLite-Sicherung umfasst auch die eigenen Angaben und persönlichen Wegpunkte. Ein Archiv lässt sich nach einer Prüfung vollständig wiederherstellen.
 
 Für den Betrieb ohne externe Abfragen die [Hinweise zu lokalen Daten](docs/OSM.md) beachten. Sicherungen enthalten persönliche Orts- und Zeitdaten. Eine Kopie außerhalb des NAS aufbewahren.
 
@@ -40,15 +41,15 @@ Für den Betrieb ohne externe Abfragen die [Hinweise zu lokalen Daten](docs/OSM.
 
 Die Abbildungen zeigen künstlich erzeugte Beispieldaten ohne Hintergrundkarte.
 
-![Track mit Streckenverlauf und Grunddaten](docs/bilder/track.png)
+![Track mit eigenen Angaben, persönlichen Wegpunkten und Höhenprofil](docs/bilder/eigene-angaben.png)
 
-[Drei-Spalten-Ansicht für breite Bildschirme](docs/bilder/track-split.png) · [Track-Editor und Höhenprofil](docs/bilder/editor.png) · [Sicherung mit Prüfbericht](docs/bilder/backup.png)
+Weitere Ansichten: [Grunddaten](docs/bilder/track.png) · [Drei-Spalten-Ansicht](docs/bilder/track-split.png) · [Track-Editor und Höhenprofil](docs/bilder/editor.png) · [Sicherung mit Prüfbericht](docs/bilder/backup.png)
 
 ## Geschichte von gpxTracks
 
 Die Datenbank meiner aufgezeichneten Wander- und Radrouten habe ich ursprünglich in Microsoft Access aufgebaut. Diese Access-Datenbank habe ich schrittweise um weitere Funktionen erweitert und dort über VBA-Makros Abfragen von Orts- und POI-Daten integriert. Später habe ich dann mit Hilfe von KI ein Webfrontend zu dieser Datenbank aufgebaut. 
 
-Um die Flexibilität zu verbessern und von dem proprieären Access zu lösen, habe ich die Anwendung dann - ebenfalls mit KI-Unterstützung - zu einer unabhängigen Web-Anwendung weiterentwickelt, die über VPN auch mobil erreichbar ist. Dadurch kann ich z. B. direkt im Urlaub die Tracks in die Datenbank aufnehmen und bei Bedarf nachbearbeiten.
+Um die Flexibilität zu verbessern und von dem proprietären Access zu lösen, habe ich die Anwendung dann - ebenfalls mit KI-Unterstützung - zu einer unabhängigen Web-Anwendung weiterentwickelt, die über VPN auch mobil erreichbar ist. Dadurch kann ich z. B. direkt im Urlaub die Tracks in die Datenbank aufnehmen und bei Bedarf nachbearbeiten.
 
 Die Anwendung befindet sich noch in einem frühen Entwicklungsstadium. Daher kann ich für die fehlerfreie Funktionsfähigkeit keine Garantie übernehmen. 
 

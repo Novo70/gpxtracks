@@ -4,7 +4,7 @@ import re
 from urllib.parse import urlsplit
 
 from .core import db
-from . import providers, categories
+from . import providers, categories, metadata, waypoints
 
 MAIN = 'https://overpass-api.de/api/interpreter'
 BACKUP = 'https://overpass.private.coffee/api/interpreter'
@@ -97,13 +97,15 @@ REMEMBER = ('geocoder','reverse','overpass')
 def public():
     with db() as c:
         options = categories.read(c)
+        activities = metadata.catalogue(c)
+        waypoint_categories = waypoints.settings_catalogue(c)
         saved = {k:v for k,v in c.execute("SELECT name,wert FROM parameter WHERE name LIKE 'saved_%'")}
         active = {k:v for k,v in c.execute('SELECT name,wert FROM parameter') if k in DEFAULTS}
     urls = {k:saved.get('saved_'+k,'') for k in REMEMBER}
     for k in REMEMBER:
         if active[k] and (k=='overpass' or active['provider']=='custom'):
             urls[k] = active[k]
-    return dict(active, saved_urls=urls, categories=options, overpass_servers=SERVERS,
+    return dict(active, activities=activities, waypoint_categories=waypoint_categories, saved_urls=urls, categories=options, overpass_servers=SERVERS,
                 key_saved=bool(providers.get_key()), maps_endpoints=providers.MAPS)
 
 
@@ -117,6 +119,8 @@ def validate(data, restoring=False):
     if not isinstance(data, dict):
         raise ValueError('Ungültige Einstellungen.')
     data = data.copy()
+    data.pop('activities',None)
+    data.pop('waypoint_categories',None)
     options = data.pop('categories',None)
     data.pop('key_saved', None)
     data.pop('overpass_servers',None)
@@ -199,6 +203,10 @@ def save(data):
     values, options, saved, key, remove = validate(data)
     with db() as c:
         c.execute('BEGIN IMMEDIATE')
+        if 'activities' in data:
+            metadata.save(c,data['activities'])
+        if 'waypoint_categories' in data:
+            waypoints.save_categories(c,data['waypoint_categories'])
         if options is not None:
             categories.save(c,options)
         previous = dict(c.execute('SELECT name,wert FROM parameter'))

@@ -8,21 +8,21 @@ Die SQLite-Sicherung enthält die lokalen Tracktreffer, aber keine installierten
 
 Der Geocode.maps.co-Schlüssel liegt separat im Datenvolume unter `/data/maps-co.key` (nur für den Dateieigentümer lesbar und schreibbar). Die heruntergeladene SQLite-Sicherung enthält ihn nicht. Nach einer Wiederherstellung in einem frischen Volume den Schlüssel erneut unter **Einstellungen** eingeben. Ein vollständiges Backup des Docker-Volumes enthält dagegen auch die Schlüsseldatei.
 
-Über **Sicherung → Sicherung herunterladen** eine konsistente Kopie der SQLite-Datenbank herunterladen. Sie enthält sämtliche zuletzt gespeicherten Tracks, GPX-Originale, Zusatzdaten, Einstellungen, Kartenvorschauen und die zwischengespeicherten Ortsabfragen. Die Anwendung kann dabei weiterlaufen. Die Datei außerhalb des Docker-Volumes aufbewahren.
+Über **Sicherung → Sicherung herunterladen** eine konsistente Kopie der SQLite-Datenbank herunterladen. Sie enthält sämtliche zuletzt gespeicherten Tracks, GPX-Originale, eigene Angaben, persönliche Wegpunkte mit Kategorien und Trackzuordnungen, Einstellungen, Kartenvorschauen und die zwischengespeicherten Ortsabfragen. Die Anwendung kann dabei weiterlaufen. Die Datei außerhalb des Docker-Volumes aufbewahren.
 
 ## Archiv wiederherstellen
 
-**Die Wiederherstellung ersetzt das gesamte Archiv einschließlich Einstellungen und Bearbeitungsverlauf.** Es gibt keine Zusammenführung. Nur vertrauenswürdige eigene SQLite-Sicherungen verwenden. Ein GPX-ZIP ist keine Datenbanksicherung.
+**Die Wiederherstellung ersetzt das gesamte Archiv einschließlich Einstellungen, persönlicher Wegpunkte und Bearbeitungsverlauf.** Es gibt keine Zusammenführung. Nur vertrauenswürdige eigene SQLite-Sicherungen verwenden. Ein GPX-ZIP ist keine Datenbanksicherung.
 
 1. Andere Fenster mit gpxTracks schließen. Laufende Importe abwarten. Bei Bedarf das aktuelle Archiv zusätzlich herunterladen.
-2. Unter **Sicherung → Sicherung prüfen und wiederherstellen** eine Sicherung im ausgewählten Sicherungsverzeichnis prüfen oder über **Andere Sicherungsdatei auswählen und prüfen** eine SQLite-Sicherung aus einem vom Gerät erreichbaren Speicherort wählen. Die Prüfung kontrolliert die SQLite-Integrität und die Prüfsummen der Originaldateien. Trackzahl, Zusatzdaten und bis zu fünf Beispieltracks mit dem erwarteten Stand vergleichen. Die Beispiele dienen der Orientierung und entsprechen den ersten Einträgen in der Reihenfolge der Datenbankprüfung. Die Prüfung umfasst das gesamte Archiv. Wer nur prüfen möchte, kann hier aufhören.
+2. Unter **Sicherung → Sicherung prüfen und wiederherstellen** eine Sicherung im ausgewählten Sicherungsverzeichnis prüfen oder über **Andere Sicherungsdatei auswählen und prüfen** eine SQLite-Sicherung aus einem vom Gerät erreichbaren Speicherort wählen. Die Prüfung kontrolliert die SQLite-Integrität und die Prüfsummen der Originaldateien. Trackzahl, eigene Angaben und bis zu fünf Beispieltracks mit dem erwarteten Stand vergleichen. Die Beispiele dienen der Orientierung und entsprechen den ersten Einträgen in der Reihenfolge der Datenbankprüfung. Die Prüfung umfasst das gesamte Archiv. Wer nur prüfen möchte, kann hier aufhören.
 3. **Archiv aus dieser Sicherung wiederherstellen …** aufklappen. Die aktuelle und die neue Trackzahl prüfen. Auch ein leeres Archiv kann ein gefülltes ersetzen. Zur Bestätigung `ERSETZEN` eingeben und **Archiv jetzt ersetzen** wählen. Nur die zuletzt geprüfte temporäre Kopie ist für 15 Minuten gültig. Eine weitere Prüfung oder ein Neustart macht die Vorschau ungültig.
 4. Während der Übernahme pausieren die Hintergrunddienste. gpxTracks sichert den bisherigen Stand unter `/data/before-restore.sqlite` und ersetzt die Tabellen in einer gemeinsamen SQLite-Transaktion. Bei einem Fehler in der Transaktion bleibt das aktive Archiv erhalten. Die Seite lädt nach Erfolg neu. Bei einem Verbindungsabbruch zuerst den Stand und das Protokoll prüfen.
-5. Trackzahl, Bearbeitungen, Online-Dienste und das Sicherungsziel kontrollieren. Online-Abfragen und Regionsaktualisierungen können mit den eingelesenen Einstellungen wieder anlaufen. Zeitplan und automatischer GPX-Export sind nach der Übernahme ausgeschaltet. Offene Exportaufträge werden verworfen. Gewünschte Automatiken wieder aktivieren.
+5. Trackzahl, Bearbeitungen, eigene Angaben und persönliche Wegpunkte sowie Online-Dienste und das Sicherungsziel kontrollieren. Online-Abfragen und Regionsaktualisierungen können mit den eingelesenen Einstellungen wieder anlaufen. Zeitplan und automatischer GPX-Export sind nach der Übernahme ausgeschaltet. Offene Exportaufträge werden verworfen. Gewünschte Automatiken wieder aktivieren.
 
 **Zurück zum vorherigen Stand** – Unter **Sicherung** die Schaltfläche **Stand vor der letzten Wiederherstellung herunterladen** verwenden. Die heruntergeladene Datei wie oben prüfen und einspielen. Es gibt genau eine solche Rücksicherungskopie. Die nächste Wiederherstellung ersetzt sie. Dateien im Sicherungsordner werden beim Einspielen nicht ersetzt.
 
-Die Anwendung akzeptiert passende Datenbankschemata, insbesondere aus Version 1.0.0, 1.0.1 und 1.1.0. Bei abweichendem Schema ist gegebenenfalls nur eine Prüfung möglich. Ältere Stände zuerst in einer getrennten Installation aktualisieren.
+Die Anwendung akzeptiert Sicherungen mit passendem Datenbankschema. Sicherungen aus 1.1.0 und ansonsten schemagleiche ältere Sicherungen lassen sich auch ohne die neuen Wegpunkttabellen wiederherstellen. Bei der Wiederherstellung einer solchen Sicherung werden die aktuellen Wegpunkte durch eine leere Liste mit Standardkategorien ersetzt. Bei abweichendem Schema ist gegebenenfalls nur eine Prüfung möglich. Ältere Stände zuerst in einer getrennten Installation aktualisieren.
 
 Für die Vorschau braucht der Container temporären Speicher in Größe der Sicherung. Im Datenvolume zusätzlich Platz für die Kopie des bisherigen Archivs und das SQLite-Transaktionsprotokoll freihalten. Die Grenze für die Prüfung beträgt standardmäßig 2048 MiB je Datei. Auch die Rücksicherungskopie muss zum erneuten Einlesen unter diese Grenze passen. Bei Bedarf in `.env` beispielsweise `GPX_RESTORE_MAX_MIB=4096` setzen und `docker compose up -d` ausführen. Upload-Limit und Zeitüberschreitung eines Reverse Proxys beachten.
 
@@ -51,7 +51,7 @@ Nach erfolgreicher automatischer Sicherung bleiben standardmäßig 14 automatisc
 
 Unter **Sicherung → GPX-Export** die Auswahl treffen und in den Sicherungsordner exportieren oder eine ZIP-Datei herunterladen.
 
-- **Nur bearbeitete Tracks** enthält die aktiven Fassungen aus dem Punkteditor. Reine Änderungen an Zusatzdaten und Ortsbezeichnungen zählen nicht als GPX-Bearbeitung.
+- **Nur bearbeitete Tracks** enthält die aktiven Fassungen aus dem Punkteditor. Reine Änderungen an eigenen Angaben und Ortsbezeichnungen zählen nicht als GPX-Bearbeitung.
 - **Alle Tracks in der aktuellen Fassung** verwendet die Bearbeitung, soweit vorhanden, sonst das Original.
 - **Alle Originaldateien** liefert die importierten Bytes.
 
@@ -59,7 +59,7 @@ Bearbeitete Dateien erhalten standardmäßig den Zusatz `_bearbeitet`. Der einge
 
 Beim manuellen Export überspringt die Anwendung bereits exportierte Dateien, sofern die Aktualisierung in den Einstellungen ausgeschaltet ist. **Nach jeder Trackbearbeitung** aktiviert separat die automatische Aktualisierung eigener GPX-Exporte. Vor dem Ersetzen prüft die Anwendung den gespeicherten Dateistand einschließlich Prüfsumme. Extern veränderte Dateien bleiben stehen. Das Zurücksetzen auf das Original löscht keine GPX-Datei auf dem NAS.
 
-Automatische Exporte werden nach dem Speichern im Hintergrund verarbeitet. Bei einem Fehler bleibt die Bearbeitung in der Datenbank erhalten und die Anwendung versucht es nach fünf Minuten erneut. Das Ausschalten der Automatik verwirft offene Aufträge. Erfolge und Fehler erscheinen im **Protokoll** unter **Sicherung**. Ein GPX-Export enthält weder die Zusatzdaten des Archivs noch den Bearbeitungsverlauf. Für eine Wiederherstellung daher zusätzlich die SQLite-Sicherung aufbewahren.
+Automatische Exporte werden nach dem Speichern im Hintergrund verarbeitet. Bei einem Fehler bleibt die Bearbeitung in der Datenbank erhalten und die Anwendung versucht es nach fünf Minuten erneut. Das Ausschalten der Automatik verwirft offene Aufträge. Erfolge und Fehler erscheinen im **Protokoll** unter **Sicherung**. Ein GPX-Export enthält weder die eigenen Angaben des Archivs noch zusätzlich erfasste persönliche Wegpunkte oder den Bearbeitungsverlauf. Für eine Wiederherstellung daher zusätzlich die SQLite-Sicherung aufbewahren.
 
 ## Testwiederherstellung in einem eigenen Compose-Projekt
 
@@ -70,4 +70,4 @@ probe="gpx-restore-$(date +%Y%m%d-%H%M%S)"
 sudo env GPX_BACKUP_DIR= GPX_PORT=8095 docker compose -p "$probe" up -d --build
 ```
 
-Unter `http://<NAS-IP>:8095/gpx/` über **Andere Sicherungsdatei auswählen und prüfen** die SQLite-Sicherung wie oben einspielen. Bei abweichender Netzwerkbindung die Adresse anpassen. Die Online-Einstellungen der Sicherung können Abfragen auslösen. Trackzahl, Zusatzdaten, den Bearbeitungsverlauf und beide GPX-Downloads eines bearbeiteten Tracks kontrollieren. In derselben Shell mit `sudo env GPX_BACKUP_DIR= GPX_PORT=8095 docker compose -p "$probe" down` beenden. Die Testvolumes bleiben erhalten.
+Unter `http://<NAS-IP>:8095/gpx/` über **Andere Sicherungsdatei auswählen und prüfen** die SQLite-Sicherung wie oben einspielen. Bei abweichender Netzwerkbindung die Adresse anpassen. Die Online-Einstellungen der Sicherung können Abfragen auslösen. Trackzahl, eigene Angaben, persönliche Wegpunkte und ihre Kategorien, den Bearbeitungsverlauf und beide GPX-Downloads eines bearbeiteten Tracks kontrollieren. In derselben Shell mit `sudo env GPX_BACKUP_DIR= GPX_PORT=8095 docker compose -p "$probe" down` beenden. Die Testvolumes bleiben erhalten.

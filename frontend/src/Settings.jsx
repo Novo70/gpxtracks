@@ -6,7 +6,9 @@ import React,{useState,useEffect,useLayoutEffect} from 'react'
 import {version,license} from '../package.json'
 import logo from './gpxtracks-logo.svg'
 
-const titles={about:'Über gpxTracks',backup:'Sicherung & Export',general:'Allgemein',map:'Kartendarstellung',height:'Höhenberechnung',osm:'Datenquellen',
+import WaypointCategories from './WaypointCategories'
+import {Activities} from './Personal'
+const titles={waypoint_categories:'Wegpunktkategorien',activities:'Aktivitäten',about:'Über gpxTracks',backup:'Sicherung & Export',general:'Allgemein',map:'Kartendarstellung',height:'Höhenberechnung',osm:'Datenquellen',
   places:'Orte und Ortssuche',route:'Sehenswürdigkeiten'}
 const storage='gpx.settings.groups'
 function previous(){
@@ -26,7 +28,7 @@ function Group({id,summary,expanded,toggle,children}){
   </div>
 }
 
-export default function Settings({api,initial,save,busy,page,message}){
+export default function Settings({tracks,api,initial,save,busy,page,message}){
   const [values,set]=useState(initial)
   const maps=values.provider==='maps_co'
   const [key,setKey]=useState('')
@@ -106,10 +108,16 @@ export default function Settings({api,initial,save,busy,page,message}){
         values.osm_mode==='local'?'werden nur lokale Ortsnamen vorgeschlagen.':'wird nur auf Wunsch zusätzlich online gesucht.'} Kartenkacheln sind unabhängig davon.</small>
         <small>Downloads, Status und Wiederholungen findest du unter „Dienste &amp; Regionen“.</small>
       </Group>
-      <Group {...group} id="general" summary={'Suchradius '+values.radius+' km · Rundtrack bis '+values.loop_m+' m'}>
+      <Group {...group} id="activities" summary={values.activities.items.filter(a=>a.enabled).length+' aktiv'}>
+        <Activities tracks={tracks} value={values.activities} set={activities=>set({...values,activities})}/>
+      </Group>
+      <Group {...group} id="waypoint_categories" summary={values.waypoint_categories.items.filter(a=>a.enabled).length+' aktiv'}>
+        <WaypointCategories value={values.waypoint_categories} initial={initial.waypoint_categories} set={waypoint_categories=>set({...values,waypoint_categories})}/>
+      </Group>
+      <Group {...group} id="general" summary={'Suchradius '+values.radius+' km · Rundtour bis '+values.loop_m+' m'}>
         <div className="fields">
           <label>Standardradius (km)<input type="number" min=".1" max="1000" required step="any" {...bind('radius')}/></label>
-          <label>Rundtrack: maximaler Start-Ziel-Abstand (m)<input type="number" min="0" max="5000" required step="1" {...bind('loop_m')}/></label>
+          <label>Rundtour-Erkennung: maximaler Start-Ziel-Abstand (m)<input type="number" min="0" max="5000" required step="1" {...bind('loop_m')}/></label>
         </div>
       </Group>
       <Group {...group} id="map" summary={!values.tiles?'Kein Kartendienst':values.tiles_enabled==='1'?'Hintergrundkarte aktiv':'Hintergrundkarte aus'}>

@@ -1,4 +1,5 @@
 import React from 'react'
+import Panel from './Panel'
 
 const fields={town:'Ort',region:'Region',country:'Land'}
 const ends={origin:'Start',destination:'Ziel'}
@@ -10,12 +11,12 @@ export default function TrackLocations({track,info,segments,edits,change,editing
   const states=[...new Set(Object.keys(ends).map(end=>info?.[end]?.state).filter(s=>s&&s!=='Zugeordnet'))]
   if(empty)return <div className="track-places">
     <small>{['Keine Ortsangaben',...states].join(' · ')}</small>
-    <details><summary>Zeiten und Koordinaten</summary>
+    <Panel name="locationTimes" title="Zeiten und Koordinaten">
       {Object.entries(ends).map(([end,title])=><div key={end}>
         <b>{title}</b><Time value={end==='origin'?track.start:track.finish}/>
         <small>{coords[end]?.map(v=>v.toFixed(6)).join(', ')}</small>
       </div>)}
-    </details>
+    </Panel>
   </div>
   return <div className="track-places">
     <div className="maphead">

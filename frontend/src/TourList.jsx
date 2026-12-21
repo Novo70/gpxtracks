@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react'
-import {duration,timeLabel} from './filters.js'
+import {tour,duration,timeLabel} from './filters.js'
 import {HeightBadge} from './HeightCheck'
 import {kind} from './Overview'
 import Icon from './Icon'
@@ -28,7 +28,7 @@ export function useGains(api,results,settings){
   return [values,failed]
 }
 const labels={from:'Von',to:'Bis',min:'Ab km',max:'Bis km',gainMin:'Aufstieg ab',gainMax:'Aufstieg bis',
-  missing:'Zusatzdaten fehlen',unreviewed:'Ungeprüft',height:'Höhendaten'}
+  Tags:'Stichwörter',anyTag:'ODER',rating:'Sterne ab',personal:'Angaben',unreviewed:'Ungeprüft',height:'Höhendaten'}
 const heights={warnings:'Messreihen',spikes:'Einzelwerte',all:'Auffälligkeiten',missing:'Lücken'}
 export function Chips({values,remove,busy}){
   return <div className="chips">{Object.entries(values).filter(([,v])=>v).map(([k,v])=>{
@@ -59,7 +59,7 @@ function TourRow({t,gain,selected,open,busy,current,legend,link,showHeightBadges
       <small>{date&&Number.isFinite(date.getTime())?day.split('-').reverse().join('.')+' · '+weekday.format(date):'Ohne Datum'}
         {t.distance_km!=null&&' · Abstand '+(t.distance_km<1?Math.round(t.distance_km*1000)+' m':t.distance_km.toLocaleString('de-DE',{maximumFractionDigits:2})+' km')}</small>
       <span className="tour-numbers">
-        {typeof t.loop==='boolean'&&<Icon name={t.loop?'loop':'straight'} label={t.loop?'Rundtrack':'Streckentrack'}/>}
+        {tour(t)&&<Icon name={tour(t)==='Streckentour'?'straight':'loop'} label={tour(t)}/>}
         <span><Icon name="route" label="Länge"/>{kmFormat.format(t.km)} km</span>
         <span><Icon name="up" label="Höhengewinn"/>{gain===undefined?'…':gain===null?'–':gain+' m'}</span>
         <span><Icon name="clock" label="Dauer"/>{timeLabel(duration(t))}</span>

@@ -5,7 +5,7 @@
 ## Einstieg und Betrieb
 
 - [Installation, Update und optionale Online-Dienste](INSTALLATION.md)
-- [Bedienung, Suche, Höhenprüfung und Track-Editor](BEDIENUNG.md)
+- [Bedienung, Suche, eigene Angaben, Wegpunkte, Höhenprüfung und Track-Editor](BEDIENUNG.md)
 - [Lokale OpenStreetMap-Daten und Regionsverwaltung](OSM.md)
 - [Sicherung, GPX-Export und Wiederherstellung](SICHERUNG.md)
 - [Änderungsprotokoll](../CHANGELOG.md)

@@ -7,7 +7,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
-from . import restore, __version__, exports, track_editor, height_checks, core, places, backup, settings, overview, locations, elevation, events, route, manual, overpass, regions, local_osm, catalog
+from . import waypoints, metadata, restore, __version__, exports, track_editor, height_checks, core, places, backup, settings, overview, locations, elevation, events, route, manual, overpass, regions, local_osm, catalog
 
 
 def migrate(stop):
@@ -125,7 +125,7 @@ async def log_actions(request: Request, call_next):
     if path == '/api/settings' and request.method != 'PUT':
         action = None
     if request.method == 'PUT' and path.startswith('/api/tracks/'):
-        action = ('Track','Zusatzdaten gespeichert')
+        action = ('Track','Eigene Angaben gespeichert')
         track_id = path.split('/')[-1]
     try:
         response = await call_next(request)
@@ -209,7 +209,7 @@ def get_settings():
 async def put_settings(request: Request):
     try:
         try:
-            values = json.loads(await payload(request, 16384))
+            values = json.loads(await payload(request, 131072))
         except ValueError:
             raise HTTPException(422, 'Ungültige Einstellungen.')
         result = await run_in_threadpool(settings.save, values)
@@ -378,6 +378,7 @@ def tracks(q:str='',lat:float|None=None,lon:float|None=None,radius:float=15):
         info = locations.snapshot(c)
         checks = height_checks.snapshot(c)
         params = settings.read()
+        activities = {a['id']:a for a in metadata.catalogue(c)['items']}
         threshold = int(params['loop_m'])
         extra = route.search(c,params,q.casefold()) if q else set()
         sql = ('SELECT edited IS NOT NULL AS edited,time_note,description,gap_m,id,filename,title,start,finish,km,meta,revision,location_edits'
@@ -390,8 +391,10 @@ def tracks(q:str='',lat:float|None=None,lon:float|None=None,radius:float=15):
             item['locations'] = info.get(item['id'], {})
             for end in locations.ENDS:
                 item[end] = item['locations'].get(end, {}).get('label')
-            meta=item['meta']=json.loads(item['meta'])
-            if item["id"] not in extra and q.casefold() not in ' '.join([item['title'],item['filename'],item['description'] or '',item['origin'] or '',item['destination'] or '',*meta.values()]).casefold(): continue
+            meta=item['meta']=metadata.visible(json.loads(item['meta']))
+            item['activity'] = activities.get(meta.get('Aktivität'),{}).get('name','')
+            searchable = [v for k,v in meta.items() if k!='Aktivität']
+            if item["id"] not in extra and q.casefold() not in ' '.join([item['title'],item['filename'],item['description'] or '',item['origin'] or '',item['destination'] or '',item['activity'],*searchable]).casefold(): continue
             if geo:
                 distance = core.distance_km(json.loads(item.pop('segments')),point)
                 if distance > radius:
@@ -445,15 +448,45 @@ def original(key:str):
         return Response(row[0],media_type='application/gpx+xml',headers={'Content-Disposition':'attachment'})
 
 
+@app.get('/api/tracks/{key}/waypoints')
+def personal_points(key: str):
+    return waypoints.catalogue(core.db,key)
+
+
+@app.post('/api/tracks/{key}/waypoints')
+async def update_points(key: str, request: Request):
+    try:
+        data = json.loads(await payload(request,65536))
+        if not isinstance(data,dict):
+            raise ValueError()
+        return await run_in_threadpool(waypoints.catalogue,core.db,key,data)
+    except (ValueError,TypeError,KeyError,RecursionError):
+        raise HTTPException(422,'Bitte Name, Kategorie und Position prüfen.')
+
+
+@app.put('/api/metadata')
+async def bulk_edit(request:Request):
+    try:
+        body = json.loads(await payload(request, 4194304))
+        result = await run_in_threadpool(metadata.bulk,core.db,body)
+    except (KeyError,ValueError,TypeError):
+        raise HTTPException(422,'Auswahl und eigene Angaben prüfen.')
+    request.app.state.height_wake.set()
+    await run_in_threadpool(events.record,'Track',f"Eigene Angaben für {result['count']} Tracks gespeichert.")
+    return result
+
+
 @app.put('/api/tracks/{key}')
 async def edit(key:str,request:Request):
     try:
         body=json.loads(await payload(request,64000))
         meta=body['meta']
-        if not isinstance(meta,dict) or not all(k in core.FIELDS and isinstance(v,str) for k,v in meta.items()):
-            raise ValueError()
         edits = json.dumps(locations.validate(body['location_edits'])) if 'location_edits' in body else None
         with core.db() as c:
+            c.execute('BEGIN IMMEDIATE')
+            previous = c.execute('SELECT meta FROM tracks WHERE id=?',(key,)).fetchone()
+            items = {a['id']:a for a in metadata.catalogue(c)['items']}
+            meta = metadata.clean(meta,items,json.loads(previous[0]) if previous else {})
             if not c.execute('''UPDATE tracks SET meta=?,location_edits=coalesce(?,location_edits),
                                 revision=revision+1 WHERE id=? AND revision=?''',
                              (json.dumps(meta),edits,key,int(body['revision']))).rowcount:

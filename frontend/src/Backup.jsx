@@ -152,10 +152,10 @@ export default function BackupPanel({api,run,busy,settings,configure}){
       }}/></div>
       <small>Wähle eine SQLite-Sicherung aus einem beliebigen Speicherort, auf den dein Gerät Zugriff hat.</small>
       {info?.previous&&<a href="/api/backup/previous" download><Icon name="import"/> Stand vor der letzten Wiederherstellung herunterladen</a>}
-      {result&&<div role="status"><p><strong>{result.name}</strong> · {result.tracks} Tracks mit geprüften Originaldateien, davon {result.with_metadata} mit Zusatzdaten.</p>
+      {result&&<div role="status"><p><strong>{result.name}</strong> · {result.tracks} Tracks mit geprüften Originaldateien, davon {result.with_metadata} mit eigenen Angaben.</p>
         {result.examples.length>0&&<><small>Beispieltracks ({result.examples.length} von {result.tracks}) · Erste Einträge aus der Datenbankprüfung. Die Prüfung umfasst alle Tracks.</small>
         <ul>{result.examples.map((t,i)=><li key={i}>{t.name} · {t.filename}
-          <small>{Object.entries(t.metadata).filter(([,v])=>v).map(([k,v])=>k+': '+v).join(' · ')}</small></li>)}</ul></>}
+          <small>{Object.entries(t.metadata).filter(([,v])=>v).map(([k,v])=>(k==='Tags'?'Stichwörter':k)+': '+v).join(' · ')}</small></li>)}</ul></>}
         {!result.token?<p>Das Datenbankschema passt nicht zu dieser Version. Nur die Prüfung ist möglich.</p>:
           <details className="restore" key={result.token}>
             <summary>Archiv aus dieser Sicherung wiederherstellen …</summary>

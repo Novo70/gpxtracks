@@ -1,6 +1,10 @@
 # SQLite-Datenbank
 
-Im Docker-Betrieb liegt die Datenbank unter `/data/archive.sqlite` im Volume `archive`. Die Anwendung legt die Tabellen beim Start an. Das Schema steht in [archive/core.py](../archive/core.py), [archive/places.py](../archive/places.py), [archive/settings.py](../archive/settings.py) und [archive/overview.py](../archive/overview.py).
+Im Docker-Betrieb liegt die Datenbank unter `/data/archive.sqlite` im Volume `archive`. Die Anwendung legt die Tabellen beim Start an. Das Schema steht in [archive/core.py](../archive/core.py), [archive/places.py](../archive/places.py), [archive/settings.py](../archive/settings.py), [archive/overview.py](../archive/overview.py) und [archive/waypoints.py](../archive/waypoints.py).
+
+Die Tabelle `parameter` (Zeile mit `name = activities`) enthält den geordneten Aktivitätskatalog als JSON mit stabilen IDs, Symbolen, Farben, Status, Anzeige der Schwierigkeit, Importvorgabe und Versionsnummer. Bis zur ersten Anpassung gelten die Vorgaben aus [metadata.py](../archive/metadata.py). Bei der Mehrfachbearbeitung werden alle Trackrevisionen in einer gemeinsamen Transaktion geprüft. Die Stichwortliste wird vor der Längenprüfung (2.000 Zeichen einschließlich Trennzeichen) normalisiert und dedupliziert. Notizen sind auf 10.000 Zeichen begrenzt.
+
+Beim Update aus 1.1.0 bleiben alte Metadaten zunächst in `tracks.meta` gespeichert. Nicht unterstützte Felder bzw. Auswahlwerte werden beim Lesen ausgeblendet und beim nächsten Speichern eigener Angaben (auch als Mehrfachbearbeitung) entfernt. Die vorherige SQLite-Sicherung ermöglicht bei Bedarf die Auswertung der alten Werte.
 
 ## `tracks`
 
@@ -17,11 +21,11 @@ Ein Datensatz pro importierter GPX-Datei. Die Tabelle enthält sowohl das unver�
 | `time_note` | TEXT, optional | Hinweis zu manuell ergänzten und geschätzten Zeitangaben im aktiven Bearbeitungsstand. |
 | `edited` | BLOB, optional | Aktuelle GPX nach manueller Bearbeitung. Ohne Abweichung vom Import steht hier NULL. |
 | `original` | BLOB | Unveränderte Bytes der importierten GPX-Datei. |
-| `meta` | TEXT (JSON) | Manuell gepflegte Zusatzdaten. Erlaubte Schlüssel: `Trackname`, `Trackart`, `Tags`, `Wetter`, `Schwierigkeit`, `Verkehrsmittel`. Werte sind Text; Standard ist `{}`. |
+| `meta` | TEXT (JSON) | Eigene Angaben als Textwerte mit den Schlüsseln `Trackname`, `Aktivität` (ID), `Bewertung` (1–5), `Tourenform`, `Tags` (Stichwörter), `Wetter`, `Schwierigkeit` und `Notizen`. Mehrfachwerte sind kommasepariert. Standard ist `{}`. |
 | `location_edits` | TEXT (JSON) | Manuelle Korrekturen je Track für `origin` und `destination` mit optionalen Feldern `town`, `region`, `country`. Standard `{}`. Gleicher Versionsschutz wie bei `meta`. |
 | `description` | TEXT | Beschreibung aus GPX, leer falls nicht vorhanden. |
 | `gap_m` | REAL | Luftlinie zwischen Start und Ziel in Metern. NULL bis zur Nachberechnung. |
-| `revision` | INTEGER | Beginnt bei `0` und steigt bei Änderungen der Zusatzdaten oder des Tracks. Verhindert, dass eine ältere Bearbeitung neuere Zusatzdaten überschreibt. |
+| `revision` | INTEGER | Beginnt bei `0` und steigt bei Änderungen der eigenen Angaben oder des Tracks. Verhindert, dass eine ältere Bearbeitung neuere Angaben überschreibt. |
 
 ## `track_edits`
 
@@ -99,7 +103,7 @@ Eine Zeile pro globaler Einstellung: `name` (TEXT, Primärschlüssel) und `wert`
 | `poi_timeout` | Netzwerk-Timeout in Sekunden (30–180) | 90 |
 | `poi_daily` | Abfragen je UTC-Tag (1–1000) | 100 |
 | `poi_interval` | Mindestpause zwischen Abfragen in Sekunden (10–3600) | 10 |
-| `loop_m` | Maximaler Start-Ziel-Abstand für Rundtracks in Metern (0–5000) | 100 |
+| `loop_m` | Maximaler Start-Ziel-Abstand für Rundtouren in Metern (0–5000) | 100 |
 | `radius` | Suchradius in km | 15 |
 | `interval` | Mindestpause zwischen Ortsanfragen in Sekunden | 1.1 |
 
@@ -170,7 +174,7 @@ Die Höhenauswertung wird beim Öffnen aus `tracks.original` berechnet.
 | filename | TEXT, optional | Dateiname beim Import |
 | track_id | TEXT, optional | Zugehörige Track-ID für die Dateinamensanzeige |
 
-Rundtrack-Status und Entfernung zum Suchpunkt werden bei der Abfrage berechnet.
+Status der automatischen Rundtour-Erkennung und Entfernung zum Suchpunkt werden bei der Abfrage berechnet.
 
 ## Streckenauswertung
 
@@ -223,3 +227,13 @@ Das [separate Kommandozeilenwerkzeug](OSM-PILOT.md) erzeugt diese Datei. Sie lie
 | `content` | TEXT | SHA-256 der aktuellen GPX-Fassung. |
 | `config` | TEXT | Version der Höhenberechnung und verwendete Höhenparameter. |
 | `meters` | INTEGER, optional | Berechneter Höhengewinn in Metern, NULL bei fehlenden Werten. |
+
+## Persönliche Wegpunkte
+
+[waypoints.py](../archive/waypoints.py) legt drei Tabellen an.
+
+- `waypoint_categories` speichert ID, Namen, Farbe, Version, Aktivstatus und Sortierposition einer Kategorie. Die zentrale Verwaltung prüft die Katalogversion bei Änderungen und zählt die Wegpunkte und unterschiedlichen Tracks je Kategorie. Beim Update von 1.1.0 legt die Anwendung die Tabellen automatisch mit dem Standardkatalog an.
+- `waypoints` enthält UUID, Name, Beschreibung, Breite, Länge, optionale Höhe, Kategorie-ID, Zeitstempel und Version. Die Version schützt vor dem Überschreiben paralleler Änderungen.
+- `track_waypoints` verknüpft Tracks und Punkte über den zusammengesetzten Primärschlüssel (track_id, waypoint_id). Notiz und Besuchszeit sind für einzelne Besuche vorgesehen. Beim Entfernen entfällt zuerst die Zuordnung, der Punkt erst mit der letzten Zuordnung.
+
+Die Oberfläche legt je Eintrag einen eigenen Punkt an. Die Funktion `points(c, key)` liefert die einem Track zugeordneten Punkte samt Zuordnungsdaten. Persönliche Wegpunkte werden separat von den gespeicherten GPX-Daten verwaltet und sind noch nicht Bestandteil der GPX-Exporte.

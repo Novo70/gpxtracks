@@ -7,6 +7,7 @@ from datetime import datetime
 
 from fastapi import HTTPException
 
+from .gpx_xml import serialize
 from . import core, elevation, height_checks, settings, overview
 
 
@@ -105,7 +106,7 @@ def render(root, original, segments):
     for parent in [root,*root.findall('{*}metadata')]:
         for bounds in parent.findall('{*}bounds'):
             parent.remove(bounds)
-    return ET.tostring(root, encoding='utf-8', xml_declaration=True)
+    return serialize(root)
 
 
 def load(key, depth=1):

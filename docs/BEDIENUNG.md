@@ -14,7 +14,7 @@ Pro Datei (bis 32 MiB) entsteht ein Eintrag. Tracksegmente bleiben getrennt; Lü
 
 ## Tracks suchen und anzeigen
 
-**Tracks suchen** filtert Liste und Übersicht nach einer kurzen Tippause. Das Suchfeld durchsucht die im Archiv vorhandenen Namen, Dateinamen, Beschreibungen, Orte, Sehenswürdigkeiten und eigene Angaben einschließlich Notizen. So findest du mit „Marburg“ Tracks, in deren Daten der Name vorkommt. **Strg+K** (Mac: **⌘K**) setzt den Fokus ins Suchfeld. **Esc** im Suchfeld oder **×** rechts im Feld löscht nur den Suchtext.
+**Tracks suchen** filtert Liste und Übersicht nach einer kurzen Tippause. Das Suchfeld durchsucht die im Archiv vorhandenen Namen, Dateinamen, Beschreibungen, Orte, Sehenswürdigkeiten und eigene Angaben einschließlich Notizen sowie Besuchsnotizen der diesem Track zugeordneten Wegpunkte. So findest du mit „Marburg“ Tracks, in deren Daten der Name vorkommt. **Strg+K** (Mac: **⌘K**) setzt den Fokus ins Suchfeld. **Esc** im Suchfeld oder **×** rechts im Feld löscht nur den Suchtext.
 
 **Umkreissuche** und **Weitere Filter** lassen sich einzeln aufklappen. Der Browser merkt sich beide Klappzustände. Gültige Änderungen wirken automatisch. Unter der Suche entfernt **×** an einem aktiven Filter nur dieses Kriterium. **Zurücksetzen** löscht die gesamte Suche. Bei einer leeren Trefferliste ist dafür auch **Suche zurücksetzen** verfügbar.
 
@@ -67,6 +67,7 @@ Beim ersten Start nach dem Update prüft gpxTracks den Bestand lokal im Hintergr
 
 - **Datenquellen** legt die Betriebsart und das Aktualisierungsintervall fest.
 - **Aktivitäten** verwaltet Aktivitätsnamen, Symbole, Kartenfarben, Reihenfolge, Aktivierung und Standard für neue Importe.
+- **Persönliche Wegpunkte** legt den Suchradius entlang der Strecke (10 bis 1.000 m, Standard 100 m) und den Abstand für den Dublettenhinweis (0 bis 100 m, Standard 20 m, 0 schaltet den Hinweis aus) fest.
 - **Wegpunktkategorien** verwaltet die Namen, Farben, Reihenfolge und Aktivierung persönlicher Wegpunktkategorien. Die Nutzung wird pro Kategorie in Wegpunkten und unterschiedlichen Tracks angezeigt.
 - **Allgemein** enthält den Standardradius und die Grenze für Rundtouren.
 - **Kartendarstellung** enthält den Kartendienst und den Urheberhinweis.
@@ -114,9 +115,12 @@ Neben dem Tracknamen **Angaben bearbeiten** wählen. Alle Felder sind optional. 
 - **Stichwörter** aus den Vorschlägen übernehmen oder frei eingeben. Enter oder **+** bestätigt die Eingabe, **×** entfernt ein Stichwort. Beim Speichern wird auch die letzte Eingabe übernommen. Die gespeicherten Stichwörter dürfen zusammen mit den Trennzeichen bis zu 2.000 Zeichen umfassen.
 - **Notizen** bieten Platz für bis zu 10.000 Zeichen einschließlich Absätzen. Die Originalbeschreibung bleibt separat erhalten.
 
-### Mehrere Tracks bearbeiten
+### Mehrere Tracks bearbeiten oder exportieren
 
-Zuerst die Trefferliste eingrenzen und rechts neben der Sortierung auf das Listensymbol **Mehrere Tracks bearbeiten** klicken. Einzelne Tracks oder alle Treffer markieren. Eine Aktivität festlegen, die Zuordnung entfernen oder unverändert lassen. Neue Stichwörter ergänzen die bisherigen, doppelte Einträge werden ignoriert. Vor dem Speichern die Anzahl auf der Schaltfläche prüfen. Wenn jemand zwischenzeitlich einen ausgewählten Track geändert hat, bleibt die gesamte Auswahl unverändert. Dann die Seite neu laden und die Auswahl wiederholen.
+Die Trefferliste eingrenzen und rechts neben der Sortierung auf das Listensymbol **Mehrere Tracks bearbeiten oder exportieren** klicken. Einzelne Tracks oder alle Treffer markieren. Beide Bereiche verwenden dieselbe Auswahl.
+
+- **Mehrfachbearbeitung** – Eine Aktivität festlegen, die Zuordnung entfernen oder unverändert lassen. Neue Stichwörter ergänzen die bisherigen, doppelte Einträge werden ignoriert. Vor dem Speichern die Anzahl auf der Schaltfläche prüfen. Wenn jemand zwischenzeitlich einen ausgewählten Track geändert hat, bleibt die gesamte Auswahl unverändert. Dann die Seite neu laden und die Auswahl wiederholen.
+- **GPX-Export** – Die Fassung wählen und **Auswahl als ZIP** anklicken. Beim Öffnen ist immer die aktuelle Fassung ohne zusätzliche persönliche Wegpunkte vorausgewählt. Alternativ stehen Originaldateien und aktuelle Fassungen mit persönlichen Wegpunkten zur Wahl. Besuchsnotizen erfordern eine eigene Auswahl. Persönliche Angaben vor der Weitergabe prüfen. Der Export übernimmt keine ungespeicherten Änderungen an Aktivität oder Stichwörtern.
 
 ### Aktivitäten verwalten
 
@@ -128,6 +132,12 @@ Beim Wechsel von 1.1.0 werden Trackart und Verkehrsmittel nicht zugeordnet. Frü
 
 **Original-GPX herunterladen** lädt die unveränderte importierte Datei herunter.
 
+
+## Tracks löschen
+
+In der Einzeltrackansicht am Ende der Trackdetails **Verwaltung → Track löschen** auswählen und bestätigen. Der Track einschließlich eigener Angaben, Streckenbearbeitungen, Besuchsnotizen und ausschließlich ihm zugeordneter persönlicher Wegpunkte wird aus der Datenbank entfernt. Mit anderen Tracks verknüpfte Wegpunkte bleiben erhalten. Externe GPX-Dateien und Sicherungen werden nicht gelöscht.
+
+Die Datenbank merkt sich den SHA-256-Hash der ursprünglichen GPX-Datei. Beim nächsten Import wird die identische Datei auch unter anderem Namen als **zuvor gelöscht** angezeigt und übersprungen. Über **Erneut importieren** und eine weitere Bestätigung kann sie aus dem Importergebnis als neuer Track übernommen werden; frühere eigene Angaben und Änderungen werden nicht wiederhergestellt. Inhaltlich geänderte GPX-Dateien (auch bearbeitete Exporte) haben einen anderen Hash und gelten als neue Dateien. Eine ältere SQLite-Sicherung kann den Stand vor der Löschung wiederherstellen.
 
 ## Track bearbeiten
 
@@ -234,14 +244,30 @@ Bei erfolgreicher automatischer Zuordnung stehen die Ortsdaten direkt unter Star
 
 [Beispielansicht mit eigenen Angaben und persönlichen Wegpunkten](bilder/eigene-angaben.png)
 
+Beim Öffnen eines Tracks zeigt **Persönliche Wegpunkte** bereits in der eingeklappten Überschrift, wie viele weitere Punkte in der Nähe liegen. Entscheidend ist der kürzeste Abstand zum aktuellen Streckenverlauf, auch zwischen zwei Messpunkten. Lücken zwischen Segmenten zählen nicht. Im aufgeklappten Abschnitt kannst du mit **Zuordnen** einen vorhandenen Punkt übernehmen. Die Zuordnung erfolgt immer manuell.
+
+Weitere Wegpunkte sind auf der Karte zunächst ausgeblendet. Aktiviere **Auf Karte anzeigen** bei den weiteren Punkten oder klicke auf einen Namen. Farbige Ringe markieren Vorschläge, ausgefüllte Kreise die zugeordneten Punkte. Ein Klick auf einen Ring zeigt Beschreibung, bisherige Tracks und die Schaltfläche zum Zuordnen.
+
+Beim Anlegen prüft die Anwendung nach der Positionswahl den Abstand zu vorhandenen persönlichen Wegpunkten. Du kannst einen passenden Punkt übernehmen, abbrechen oder **Trotzdem neu anlegen** wählen. Bereits zugeordnete Punkte und Punkte außerhalb des Track-Suchradius erscheinen nur als Hinweis.
+
 Im Abschnitt **Persönliche Wegpunkte** kannst du mit **+ Wegpunkt** eine Position auf der Karte wählen. Gib einen Namen ein, wähle eine Kategorie und ergänze bei Bedarf eine Beschreibung. Erst **Speichern** übernimmt den Punkt.
 
 - Ein Klick auf den Namen in der Liste zentriert die Karte. Ein Klick auf den farbigen Punkt öffnet seine Details.
-- Über **Bearbeiten → Position ändern** wählst du eine neue Stelle auf der Karte. **Löschen** erfordert eine Bestätigung. Bei zwischenzeitlichen Änderungen oder Löschung in einer anderen Sitzung zeigt der Dialog einen Konflikt an. Mit **Wegpunkte neu laden** verwirfst du die ungespeicherten Eingaben und lädst nur die aktuellen Wegpunkte des Tracks; anschließend kannst du den Eintrag erneut öffnen.
+- Über **Bearbeiten → Position korrigieren** zeigt die Karte den bisherigen Standort und den zulässigen Bereich. Bei der Auswahl siehst du die Entfernung zur zuletzt gespeicherten Position. Bis einschließlich 10 m genügt **Speichern**. Über 10 m bis einschließlich 30 m ist eine Bestätigung erforderlich. Bei mehreren zugeordneten Tracks oder wenn ein Track dadurch erstmals außerhalb des Suchradius liegt, erfolgt die Rückfrage auch bei kleineren Korrekturen. Alle Zuordnungen bleiben bestehen.
+- Bei mehr als 30 m legst du einen neuen Wegpunkt an. Wenn etwa eine Rastbank versetzt wurde, kennzeichne den alten Standort als **Nicht mehr vorhanden**. Er bleibt auf bisherigen Tracks mit allen Besuchsdaten sichtbar und entfällt bei Vorschlägen und Dublettenhinweisen. Über **Wegpunkte** kannst du ihn weiterhin historischen Tracks im Suchradius zuordnen oder wieder auf **Aktiv** setzen.
+- **Löschen** erfordert eine Bestätigung. Bei zwischenzeitlichen Änderungen oder Löschung in einer anderen Sitzung zeigt der Dialog einen Konflikt an. Mit **Wegpunkte neu laden** verwirfst du die ungespeicherten Eingaben und lädst nur die aktuellen Wegpunkte des Tracks; anschließend kannst du den Eintrag erneut öffnen.
 - **Auf Karte anzeigen** schaltet die persönlichen Punkte unabhängig von OSM-Sehenswürdigkeiten ein und aus.
 - Unter **Einstellungen → Wegpunktkategorien** legst du Kategorien an. Änderungen an Namen und Farben gelten für alle zugeordneten Wegpunkte; bei verwendeten Kategorien erscheint ein Hinweis auf die betroffenen Wegpunkte und Tracks. Nur unbenutzte Kategorien sind löschbar. Deaktivierte Kategorien bleiben an bestehenden Wegpunkten erhalten und sind für neue Zuordnungen nicht auswählbar. Mindestens eine Kategorie muss aktiv bleiben.
 
-Die Wegpunkte gehören zum Archiv. Änderungen an der Wegstrecke und erneute POI-Suchen lassen sie unverändert. Die GPX-Downloads enthalten keine zusätzlich erfassten persönlichen Wegpunkte. Die [SQLite-Sicherung](SICHERUNG.md) umfasst die Wegpunkte und Kategorien. Persönliche Wegpunkte werden derzeit je Track erfasst; eine zentrale trackübergreifende Verwaltung, eine Suche nach Wegpunkten und der GPX-Export mit persönlichen Wegpunkten stehen noch nicht zur Verfügung.
+Beim Anlegen und Bearbeiten gelten die **Allgemeinen Angaben** für alle Tracks, die diesen Wegpunkt verwenden. Unter **Angaben zu diesem Track** kannst du eine mehrzeilige **Notiz zum Besuch** (bis 4.000 Zeichen) und optional Datum und Uhrzeit des Besuchs eintragen. Gib die Ortszeit manuell ein. Die Anzeige bleibt auch bei einem Wechsel der Zeitzone gleich. Leere die Felder und speichere, um die Angaben zu entfernen. Enthält ein Textfeld unzulässige XML-Zeichen (z. B. aus älteren Einträgen), nennt die Fehlermeldung das betroffene Feld. Korrigiere den Text vor dem Speichern.
+
+In der Trackansicht und im Karten-Popup siehst du nur die Angaben zum aktuellen Track. Die zentrale Verwaltung zeigt sie jeweils beim zugehörigen Track. Beim Lösen einer Zuordnung entfallen auch die betreffenden Besuchsdaten. Eine neue Zuordnung beginnt mit leeren Besuchsfeldern.
+
+Unter **Wegpunkte** in der Hauptnavigation findest du persönliche Wegpunkte aller Tracks. Suche nach Name, Beschreibung oder Besuchsnotiz und filtere nach Kategorie und Status. Mit einem Tracknamen öffnest du den zugehörigen Track und setzt die bisherige Suche zurück.
+
+Unter **Bearbeiten** kannst du den Wegpunkt weiteren Tracks zuordnen. Zugeordnete Tracks stehen immer oben, auch nach einer Verkleinerung des Radius. Weitere Tracks erscheinen innerhalb des Suchradius nach Abstand sortiert. Die Suche nach Trackname, Datei oder Datum filtert die weiteren Tracks und lässt die Auswahl bestehen. Mindestens ein Track muss markiert bleiben. Name, Beschreibung, Kategorie und Position gelten für alle Zuordnungen. Die Position änderst du in der Trackansicht. Dort entfernt **Zuordnung lösen** nur die Verknüpfung zum aktuellen Track. Beim letzten Track entfernt **Löschen** auch den Punkt. **Überall löschen** in der zentralen Verwaltung löscht ihn nach Bestätigung für alle Tracks.
+
+Wenn dem Track persönliche Wegpunkte zugeordnet sind, lädt unter **GPX-Dateien und Export** der Link **Aktuelle GPX mit persönlichen Wegpunkten** eine Kopie der bearbeiteten Fassung oder, falls unbearbeitet, des Originals herunter. Sie enthält zusätzlich die persönlichen Wegpunkte samt allgemeiner Beschreibung (`<desc>`), Kategorie und Position, auch bei nicht mehr vorhandenen Wegpunkten. Sind Besuchsnotizen vorhanden, ergänzt der standardmäßig ausgeschaltete Schalter **Besuchsnotizen einschließen** auf Wunsch die jeweilige Notiz dieses Tracks (`<cmt>`). Bitte die persönlichen Inhalte vor der Weitergabe prüfen. Der manuell erfasste Besuchszeitpunkt bleibt im Archiv. Vorhandene GPX-Wegpunkte bleiben erhalten. Bekannte Erweiterungen von Garmin, OsmAnd und Cluetrust erhalten lesbare XML-Präfixe; unbekannte Namensräume können automatisch vergebene Präfixe erhalten. Die gespeicherten Dateien bleiben unverändert. Beim erneuten Import entsteht aus einer geänderten Datei ein eigener Track. Der Import übernimmt eingebettete Wegpunkte nicht in die zentrale Verwaltung. Die [SQLite-Sicherung](SICHERUNG.md) umfasst die Wegpunkte und Zuordnungen.
 
 ## GPX-Beschreibung und Tourenform
 

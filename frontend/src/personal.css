@@ -35,6 +35,19 @@
 .bulk-rows label{display:block;margin:0;padding:6px;overflow-wrap:anywhere}
 .bulk-rows label:nth-child(odd){background:var(--soft)}
 .bulk footer{justify-content:flex-end}
+.bulk.bulk-actions-dialog>h2{white-space:normal;margin-bottom:8px}
+.bulk-actions-dialog fieldset{margin:0;padding-bottom:0}
+.bulk-action{min-width:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.bulk-action h3{display:flex;align-items:center;gap:7px;margin:0;padding:9px 12px;background:var(--soft);border-bottom:1px solid var(--line);font-size:1rem;color:#17375e}
+.bulk-action-body{display:grid;min-width:0;gap:8px;padding:12px}
+.bulk-actions-dialog .bulk-action-body select{width:100%;margin:3px 0 0;padding:7px;font:inherit}
+.bulk-action-body [role=alert]{margin:0;color:#a32222;overflow-wrap:anywhere}
+.bulk-action-buttons{display:flex;justify-content:flex-end}
+.bulk-actions-dialog footer{border-top:1px solid var(--line);padding-top:12px}
+@media(max-width:480px){
+  .bulk-actions-dialog{padding:14px}
+  .bulk-action-buttons button{width:100%}
+}
 .personal-filters select{min-width:0;max-width:100%;padding-inline:4px}
 .track-filters .personal-filters label:last-child{grid-column:1/-1}
 

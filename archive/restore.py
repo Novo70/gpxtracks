@@ -12,7 +12,7 @@ import zlib
 
 from fastapi import HTTPException
 
-from . import categories, core, settings, metadata, waypoints
+from . import proximity, categories, core, settings, metadata, waypoints
 
 
 def limit():
@@ -45,6 +45,14 @@ def compatible(path):
     with core.db() as live, closing(sqlite3.connect(path.as_uri()+'?mode=ro&immutable=1',uri=True)) as src:
         src.execute('PRAGMA trusted_schema=OFF')
         source, target = schema(src), schema(live)
+        if 'deleted_tracks' not in source:
+            target.pop('deleted_tracks',None)
+        else:
+            if src.execute("""SELECT 1 FROM deleted_tracks d LEFT JOIN tracks t ON t.id=d.id
+                WHERE t.id IS NOT NULL OR length(d.id)!=64 OR d.id GLOB '*[^0-9a-f]*' LIMIT 1""").fetchone():
+                raise ValueError()
+        if 'active' not in source.get('waypoints',{}):
+            target['waypoints'].pop('active',None)
         old_points = {k:dict(v) for k,v in target.items()}
         for name in ('enabled','position'):
             old_points['waypoint_categories'].pop(name,None)
@@ -55,6 +63,7 @@ def compatible(path):
         options = dict(src.execute('SELECT name,wert FROM parameter'))
         if 'activities' in options:
             metadata.validate(metadata.catalogue(src))
+        options = proximity.DEFAULTS | options
         settings.validate({k:options[k] for k in settings.DEFAULTS}, restoring=True)
         for key in settings.REMEMBER:
             settings.check_url(options.get('saved_'+key,''))
@@ -138,9 +147,14 @@ class Session:
 def copy_rows(conn, tables):
     legacy = not conn.execute("SELECT 1 FROM incoming.sqlite_schema WHERE name='waypoints'").fetchone()
     for name, columns in tables.items():
+        if name=='waypoints' and 'active' not in {r[1] for r in conn.execute('PRAGMA incoming.table_info(waypoints)')}:
+            columns = [k for k in columns if k!='active']
         fields = ','.join(f'"{key}"' for key in columns)
         conn.execute(f'DELETE FROM main."{name}"')
         if legacy and name in waypoints.TABLES:
+            continue
+        if name=='deleted_tracks' and not conn.execute(
+                "SELECT 1 FROM incoming.sqlite_schema WHERE name='deleted_tracks'").fetchone():
             continue
         if name=='waypoint_categories' and 'enabled' not in {r[1] for r in conn.execute('PRAGMA incoming.table_info(waypoint_categories)')}:
             conn.execute('INSERT INTO main.waypoint_categories(id,name,color,version,enabled,position) SELECT id,name,color,version,1,rowid FROM incoming.waypoint_categories')
@@ -148,6 +162,7 @@ def copy_rows(conn, tables):
         conn.execute(f'INSERT INTO main."{name}" ({fields}) SELECT {fields} FROM incoming."{name}"')
     if legacy:
         waypoints.seed(conn)
+    conn.executemany('INSERT OR IGNORE INTO parameter(name,wert) VALUES (?,?)',proximity.DEFAULTS.items())
     waypoints.check(conn)
     # A restored schedule must not prune or overwrite files on another NAS.
     conn.execute("UPDATE parameter SET wert='off' WHERE name='backup_schedule'")

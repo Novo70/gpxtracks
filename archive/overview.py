@@ -32,8 +32,14 @@ def all_tracks():
         result = dict(c.execute('SELECT id, geometry FROM track_preview JOIN tracks USING(id)'))
         missing = list(c.execute('SELECT id FROM tracks EXCEPT SELECT id FROM track_preview'))
         for (key,) in missing:
-            raw = c.execute('SELECT segments FROM tracks WHERE id=?', (key,)).fetchone()[0]
-            result[key] = json.dumps(simplify(json.loads(raw)), separators=(',', ':'))
+            row = c.execute('SELECT segments FROM tracks WHERE id=?', (key,)).fetchone()
+            if row is None:
+                continue
+            raw = row[0]
+            preview = json.dumps(simplify(json.loads(raw)), separators=(',', ':'))
             with c:
-                c.execute('INSERT OR IGNORE INTO track_preview VALUES (?,?)', (key, result[key]))
+                c.execute('BEGIN IMMEDIATE')
+                if c.execute('SELECT 1 FROM tracks WHERE id=? AND segments=?',(key,raw)).fetchone():
+                    result[key] = preview
+                    c.execute('INSERT OR IGNORE INTO track_preview VALUES (?,?)', (key, preview))
     return {key: json.loads(value) for key, value in result.items()}

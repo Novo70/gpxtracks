@@ -20,7 +20,9 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 
-from . import backup, core, events, settings, restore
+import xml.etree.ElementTree as ET
+from .gpx_xml import serialize
+from . import waypoints, backup, core, events, settings, restore
 
 router = APIRouter(prefix='/api/backup')
 ROOT = '/backup'
@@ -252,8 +254,43 @@ def save_gpx(p,mode,key=None):
     return dict(saved=saved,unchanged=unchanged,skipped=skipped)
 
 
+POINT_SUFFIX = {'waypoints':'_mit_Wegpunkten','visits':'_mit_Wegpunkten_und_Besuchsnotizen'}
+
+
+def with_points(c,key,data,*,notes=False):
+    points = waypoints.points(c,key)
+    if not points:
+        return data
+    root = ET.fromstring(data)
+    prefix = root.tag[:-3]
+    # Insert after metadata and existing waypoints, before routes, tracks or extensions.
+    index = next((i for i,node in enumerate(root)
+                  if node.tag in (prefix+'rte',prefix+'trk',prefix+'extensions')),len(root))
+    # Older archives can contain control characters that XML 1.0 cannot represent.
+    def text(value):
+        return waypoints.INVALID_XML.sub('�',value)
+
+    categories = dict(c.execute('SELECT id,name FROM waypoint_categories'))
+    for i,point in enumerate(points):
+        node = ET.Element(prefix+'wpt',lat=f"{point['latitude']:.9f}",lon=f"{point['longitude']:.9f}")
+        if point['elevation'] is not None:
+            ET.SubElement(node,prefix+'ele').text = str(point['elevation'])
+        ET.SubElement(node,prefix+'name').text = text(point['name'])
+        if notes and point['note']:
+            ET.SubElement(node,prefix+'cmt').text = text(point['note'])
+        if point['description']:
+            ET.SubElement(node,prefix+'desc').text = text(point['description'])
+        ET.SubElement(node,prefix+'type').text = text(categories[point['category_id']])
+        root.insert(index+i,node)
+    return serialize(root)
+
+
 @router.get('/zip')
 def download_zip(mode:str='edited'):
+    return make_zip(mode)
+
+
+def make_zip(mode,ids=None):
     tmp = Path(mkdtemp(prefix='gpx-export-'))
     try:
         target = tmp/'Tracks.zip'
@@ -261,15 +298,26 @@ def download_zip(mode:str='edited'):
         p = settings.read()
         with core.db() as c, ZipFile(target,'w',ZIP_DEFLATED) as z:
             c.execute('BEGIN')
-            for track,_,version,year,title,suffix in selection(c,p,mode):
+            include_points = mode in POINT_SUFFIX
+            for track,_,version,year,title,suffix in selection(c,p,'current' if include_points else mode):
+                if ids is not None and track not in ids:
+                    continue
+                if include_points:
+                    suffix = POINT_SUFFIX[mode]
                 for n in range(len(names)+1):
                     name = '/'.join(filter(None,[year,filename(title,suffix,n,track)]))
                     if name.casefold() not in names:
                         break
                 names.add(name.casefold())
-                z.writestr(name,raw(c,track,version))
+                data = raw(c,track,version)
+                z.writestr(name,with_points(c,track,data,notes=mode=='visits') if include_points else data)
+            if ids is not None and len(names)!=len(ids):
+                raise HTTPException(409,'Auswahl geändert. Bitte Trackliste neu laden.')
         events.record('Sicherung',f'ZIP-Export erstellt · {len(names)} Tracks.')
-        return FileResponse(target,filename='gpxTracks-'+mode+'.zip',media_type='application/zip',
+        scope = 'Alle' if ids is None else 'Auswahl'
+        label = {'edited':'Nur_Bearbeitete','original':scope+'_Originale','current':scope+'_Aktuell'}
+        label.update({key:scope+suffix for key,suffix in POINT_SUFFIX.items()})
+        return FileResponse(target,filename='gpxTracks_'+label[mode]+'.zip',media_type='application/zip',
                             headers={'Cache-Control':'no-store'},background=BackgroundTask(rmtree,tmp))
     except BaseException as exc:
         rmtree(tmp,ignore_errors=True)

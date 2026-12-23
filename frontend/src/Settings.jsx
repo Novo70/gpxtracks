@@ -8,7 +8,7 @@ import logo from './gpxtracks-logo.svg'
 
 import WaypointCategories from './WaypointCategories'
 import {Activities} from './Personal'
-const titles={waypoint_categories:'Wegpunktkategorien',activities:'Aktivitäten',about:'Über gpxTracks',backup:'Sicherung & Export',general:'Allgemein',map:'Kartendarstellung',height:'Höhenberechnung',osm:'Datenquellen',
+const titles={proximity:'Persönliche Wegpunkte',waypoint_categories:'Wegpunktkategorien',activities:'Aktivitäten',about:'Über gpxTracks',backup:'Sicherung & Export',general:'Allgemein',map:'Kartendarstellung',height:'Höhenberechnung',osm:'Datenquellen',
   places:'Orte und Ortssuche',route:'Sehenswürdigkeiten'}
 const storage='gpx.settings.groups'
 function previous(){
@@ -110,6 +110,10 @@ export default function Settings({tracks,api,initial,save,busy,page,message}){
       </Group>
       <Group {...group} id="activities" summary={values.activities.items.filter(a=>a.enabled).length+' aktiv'}>
         <Activities tracks={tracks} value={values.activities} set={activities=>set({...values,activities})}/>
+      </Group>
+      <Group {...group} id="proximity" summary={'Suchradius '+values.waypoint_radius+' m'}>
+        <label>Suchradius entlang des Tracks (m)<input type="number" required min="10" max="1000" {...bind('waypoint_radius')}/></label>
+        <label>Abstand für Dublettenhinweis (m, 0 = aus)<input type="number" required min="0" max="100" {...bind('waypoint_duplicate')}/></label>
       </Group>
       <Group {...group} id="waypoint_categories" summary={values.waypoint_categories.items.filter(a=>a.enabled).length+' aktiv'}>
         <WaypointCategories value={values.waypoint_categories} initial={initial.waypoint_categories} set={waypoint_categories=>set({...values,waypoint_categories})}/>

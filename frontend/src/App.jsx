@@ -1,3 +1,4 @@
+import WaypointLibrary from './WaypointLibrary'
 import BackupPanel from './Backup'
 import TrackEditor from './TrackEditor'
 import TrackDirection from './TrackDirection'
@@ -33,7 +34,7 @@ import {hasChanges,selectedTrack} from './trackEdit'
 async function api(url,opts={}) {
   const r=await fetch('/api/'+url,{...opts,headers:{'X-GPX-Action':'1'}})
   const data=await r.json()
-  if(!r.ok)throw Object.assign(Error(data.detail||r.statusText),{status:r.status})
+  if(!r.ok)throw Object.assign(Error(data.detail?.message||data.detail||r.statusText),{status:r.status,confirmMove:data.detail?.confirm_move})
   return data
 }
 const heightIcon=L.divIcon({className:'height-pin',iconSize:[18,18]})
@@ -70,7 +71,7 @@ function View({full,reset,segments,single,choose,focus,pane,credit,highlight}){
       if(highlight){
         map.closePopup()
         if(highlight.path)map.fitBounds(highlight.path,{paddingTopLeft:[32,30],paddingBottomRight:[50,70],maxZoom:18,animate:false})
-        else map.setView(highlight.center,Math.max(map.getZoom(),17),{animate:false})
+        else map.setView(highlight.center,Math.max(map.getZoom(),highlight.zoom||17),{animate:false})
       }else if(segments.length){
         map.fitBounds(segments.flat(),{paddingTopLeft:single?[52,35]:[28,28],
           paddingBottomRight:single?[66,42]:[52,30],maxZoom:16,animate:false})
@@ -91,8 +92,20 @@ function distance(km){
   return km<1?Math.round(km*1000)+' m':km.toLocaleString('de-DE',{maximumFractionDigits:2})+' km'
 }
 
-function Details({waypoints,catalog,profile,t,openEditor,locate,review,manual,save,busy,segments,info,route,focus,settings,editor,setEditor,dirty}){
+function WaypointDownload({track,hasNotes}){
+  const [includeNotes,setIncludeNotes]=useState(false)
+  const notes=hasNotes&&includeNotes
+  const filename=track.filename.replace(/\.gpx$/i,'')+(notes?'_mit_Wegpunkten_und_Besuchsnotizen.gpx':'_mit_Wegpunkten.gpx')
+  return <div className="waypoint-export">
+    {hasNotes&&<label><input type="checkbox" role="switch" checked={notes} onChange={e=>setIncludeNotes(e.target.checked)}/> Besuchsnotizen einschließen</label>}
+    <a href={'/api/tracks/'+track.id+'/with-waypoints'+(notes?'?notes=true':'')} download={filename}><Icon name="import"/> Aktuelle GPX mit persönlichen Wegpunkten</a>
+    <small>Enthält persönliche Beschreibungen{notes?' und Besuchsnotizen':''}. Bitte vor der Weitergabe prüfen.</small>
+  </div>
+}
+
+function Details({deleteTrack,searching,waypoints,waypointItems,catalog,profile,t,openEditor,locate,review,manual,save,busy,segments,info,route,focus,settings,editor,setEditor,dirty}){
   const items=settings.activities.items
+  const hasNotes=waypointItems.some(p=>!!p.note)
   if(editor)return <>
     <h2>Angaben bearbeiten</h2>
     <form onSubmit={e=>{e.preventDefault();if(dirty&&!busy)save()}}>
@@ -128,9 +141,14 @@ function Details({waypoints,catalog,profile,t,openEditor,locate,review,manual,sa
   <Panel name="export" title="GPX-Dateien und Export">
   <div className="track-download"><a href={'/api/tracks/'+t.id+'/original'} download={t.filename}><Icon name="import"/> Original-GPX herunterladen</a>
   {!!t.edited&&<a href={'/api/tracks/'+t.id+'/edited'} download={t.filename.replace(/\.gpx$/i,'')+settings.backup_suffix+'.gpx'}><Icon name="import"/> Bearbeitete GPX herunterladen</a>}
+  {!!waypointItems.length&&<WaypointDownload key={String(hasNotes)} track={t} hasNotes={hasNotes}/>}
   <small className="track-file">{t.filename}</small></div>
   </Panel>
-  {manual}</>
+  {manual}
+  <Panel name="management" title="Verwaltung">
+    <p>Beim Löschen gehen die eigenen Angaben, Bearbeitungen, Besuchsnotizen und nur diesem Track zugeordnete Wegpunkte verloren.</p>
+    <button className="danger" disabled={busy||searching} onClick={deleteTrack}><Icon name="trash"/> Track löschen</button>
+  </Panel></>
 }
 export default function App(){
   const searchInput=useRef(null)
@@ -234,13 +252,20 @@ export default function App(){
   function fitTrack(){
     cursor.clear();setSight(null);highlightHeight(null);refit(v=>v+1)
   }
+  // A visit note may be the only reason a track matches the current search.
+  const [notesChanged,setNotesChanged]=useState(false)
+  function invalidateNoteSearch(){
+    if(new URLSearchParams(filter).has('q'))setNotesChanged(true)
+  }
+  const [wpVersion,refreshPoints]=useState(0)
   const wp=useWaypoints(active?.id,api,()=>{
     expand(false);setPick(false);setSight(null);highlightHeight(null);setPane('map');cursor.clear()
   },p=>{
     expand(false);cursor.clear();setSight(null);setPane('map')
     highlightHeight({id:selected,center:[p.latitude,p.longitude],label:p.name,waypoint:p.id})
     requestAnimationFrame(()=>document.querySelector('.map')?.scrollIntoView({block:'center'}))
-  },settings?.waypoint_categories?.version)
+  },[settings?.waypoint_categories?.version,settings?.waypoint_radius,settings?.waypoint_duplicate,active?.revision,wpVersion].join(':'),invalidateNoteSearch)
+  const correction=useMemo(()=>wp.correction?{center:[wp.correction.latitude,wp.correction.longitude],zoom:18}:null,[wp.correction])
   const mark=active&&heightMark?.id===selected&&(!heightMark.waypoint||wp.focused(heightMark))?heightMark:null
   const [mapHint,showHint]=useState(true)
   const confirmTrack=useRef(null),continuation=useRef(null)
@@ -317,13 +342,35 @@ export default function App(){
   },[catalog])
   useEffect(()=>{let live=true;setSeg([]);if(selected)api('tracks/'+selected+'/geometry').then(x=>{if(live)setSeg(x)}).catch(e=>{if(live)say(e.message)});return ()=>{live=false}},[selected,active?.revision])
   async function run(fn){lock(true);say('');try{await fn()}catch(e){say(e.message)}finally{lock(false)}}
+  function deleteTrack(){
+    if(!active||busy||searching||editor)return
+    const t=active
+    if(!window.confirm(`„${t.meta.Trackname||t.title}“ endgültig aus gpxTracks löschen? Eigene Angaben, Bearbeitungen, Besuchsnotizen und nur diesem Track zugeordnete Wegpunkte werden gelöscht. GPX-Dateien außerhalb der Datenbank bleiben erhalten. Ein erneuter Import erfordert eine Bestätigung.`))return
+    run(async()=>{
+      await api('tracks/'+t.id+'?'+new URLSearchParams({revision:t.revision}),{method:'DELETE'})
+      select('');setPane('list');setFocus(null)
+      setGeometry(old=>Object.fromEntries(Object.entries(old).filter(([id])=>id!==t.id)))
+      await refresh(filter,applied,true)
+      say('Track gelöscht.')
+    })
+  }
+  async function reimport(index){
+    const row=report.rows[index]
+    if(busy||row?.status!=='zuvor gelöscht'||!row.file)return
+    if(!window.confirm(`„${row.name}“ wurde früher gelöscht. Jetzt als neuen Track importieren? Frühere Angaben und Bearbeitungen werden nicht wiederhergestellt.`))return
+    run(async()=>{
+      const result=await api('import?'+new URLSearchParams({name:row.name,reimport:'true'}),{method:'POST',body:row.file})
+      setReport(old=>({...old,rows:old.rows.map((r,i)=>i===index?{name:r.name,...result}:r)}))
+      await refresh(filter,applied,true)
+    })
+  }
   async function upload(files){
     const rows=[]
     setReport({total:files.length,rows:[]})
     for(const f of files){
       try{
         const result=await api('import?'+new URLSearchParams({name:f.name}),{method:'POST',body:f})
-        rows.push({name:f.name,...result})
+        rows.push({name:f.name,...result,...(result.status==='zuvor gelöscht'?{file:f}:{})})
       }catch(e){rows.push({name:f.name,error:e.message})}
       setReport({total:files.length,rows:[...rows]})
     }
@@ -341,7 +388,7 @@ export default function App(){
   }
   function resetSearch(){
     const empty={}
-    resetRadius();setQ('');setDraft(empty);apply(empty);setImportIds(null);select('');sort('')
+    setNotesChanged(false);resetRadius();setQ('');setDraft(empty);apply(empty);setImportIds(null);select('');sort('')
   }
   const hasSearch=!!(query||point||place||importIds||Object.values(draft).some(Boolean))
   const invalid=invalidRange(draft)
@@ -352,7 +399,7 @@ export default function App(){
   useEffect(()=>{
     setSearchError('');setSearching(false)
     if(!settings||busy||editor||page.name||invalid)return
-    if(target===filter){
+    if(target===filter&&!notesChanged){
       if(draft!==applied){apply(draft);select('')}
       return
     }
@@ -363,6 +410,8 @@ export default function App(){
       try{
         await refresh(target,draft,false,signal)
         if(signal.aborted)return
+        setNotesChanged(false)
+        if(target===filter)return
         select('')
         setFocus(valid?{bounds:L.latLng(coords).toBounds(Number(radius)*2000)}:null)
         setAppliedRadius(valid?(place||point)+' · '+Number(radius).toLocaleString('de-DE')+' km':'')
@@ -370,7 +419,7 @@ export default function App(){
       finally{if(!signal.aborted)setSearching(false)}
     },300)
     return ()=>{clearTimeout(timer);controller.abort()}
-  },[settings,busy,editor,page.name,target,filter,draft,applied,invalid,attempt])
+  },[settings,busy,editor,page.name,target,filter,draft,applied,invalid,attempt,notesChanged])
   useEffect(()=>{
     function shortcut(e){
       if(page.name||busy||editor||document.querySelector('dialog[open]'))return
@@ -432,9 +481,11 @@ export default function App(){
       <p role="status">{msg}</p>
       {page.name==='dienste'&&<Services configureGroup={group=>visit('einstellungen',group)} initial={settings} api={api} busy={busy}
         reload={()=>run(async()=>{await refresh(filter,applied,true);reloadRoute(v=>v+1);say('Trackansicht aktualisiert.')})}/>}
+      {page.name==='wegpunkte'&&<WaypointLibrary tracks={catalog} api={api} show={showImport} busy={busy} lock={lock}
+        changed={()=>{invalidateNoteSearch();refreshPoints(v=>v+1);highlightHeight(null)}}/>}
       {page.name==='protokoll'&&<Events api={api}/>}
       {page.name==='sicherung'&&<BackupPanel run={run} busy={busy} settings={settings} api={api} configure={()=>visit('einstellungen','backup')}/>}
-      {page.name==='import'&&<ImportPanel {...{busy,report,catalog}} upload={files=>run(()=>upload(files))} show={showImport}/>}
+      {page.name==='import'&&<ImportPanel {...{busy,report,catalog}} upload={files=>run(()=>upload(files))} reimport={reimport} show={showImport}/>}
     </div>
   </div>}
   <div hidden={!!page.name&&!!settings}><AppHeader>
@@ -522,7 +573,7 @@ export default function App(){
     <button disabled={busy} onClick={()=>visit('einstellungen','map')}>Hintergrundkarte einrichten</button>
     <button aria-label="Kartenhinweis schließen" onClick={()=>showHint(false)}>×</button>
   </div>}
-  <MapContainer trackResize={false} center={[51.3,9.5]} zoom={6} preferCanvas className="map"><View full={full} reset={reset} single={!!active} highlight={mark} credit={credit.map} focus={focus} pane={pane} segments={active?segments:preview} choose={p=>{if(!editor&&wp.moving)wp.choose(p);else if(pick){setPlace('');showRadius(true);setPoint(p.lat.toFixed(6)+', '+p.lng.toFixed(6));setPick(false);setFull(false);setPane("list")}}}/>
+  <MapContainer trackResize={false} center={[51.3,9.5]} zoom={6} preferCanvas className="map"><View full={full} reset={reset} single={!!active} highlight={correction||mark} credit={credit.map} focus={focus} pane={pane} segments={active?segments:preview} choose={p=>{if(!editor&&wp.moving)wp.choose(p);else if(pick){setPlace('');showRadius(true);setPoint(p.lat.toFixed(6)+', '+p.lng.toFixed(6));setPick(false);setFull(false);setPane("list")}}}/>
   {tiles&&settings?.tiles_enabled==='1'&&settings.tiles&&<TileLayer key={settings.tiles} url={settings.tiles}/>}
   {!active&&<Overview link={link} tracks={list} geometry={geometry} legend={legend} open={open} pick={pick}/>}
   {valid&&<Circle interactive={false} center={coords} radius={Number(radius)*1000} pathOptions={{color:'#0b60af',dashArray:'5 5',fillOpacity:.07}}/>}
@@ -539,7 +590,7 @@ export default function App(){
   </MapContainer></div>
   {active&&<Profile data={profile} towns={route?.towns} cursor={cursor}/>}
   {active?<DetailSplit key={active.id} {...{section,expanded,expand,dirty,beside,setBeside,widthShare,setWidthShare}}>
-    <Details waypoints={wp.panel} catalog={catalog} profile={profile} openEditor={range=>visit('editor',{id:active.id,revision:active.revision,range})} locate={locateHeight} review={reviewHeight} manual={<ManualSearch key={active.id} id={active.id} settings={settings} data={route} api={api} reload={reloadRoute}/>} route={route} focus={focusSight} settings={settings} key={active.id+':'+active.revision} t={active} segments={segments} info={current(active)} busy={busy} editor={editor} dirty={dirty} setEditor={setEditor} save={()=>saveTrack()}/>
+    <Details deleteTrack={deleteTrack} searching={searching} waypoints={wp.panel} waypointItems={wp.assigned} catalog={catalog} profile={profile} openEditor={range=>visit('editor',{id:active.id,revision:active.revision,range})} locate={locateHeight} review={reviewHeight} manual={<ManualSearch key={active.id} id={active.id} settings={settings} data={route} api={api} reload={reloadRoute}/>} route={route} focus={focusSight} settings={settings} key={active.id+':'+active.revision} t={active} segments={segments} info={current(active)} busy={busy} editor={editor} dirty={dirty} setEditor={setEditor} save={()=>saveTrack()}/>
   </DetailSplit>:<p>{list.length?(preview.length?'Track auf der Karte oder in der Liste auswählen.':previewError?'Übersicht nicht verfügbar. Bitte Seite neu laden.':'Übersicht wird geladen …'):'Keine Tracks in der Auswahl.'}</p>}
   </section></main></div></>
 }

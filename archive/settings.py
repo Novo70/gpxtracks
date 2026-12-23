@@ -4,7 +4,7 @@ import re
 from urllib.parse import urlsplit
 
 from .core import db
-from . import providers, categories, metadata, waypoints
+from . import proximity, providers, categories, metadata, waypoints
 
 MAIN = 'https://overpass-api.de/api/interpreter'
 BACKUP = 'https://overpass.private.coffee/api/interpreter'
@@ -39,7 +39,7 @@ def backup_options(data):
     return options
 
 
-DEFAULTS = dict(**BACKUP_DEFAULTS,osm_mode='online',osm_days='0',osm_m='750',poi_failover='1', poi_switch_after='3', poi_timeout='90', poi_daily='100', poi_interval='10',
+DEFAULTS = dict(**proximity.DEFAULTS,**BACKUP_DEFAULTS,osm_mode='online',osm_days='0',osm_m='750',poi_failover='1', poi_switch_after='3', poi_timeout='90', poi_daily='100', poi_interval='10',
                 elevation_enabled='1', elevation_window='50', elevation_threshold='3',
                 poi_auto='1', poi_log_all='0', route_places='0', sample_m='1000', overpass='', loop_m='100', provider='custom', reverse='', geocoder='', tiles='', tiles_enabled='1', attribution='', radius='15', interval='1.1')
 
@@ -145,6 +145,9 @@ def validate(data, restoring=False):
             or not all(isinstance(v, str) for v in data.values())):
         raise ValueError('Unvollständige Einstellungen.')
     values = {k: v.strip() for k, v in data.items()}
+    for field,low,high in [('waypoint_radius',10,1000),('waypoint_duplicate',0,100)]:
+        if not re.fullmatch(r'[0-9]{1,4}',values[field]) or not low<=int(values[field])<=high:
+            raise ValueError(f'Abstand für persönliche Wegpunkte von {low} bis {high} m wählen.')
     backup_options(values)
     if values['osm_mode'] not in ('local','hybrid','online') or values['osm_days'] not in ('0','7','30','90'):
         raise ValueError('OSM-Betrieb und Aktualisierung prüfen.')

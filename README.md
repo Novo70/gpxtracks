@@ -1,6 +1,6 @@
 # gpxTracks
 
-Mit gpxTracks archivierst du GPX-Tracks auf dem eigenen NAS oder Server. Du kannst Tracks auf der Karte vergleichen, im Höhenprofil untersuchen und im Track-Editor korrigieren. Die importierten Originaldateien bleiben erhalten.
+Mit gpxTracks archivierst du GPX-Tracks auf dem eigenen NAS oder Server. Du kannst Tracks auf der Karte vergleichen, im Höhenprofil untersuchen und im Track-Editor korrigieren. Beim Bearbeiten bleibt die importierte Originaldatei erhalten.
 
 ## Sicherheitshinweis
 
@@ -20,8 +20,9 @@ Im Browser `http://<NAS-IP>:8094/gpx/` öffnen und **Importieren** wählen. Beim
 
 ## Funktionen
 
+- Tracks nach Bestätigung löschen. Beim Sammelimport werden identische, zuvor gelöschte Dateien erkannt und nur auf Wunsch erneut importiert.
 - Tracks mit Aktivität, Tourenform, Bewertung, Wetter, Schwierigkeit, Stichwörtern und Notizen ergänzen sowie nach diesen und weiteren Kriterien suchen und filtern.
-- Persönliche Wegpunkte auf der Karte anlegen, bearbeiten und mit eigenen Kategorien versehen. Aktivitäten und Wegpunktkategorien zentral pflegen.
+- Persönliche Wegpunkte auf der Karte anlegen, bearbeiten und mit eigenen Kategorien versehen. Nahe Wegpunkte finden, mehreren Tracks zuordnen und für jeden Besuch eine eigene Notiz hinterlegen. Ausgewählte Tracks als ZIP und aktuelle GPX-Kopien mit persönlichen Wegpunkten herunterladen.
 - Lokale OpenStreetMap-Regionen für Orte und Sehenswürdigkeiten installieren. Online-Dienste und Hintergrundkarte sind optional.
 - Höhenwerte korrigieren, Trackpunkte ergänzen oder verschieben und Tracks kürzen. Frühere Stände bleiben über den Bearbeitungsverlauf zugänglich.
 - SQLite-Sicherungen und GPX-Exporte herunterladen oder auf dem NAS ablegen. Die SQLite-Sicherung umfasst auch die eigenen Angaben und persönlichen Wegpunkte. Ein Archiv lässt sich nach einer Prüfung vollständig wiederherstellen.

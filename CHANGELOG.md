@@ -2,6 +2,31 @@
 
 ## Unveröffentlicht
 
+## 1.3.0 – 2026-12-23
+
+### Trackverwaltung
+
+- Unter **Verwaltung** am Ende der Trackdetails lassen sich Tracks nach Rückfrage endgültig löschen. Eine SHA-256-Löschvormerkung verhindert den unbeabsichtigten Wiederimport identischer Originaldateien. Ein erneuter Import ist nach Bestätigung möglich.
+
+### Persönliche Wegpunkte und Besuche
+
+- Wegpunkte zentral suchen, nach Kategorie und Status filtern, bearbeiten, mehreren Tracks zuordnen und gezielt lösen oder löschen. Die Datumsanzeige ist in der Wegpunktverwaltung und der Mehrfachauswahl vereinheitlicht.
+- Nahe Wegpunkte direkt am Track anzeigen und zuordnen. Einstellbare Abstände für Vorschläge und Dublettenhinweise.
+- Besuchsnotizen und optionale Besuchszeiten pro Track erfassen und Notizen durchsuchen. Nach Änderungen aktualisiert sich die laufende Textsuche.
+- Positionen um höchstens 30 m korrigieren. Bei mehr als 10 m, mehreren Tracks oder beim Verlassen des Suchradius ist eine Bestätigung erforderlich.
+- **Nicht mehr vorhanden** erhält bisherige Zuordnungen und Besuchsdaten und beendet Vorschläge für diesen Wegpunkt.
+- Beim Speichern von Wegpunkttexten mit unzulässigen XML-Zeichen nennt die Fehlermeldung das betroffene Feld.
+
+### GPX-Export
+
+- Der Auswahldialog trennt Mehrfachbearbeitung und GPX-Export in klar beschriftete Bereiche mit eigenen Aktionsschaltflächen. Beim Öffnen ist die aktuelle Fassung ohne zusätzliche Wegpunkte ausgewählt.
+- Einzelne Tracks, eine Auswahl oder alle Tracks mit persönlichen Wegpunkten herunterladen. Der Einzeltrack bietet diesen Download nur bei zugeordneten Wegpunkten an. Besuchsnotizen sind nur auf ausdrückliche Auswahl enthalten, im Einzeltrack über einen Schalter. Hinweise vor der Weitergabe und eindeutige ZIP-Dateinamen ergänzen die Downloads.
+- Trackeditor und Wegpunktexport verwenden für GPX 1.0 und 1.1 den Standardnamensraum und für bekannte Erweiterungen von Garmin, OsmAnd und Cluetrust lesbare Präfixe. Ungültige XML-Zeichen aus älteren Wegpunkttexten werden in der Exportkopie ersetzt.
+
+### Hinweise zum Update
+
+- Vor dem [Update](docs/INSTALLATION.md#update) eine [SQLite-Sicherung](docs/SICHERUNG.md) erstellen. Bestehende Wegpunkte werden automatisch als aktiv übernommen.
+
 ## 1.2.0 – 2026-12-21
 
 ### Eigene Angaben und Suche

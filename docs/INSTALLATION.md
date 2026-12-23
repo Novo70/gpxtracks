@@ -36,11 +36,11 @@ Voraussetzung ist Docker mit Compose auf dem NAS.
 ## Update
 
 1. Eine [SQLite-Sicherung herunterladen und prüfen](SICHERUNG.md). Bisherige Version, Projektname, Einbindungen und `.env` festhalten. **Beim Umstieg von 1.0.0 die eigene `compose.yaml` vor dem Entpacken oder Git-Wechsel außerhalb des Projektordners sichern.** Ab 1.0.1 wird diese Datei mitgeliefert. Bei Git die bisherige lokale Datei danach aus dem Arbeitsverzeichnis verschieben, damit sie den Wechsel nicht blockiert.
-2. Das Release-ZIP im bisherigen Projektordner entpacken, ohne eine weitere Ordnerebene anzulegen. Bei Git-Installation mit `git status --short` lokale Änderungen prüfen und sichern. Den zur gewünschten Release-Version gehörenden Tag wählen, zum Beispiel für 1.2.0.
+2. Das Release-ZIP im bisherigen Projektordner entpacken, ohne eine weitere Ordnerebene anzulegen. Bei Git-Installation mit `git status --short` lokale Änderungen prüfen und sichern. Den zur gewünschten Release-Version gehörenden Tag wählen, hier für 1.3.0 nach Veröffentlichung des Tags.
 
    ```bash
    git fetch origin --tags
-   git checkout --detach refs/tags/v1.2.0
+   git checkout --detach refs/tags/v1.3.0
    ```
 
    Bei einem Tag ist „detached HEAD“ normal. Wer einem Branch folgt, verwendet dort weiterhin `git pull --ff-only`.
@@ -53,7 +53,13 @@ Voraussetzung ist Docker mit Compose auf dem NAS.
 
 5. Die Anwendung neu laden und Version unter **Einstellungen → Über gpxTracks**, Trackzahl und Sicherungsziel prüfen. Fehlende Datenbankstrukturen werden automatisch angelegt. Beim ersten Start nach dem Update werden fehlende Höhengewinne im Hintergrund berechnet und für spätere Starts gespeichert. Bei größeren Archiven kann dies einige Zeit dauern.
 
-### Besonderheiten beim Wechsel auf 1.2.0
+### Wechsel von 1.2.0 auf 1.3.0
+
+- Beim Start werden die Löschvormerkungen und der Status persönlicher Wegpunkte automatisch eingerichtet. Vorhandene Wegpunkte gelten zunächst als aktiv. Ein erneuter Import der GPX-Dateien ist nicht erforderlich.
+- Nach dem Update bei einem bearbeiteten Track Originaldatei, Bearbeitungsverlauf und Wegpunkte prüfen. Unter **Einstellungen → Persönliche Wegpunkte** die Abstände für Vorschläge und Dublettenhinweise kontrollieren.
+- Eine Sicherung aus 1.2.0 enthält keine Löschvormerkungen. Wer sie zurückspielt, setzt auch den Schutz vor dem Wiederimport auf den damaligen Stand zurück.
+
+### Zusätzlich beim Wechsel von 1.1.0 oder älter
 
 - Die Anwendung legt die Tabellen für persönliche Wegpunkte und Kategorien beim ersten Start automatisch an. Es sind keine manuellen Datenbankänderungen erforderlich.
 - Eigene Angaben werden über neue Auswahlfelder und Stammdaten erfasst. Alte Freitextwerte für Trackart und Verkehrsmittel werden nicht automatisch übernommen. Nicht unterstützte ältere Angaben werden beim nächsten Speichern der eigenen Angaben (auch bei Mehrfachbearbeitung) entfernt. Bewahre die Sicherung aus der bisherigen Version auf.

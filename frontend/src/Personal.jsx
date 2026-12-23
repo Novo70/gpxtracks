@@ -142,41 +142,80 @@ export function PersonalFilters({values,tracks,items,set}){
 
 export function Bulk({list,tracks,items,save,disabled}){
   const dialog=useRef(null)
+  const [mode,setMode]=useState('current')
   const [rows,choose]=useState([])
+  async function download(){
+    lock(true);exportError('')
+    try{
+      const response=await fetch('/api/export',{method:'POST',headers:{'X-GPX-Action':'1'},
+        body:JSON.stringify({ids:[...ids],mode})})
+      if(!response.ok)throw Error((await response.json()).detail||'Export fehlgeschlagen.')
+      const link=document.createElement('a')
+      link.href=URL.createObjectURL(await response.blob())
+      link.download=response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/i)?.[1]||'gpxTracks_Auswahl.zip'
+      link.click()
+      setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+    }catch(e){exportError(e.message)}finally{lock(false)}
+  }
   const [ids,select]=useState(new Set())
   const [activity,setActivity]=useState('')
   const [words,setWords]=useState('')
   const [error,warn]=useState('')
+  const [exportProblem,exportError]=useState('')
   const [saving,lock]=useState(false)
   function open(){
-    choose(list);select(new Set());setActivity('');setWords('');warn('')
+    choose(list);select(new Set());setMode('current');setActivity('');setWords('');warn('');exportError('')
     dialog.current.showModal()
   }
   async function submit(){
     const meta={}
     if(activity)meta.Aktivität=activity==='-'?'':activity
     if(tags(words).length)meta.Tags=words
-    lock(true)
+    lock(true);warn('')
     try{
       await save({tracks:rows.filter(t=>ids.has(t.id)).map(({id,revision})=>({id,revision})),meta})
       dialog.current.close()
     }catch(e){warn(e.message)}finally{lock(false)}
   }
   return <>
-    <button type="button" className="bulk-open" disabled={disabled||!list.length} title="Mehrere Tracks bearbeiten" aria-label="Mehrere Tracks bearbeiten" aria-haspopup="dialog" onClick={open}><Icon name="bulk"/></button>
-    <dialog onClose={()=>choose([])} className="bulk" ref={dialog} aria-label="Mehrere Tracks bearbeiten" onCancel={e=>{if(saving)e.preventDefault()}}>
-      <h2>Mehrere Tracks bearbeiten</h2>
+    <button type="button" className="bulk-open" disabled={disabled||!list.length} title="Mehrere Tracks bearbeiten oder exportieren" aria-label="Mehrere Tracks bearbeiten oder exportieren" aria-haspopup="dialog" onClick={open}><Icon name="bulk"/></button>
+    <dialog onClose={()=>choose([])} className="bulk bulk-actions-dialog" ref={dialog} aria-label="Mehrere Tracks bearbeiten oder exportieren" onCancel={e=>{if(saving)e.preventDefault()}}>
+      <h2>Mehrere Tracks bearbeiten oder exportieren</h2>
       <fieldset disabled={saving}>
-        <label><input type="checkbox" checked={ids.size===rows.length} onChange={e=>select(new Set(e.target.checked?rows.map(t=>t.id):[]))}/> Alle {rows.length} Treffer auswählen</label>
+        <label><input type="checkbox" checked={!!rows.length&&ids.size===rows.length} onChange={e=>select(new Set(e.target.checked?rows.map(t=>t.id):[]))}/> Alle {rows.length} Treffer auswählen</label>
         <div className="bulk-rows">{rows.map(t=><label key={t.id}><input type="checkbox" checked={ids.has(t.id)} onChange={e=>{
           const next=new Set(ids);if(e.target.checked)next.add(t.id);else next.delete(t.id);select(next)
-        }}/> {t.meta.Trackname||t.title} <small>{t.start?.slice(0,10)} {t.activity}</small></label>)}</div>
-        <ActivitySelect items={[{id:'-',name:'Zuordnung entfernen',icon:'×',enabled:true},...items]} value={activity} set={setActivity} empty="Unverändert"/>
-        <Keywords tracks={tracks} value={words} set={setWords}/>
-        <small>Eine gewählte Aktivität ersetzt die bisherige Zuordnung. Stichwörter werden ergänzt.</small>
-        {error&&<p role="alert">{error}</p>}
-        <footer><button type="button" onClick={()=>dialog.current.close()}>Abbrechen</button>
-          <button type="button" className="primary" disabled={!ids.size||!activity&&!tags(words).length} onClick={submit}>{ids.size} {ids.size===1?'Track':'Tracks'} ändern</button></footer>
+        }}/> {t.meta.Trackname||t.title} <small>{t.start?.slice(0,10).split('-').reverse().join('.')} {t.activity}</small></label>)}</div>
+        <small aria-live="polite">{ids.size} von {rows.length} Tracks ausgewählt</small>
+        <div role="region" className="bulk-action" aria-labelledby="bulk-edit-title">
+          <h3 id="bulk-edit-title"><Icon name="edit"/> Mehrfachbearbeitung</h3>
+          <div className="bulk-action-body">
+            <ActivitySelect items={[{id:'-',name:'Zuordnung entfernen',icon:'×',enabled:true},...items]} value={activity} set={setActivity} empty="Unverändert"/>
+            <Keywords tracks={tracks} value={words} set={setWords}/>
+            <small>Eine gewählte Aktivität ersetzt die bisherige Zuordnung. Stichwörter werden ergänzt.</small>
+            {error&&<p role="alert">{error}</p>}
+            <div className="bulk-action-buttons">
+              <button type="button" className="primary" disabled={!ids.size||!activity&&!tags(words).length} onClick={submit}>{ids.size} {ids.size===1?'Track':'Tracks'} ändern</button>
+            </div>
+          </div>
+        </div>
+        <div role="region" className="bulk-action" aria-labelledby="bulk-export-title">
+          <h3 id="bulk-export-title"><Icon name="import"/> GPX-Export</h3>
+          <div className="bulk-action-body">
+            <label>Exportfassung<select value={mode} onChange={e=>setMode(e.target.value)}>
+              <option value="current">Aktuelle Fassung</option>
+              <option value="waypoints">Aktuell mit persönlichen Wegpunkten</option>
+              <option value="visits">Mit Wegpunkten und Besuchsnotizen</option>
+              <option value="original">Originaldateien</option>
+            </select></label>
+            {(mode==='waypoints'||mode==='visits')&&<small>Enthält persönliche Beschreibungen{mode==='visits'?' und Besuchsnotizen':''}. Bitte vor der Weitergabe prüfen.</small>}
+            {exportProblem&&<p role="alert">{exportProblem}</p>}
+            <div className="bulk-action-buttons">
+              <button type="button" className="primary" disabled={!ids.size} onClick={download}><Icon name="import"/> Auswahl als ZIP ({ids.size})</button>
+            </div>
+          </div>
+        </div>
+        <footer><button type="button" onClick={()=>dialog.current.close()}>Schließen</button></footer>
       </fieldset>
     </dialog>
   </>

@@ -1,5 +1,6 @@
 import React from 'react'
 const paths={
+  trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
   back:'M20 12H4m7-7-7 7 7 7',
   import:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
   dienste:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16',
@@ -11,6 +12,7 @@ const paths={
   shrink:'M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6',
   split:'M3 4h18v16H3zM12 4v16',
   side:'M3 4h18v16H3zM9 4v16',
+  wegpunkte:'M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13zM9 9a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
   poi:'M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13zM12 6a3 3 0 1 0 0 6 3 3 0 1 0 0-6',
   arrows:'M3 6l6 6-6 6m10-12 6 6-6 6',
   layers:'M2 8l10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5',

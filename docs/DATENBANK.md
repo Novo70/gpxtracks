@@ -27,6 +27,10 @@ Ein Datensatz pro importierter GPX-Datei. Die Tabelle enthält sowohl das unver�
 | `gap_m` | REAL | Luftlinie zwischen Start und Ziel in Metern. NULL bis zur Nachberechnung. |
 | `revision` | INTEGER | Beginnt bei `0` und steigt bei Änderungen der eigenen Angaben oder des Tracks. Verhindert, dass eine ältere Bearbeitung neuere Angaben überschreibt. |
 
+## `deleted_tracks`
+
+Dauerhafte Löschvormerkung: `id` (SHA-256 der Original-GPX-Datei, Primärschlüssel), `deleted_at` (UTC-Zeitpunkt). Beim Löschen werden die Vormerkung und die Entfernung der Trackdaten einschließlich abhängiger Einträge in derselben Transaktion gespeichert. Gemeinsam verwendete Orts-/POI-Caches sowie unveränderte externe Sicherungen bleiben erhalten. Ein ausdrücklich bestätigter Neuimport entfernt die Vormerkung in derselben Transaktion wie das Einfügen des Tracks. Die Tabelle ist Bestandteil der SQLite-Sicherung; ältere Sicherungen ohne diese Tabelle bleiben wiederherstellbar.
+
 ## `track_edits`
 
 Der [Punkteditor](../archive/track_editor.py) speichert jeden Bearbeitungsstand unter dem zusammengesetzten Primärschlüssel `(id, revision)`.
@@ -70,6 +74,8 @@ Die [Höhenprüfung](../archive/height_checks.py) speichert pro unveränderliche
 Fehlende Einträge werden beim Start und nach Importen ergänzt. Bei einem Neustart werden fehlgeschlagene Prüfungen (`failed`) wiederholt. Eine geänderte Regelversion macht die bisherigen Ergebnisse einschließlich Prüfstatus ungültig. Änderungen der Glättungsstrecke und der Mindesthöhenänderung beeinflussen die Prüfung nicht.
 
 ## `parameter`
+
+Die Abstände `waypoint_radius` (Standard 100 m) und `waypoint_duplicate` (Standard 20 m, 0 deaktiviert die Warnung) werden auch bei der Wiederherstellung älterer Sicherungen mit den Standardwerten ergänzt, falls sie fehlen. Vorschläge werden lokal aus der aktuellen Geometrie berechnet. Erst eine bestätigte Zuordnung erzeugt einen Eintrag in `track_waypoints`.
 
 Eine Zeile pro globaler Einstellung: `name` (TEXT, Primärschlüssel) und `wert` (TEXT), beide Pflichtfelder. Beim Start werden nur fehlende Einträge ergänzt.
 
@@ -233,7 +239,7 @@ Das [separate Kommandozeilenwerkzeug](OSM-PILOT.md) erzeugt diese Datei. Sie lie
 [waypoints.py](../archive/waypoints.py) legt drei Tabellen an.
 
 - `waypoint_categories` speichert ID, Namen, Farbe, Version, Aktivstatus und Sortierposition einer Kategorie. Die zentrale Verwaltung prüft die Katalogversion bei Änderungen und zählt die Wegpunkte und unterschiedlichen Tracks je Kategorie. Beim Update von 1.1.0 legt die Anwendung die Tabellen automatisch mit dem Standardkatalog an.
-- `waypoints` enthält UUID, Name, Beschreibung, Breite, Länge, optionale Höhe, Kategorie-ID, Zeitstempel und Version. Die Version schützt vor dem Überschreiben paralleler Änderungen.
-- `track_waypoints` verknüpft Tracks und Punkte über den zusammengesetzten Primärschlüssel (track_id, waypoint_id). Notiz und Besuchszeit sind für einzelne Besuche vorgesehen. Beim Entfernen entfällt zuerst die Zuordnung, der Punkt erst mit der letzten Zuordnung.
+- `waypoints` enthält UUID, Name, Beschreibung, Breite, Länge, optionale Höhe, Kategorie-ID, Zeitstempel, Status (`active`, 1 für aktiv, 0 für nicht mehr vorhanden) und Version. Beim Update und bei der Wiederherstellung älterer Sicherungen wird der Status mit 1 vorbelegt. Die Version schützt vor dem Überschreiben paralleler Änderungen.
+- `track_waypoints` verknüpft Tracks und Punkte über den zusammengesetzten Primärschlüssel (track_id, waypoint_id). Pro Zuordnung stehen eine mehrzeilige Notiz (`note`, bis 4.000 Zeichen) und eine optionale lokale Besuchszeit (`visited_at`, `YYYY-MM-DDTHH:MM` ohne Zeitzone oder NULL) zur Verfügung. Beim Speichern prüft die Anwendung die gemeinsame Wegpunktversion. Beim Entfernen entfällt zuerst die Zuordnung, der Punkt erst mit der letzten Zuordnung.
 
-Die Oberfläche legt je Eintrag einen eigenen Punkt an. Die Funktion `points(c, key)` liefert die einem Track zugeordneten Punkte samt Zuordnungsdaten. Persönliche Wegpunkte werden separat von den gespeicherten GPX-Daten verwaltet und sind noch nicht Bestandteil der GPX-Exporte.
+Die zentrale Verwaltung prüft Version und bisherige Trackzuordnungen und speichert Änderungen gemeinsam in einer Transaktion. Erhaltene Zuordnungen behalten ihre Besuchsdaten. Die Funktion `points(c, key)` liefert die zugeordneten Punkte für die Trackansicht und für GPX-Kopien mit persönlichen Wegpunkten.

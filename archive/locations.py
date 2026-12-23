@@ -117,10 +117,15 @@ def fill_queue(provider):
     with core.db() as c:
         missing = list(c.execute('SELECT id FROM tracks EXCEPT SELECT id FROM track_ends'))
         for (key,) in missing:
-            segments = json.loads(c.execute('SELECT segments FROM tracks WHERE id=?', (key,)).fetchone()[0])
+            row = c.execute('SELECT segments FROM tracks WHERE id=?', (key,)).fetchone()
+            if row is None:
+                continue
+            segments = json.loads(row[0])
             endpoints = [f'{lat:.3f},{lon:.3f}' for lat, lon in (segments[0][0], segments[-1][-1])]
             with c:
-                c.execute('INSERT OR IGNORE INTO track_ends VALUES (?,?,?)', (key, *endpoints))
+                c.execute('BEGIN IMMEDIATE')
+                if c.execute('SELECT 1 FROM tracks WHERE id=? AND segments=?',(key,row[0])).fetchone():
+                    c.execute('INSERT OR IGNORE INTO track_ends VALUES (?,?,?)', (key, *endpoints))
         c.execute('''INSERT OR IGNORE INTO locality(provider,point)
                      SELECT ?,origin FROM track_ends UNION SELECT ?,destination FROM track_ends''',
                   (provider, provider))

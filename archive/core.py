@@ -30,6 +30,8 @@ def init():
           start TEXT, finish TEXT, km REAL NOT NULL, segments TEXT NOT NULL,
           original BLOB NOT NULL, meta TEXT NOT NULL DEFAULT '{}', revision INTEGER NOT NULL DEFAULT 0)""")
 
+        c.execute("""CREATE TABLE IF NOT EXISTS deleted_tracks (
+            id TEXT PRIMARY KEY NOT NULL, deleted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
         c.execute('CREATE TABLE IF NOT EXISTS parameter (name TEXT PRIMARY KEY NOT NULL, wert TEXT NOT NULL)')
         waypoints.init(c)
         columns = {r['name'] for r in c.execute('PRAGMA table_info(tracks)')}
@@ -67,7 +69,10 @@ def backfill(stop, on_error=None):
         for (key,) in keys:
             if stop.is_set():
                 break
-            raw, segments = c.execute('SELECT original,segments FROM tracks WHERE id=?',(key,)).fetchone()
+            row = c.execute('SELECT original,segments FROM tracks WHERE id=?',(key,)).fetchone()
+            if row is None:
+                continue
+            raw, segments = row
             try:
                 text = description(ET.fromstring(raw))
                 meters = gap(json.loads(segments))
@@ -126,7 +131,37 @@ def distance_km(segments, point):
     return R*best
 
 
-def ingest(name, raw):
+# Only track-scoped rows are removed; shared OSM caches and existing backups stay intact.
+TRACK_CHILDREN = {
+    'track_edits':'id', 'track_ends':'id', 'track_preview':'id',
+    'route_sample':'id', 'route_index':'id', 'track_refresh':'id',
+    'osm_track':'id', 'height_check':'track_id', 'export_queue':'id',
+}
+
+
+def delete_track(key, revision):
+    from fastapi import HTTPException
+    with db() as c:
+        c.execute('BEGIN IMMEDIATE')
+        row = c.execute('SELECT filename,revision FROM tracks WHERE id=?',(key,)).fetchone()
+        if row is None:
+            raise HTTPException(404,'Track nicht gefunden.')
+        if row['revision'] != revision:
+            raise HTTPException(409,'Track geändert. Bitte Liste neu laden.')
+        c.execute('INSERT INTO deleted_tracks(id) VALUES (?)',(key,))
+        # Personal points shared with another track must survive.
+        points = list(c.execute('SELECT waypoint_id FROM track_waypoints WHERE track_id=?',(key,)))
+        c.execute('DELETE FROM track_waypoints WHERE track_id=?',(key,))
+        c.executemany("""DELETE FROM waypoints WHERE id=? AND NOT EXISTS
+                         (SELECT 1 FROM track_waypoints WHERE waypoint_id=?)""",
+                      ((p[0],p[0]) for p in points))
+        for table, column in TRACK_CHILDREN.items():
+            c.execute(f'DELETE FROM {table} WHERE {column}=?',(key,))
+        c.execute('DELETE FROM tracks WHERE id=?',(key,))
+        return row['filename']
+
+
+def ingest(name, raw, reimport=False):
     name = basename(name)
     if not name.lower().endswith('.gpx'):
         raise ValueError('GPX-Datei erwartet')
@@ -134,6 +169,8 @@ def ingest(name, raw):
     with db() as c:
         if c.execute('SELECT 1 FROM tracks WHERE id=?',(key,)).fetchone():
             return 'bereits vorhanden', key
+        if not reimport and c.execute('SELECT 1 FROM deleted_tracks WHERE id=?',(key,)).fetchone():
+            return 'zuvor gelöscht', key
     from xml.parsers import expat
     parser = expat.ParserCreate()
     def reject(*args):
@@ -162,6 +199,12 @@ def ingest(name, raw):
     title = root.findtext('./{*}trk/{*}name') or Path(name).stem
     with db() as c:
         c.execute('BEGIN IMMEDIATE')
+        if c.execute('SELECT 1 FROM tracks WHERE id=?',(key,)).fetchone():
+            return 'bereits vorhanden', key
+        if c.execute('SELECT 1 FROM deleted_tracks WHERE id=?',(key,)).fetchone():
+            if not reimport:
+                return 'zuvor gelöscht', key
+            c.execute('DELETE FROM deleted_tracks WHERE id=?',(key,))
         default = metadata.catalogue(c)['default']
         meta = {'Aktivität':default} if default else {}
         added = c.execute('INSERT OR IGNORE INTO tracks(id,filename,title,start,finish,km,segments,original,description,gap_m,meta) VALUES(?,?,?,?,?,?,?,?,?,?,?)',

@@ -1,6 +1,6 @@
 import {useLayoutEffect,useRef,useState} from 'react'
 
-export const pages={import:'Importieren',dienste:'Dienste & Regionen',sicherung:'Sicherung',protokoll:'Protokoll',einstellungen:'Einstellungen'}
+export const pages={import:'Importieren',wegpunkte:'Wegpunkte',dienste:'Dienste & Regionen',sicherung:'Sicherung',protokoll:'Protokoll',einstellungen:'Einstellungen'}
 function current(){
   const key=location.hash.slice(1)
   return (key==='editor'||Object.hasOwn(pages,key))?key:''

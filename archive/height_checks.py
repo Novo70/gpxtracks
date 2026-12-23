@@ -51,6 +51,9 @@ def backfill(stop):
             values = (0,0,0,0)
             failed = 1
         with core.db() as c:
+            c.execute('BEGIN IMMEDIATE')
+            if not c.execute('SELECT 1 FROM tracks WHERE id=? AND coalesce(edited,original)=?',(key,row[0])).fetchone():
+                continue
             c.execute('''INSERT OR IGNORE INTO height_check
                 (track_id,version,spikes,warnings,missing,empty,failed) VALUES (?,?,?,?,?,?,?)''',
                 (key,VERSION,*values,failed))
@@ -131,7 +134,10 @@ def fill_gains(stop, wake):
         else:
             content = key
         if entry and entry[0] == content:
-            _gains[key] = (revision, config, entry[1])
+            with core.db() as c:
+                c.execute('BEGIN IMMEDIATE')
+                if c.execute('SELECT 1 FROM tracks WHERE id=? AND revision=?',(key,revision)).fetchone():
+                    _gains[key] = (revision, config, entry[1])
         else:
             missing.append((key, revision, edited))
 
@@ -153,7 +159,11 @@ def fill_gains(stop, wake):
             pending.append((key, content, signature, gain))
         except Exception:
             logging.exception('Höhengewinn konnte nicht berechnet werden')
-        _gains[key] = (revision, config, gain)
+        with core.db() as c:
+            c.execute('BEGIN IMMEDIATE')
+            if c.execute('SELECT 1 FROM tracks WHERE id=? AND revision=? AND coalesce(edited,original)=?',
+                         (key,revision,row[0])).fetchone():
+                _gains[key] = (revision, config, gain)
         if len(pending) >= 32:
             write_cache(pending)
     write_cache(pending)

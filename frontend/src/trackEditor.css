@@ -147,4 +147,7 @@ details.te-card[open]{padding-bottom:12px}
 .te-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-left:auto}
 .track-download{display:flex;flex-wrap:wrap;gap:8px 18px}
 .track-download .track-file{flex-basis:100%;margin:0}
+.waypoint-export{flex-basis:100%;display:grid;justify-items:start;gap:6px;min-width:0;padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.waypoint-export label{display:flex;align-items:center;gap:4px;cursor:pointer}
+.waypoint-export a{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 @media(max-width:480px){.te-actions button{font-size:.87rem;padding:6px}}

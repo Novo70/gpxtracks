@@ -215,12 +215,12 @@ button.danger{color:#a32222;border-color:#e7bcbc;background:#fffafa}
 .service[open]>summary{background:var(--soft)}
 .service>div{padding:12px 16px}
 @media (forced-colors:none){
-  .settings-body label>input[type=checkbox]:not(.categories input,.delete-key){
+  :is(.settings-body label>input[type=checkbox]:not(.categories input,.delete-key),.waypoint-export input[role=switch]){
     appearance:none;display:inline-flex;align-items:center;vertical-align:middle;flex:none;
     width:36px;height:20px;padding:3px;margin:2px 6px 2px 0;border:none;border-radius:20px;background:#627185;cursor:pointer
   }
-  .settings-body label>input[type=checkbox]:not(.categories input,.delete-key)::before{content:'';width:14px;height:14px;border-radius:50%;background:white}
-  .settings-body label>input[type=checkbox]:not(.categories input,.delete-key):checked{background:var(--blue);justify-content:flex-end}
+  :is(.settings-body label>input[type=checkbox]:not(.categories input,.delete-key),.waypoint-export input[role=switch])::before{content:'';width:14px;height:14px;border-radius:50%;background:white}
+  :is(.settings-body label>input[type=checkbox]:not(.categories input,.delete-key),.waypoint-export input[role=switch]):checked{background:var(--blue);justify-content:flex-end}
   .settings-body input:disabled{opacity:.55}
 }
 

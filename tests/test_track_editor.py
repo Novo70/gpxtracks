@@ -42,6 +42,30 @@ class EditorTest(unittest.TestCase):
         return self.client.post(self.base+'/editor',params={'save':save},headers=HEADERS,
                                 json=dict(revision=revision,action=action,segments=self.parts))
 
+    def test_parallel_gpx_namespaces(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from archive.gpx_xml import serialize
+        def check(version):
+            ns = f' xmlns="http://www.topografix.com/GPX/{version}"' if version else ''
+            raw = (f'<gpx{ns} xmlns:t="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" '
+                   'xmlns:g="http://www.garmin.com/xmlschemas/GpxExtensions/v3" xmlns:u="urn:custom" '
+                   'xmlns:o="https://osmand.net" xmlns:c="http://www.cluetrust.com/XML/GPXDATA/1/0">'
+                   '<trk><extensions><t:hr>90</t:hr><g:DisplayColor>Red</g:DisplayColor>'
+                   '<o:color>#123456</o:color><c:hr>120</c:hr>'
+                   '<u:data u:key="1"><plain xmlns="">ns0:test</plain></u:data></extensions></trk></gpx>')
+            result = serialize(ET.fromstring(raw))
+            self.assertIn(b'<gpx ',result)
+            self.assertIn(b'<trk>',result)
+            self.assertIn(b'<gpxtpx:hr>',result)
+            self.assertIn(b'<gpxx:DisplayColor>',result)
+            self.assertIn(b'<osmand:color>',result)
+            self.assertIn(b'<gpxdata:hr>',result)
+            def fields(xml):
+                return [(e.tag,e.attrib,e.text) for e in ET.fromstring(xml).iter()]
+            self.assertEqual(fields(result),fields(raw))
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            list(pool.map(check,['1/0','1/1','']*25))
+
     def test_preview_history_original_and_export(self):
         self.parts[0][1]['ele'] = 106
         preview = self.post(save=False).json()
@@ -51,6 +75,9 @@ class EditorTest(unittest.TestCase):
         self.assertEqual(self.post().status_code,409)
         self.assertEqual(self.get('elevation')['extrema']['high'],151)
         raw = self.client.get(self.base+'/edited').content
+        self.assertIn(b'<gpx ',raw)
+        self.assertIn(b'<trkpt ',raw)
+        self.assertNotIn(b'ns0:',raw)
         node = ET.fromstring(raw).findall('.//{*}trkpt')[1]
         self.assertEqual(node.findtext('{*}ele'),'106')
         self.assertEqual(node.findtext('.//{*}sample'),'42')
@@ -66,6 +93,22 @@ class EditorTest(unittest.TestCase):
         self.assertTrue(self.post('reset',3).is_success)
         self.assertEqual(self.get('editor')['history'],[])
         self.assertEqual(self.client.get(self.base+'/edited').status_code,404)
+        self.assertEqual(self.get('editor')['segments'],self.data['original'])
+
+    def test_delete_edited_track(self):
+        from archive import core, settings
+        self.parts[0][1]['ele'] = 106
+        settings.save(dict(settings.read(),backup_auto_gpx='1'))
+        self.assertTrue(self.post().is_success)
+        self.assertEqual(self.client.delete(self.base+'?revision=0',headers=HEADERS).status_code,409)
+        self.assertTrue(self.client.delete(self.base+'?revision=1',headers=HEADERS).is_success)
+        self.assertEqual(self.client.get(self.base+'/editor').status_code,404)
+        with core.db() as c:
+            self.assertIsNone(c.execute('SELECT 1 FROM track_edits WHERE id=?',(self.key,)).fetchone())
+            self.assertIsNone(c.execute('SELECT 1 FROM export_queue WHERE id=?',(self.key,)).fetchone())
+        self.assertEqual(self.client.post('/api/import?name=test.gpx',content=GPX,headers=HEADERS).json()['status'],'zuvor gelöscht')
+        self.assertEqual(self.client.post('/api/import?name=test.gpx&reimport=true',content=GPX,headers=HEADERS).json()['status'],'importiert')
+        self.assertEqual(self.get('editor')['history'],[])
         self.assertEqual(self.get('editor')['segments'],self.data['original'])
 
     def test_new_start_and_filters(self):

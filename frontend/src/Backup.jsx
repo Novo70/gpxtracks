@@ -129,8 +129,11 @@ export default function BackupPanel({api,run,busy,settings,configure}){
       {available&&<small>Ziel · {settings.backup_path}/{settings.backup_gpx} · {settings.backup_replace==='1'?'Eigene Exporte aktualisieren':'Vorhandene Exporte überspringen'}</small>}
       <div className="backup-actions">
         <button className="primary" disabled={!available||busy||!count} onClick={()=>action('gpx',{mode})}>Auf {target} exportieren</button>
+        {!!count&&mode==='current'&&<a href="/api/backup/zip?mode=waypoints" download><Icon name="import"/> ZIP mit persönlichen Wegpunkten</a>}
+        {!!count&&mode==='current'&&<a href="/api/backup/zip?mode=visits" download><Icon name="import"/> ZIP mit Wegpunkten und Besuchsnotizen</a>}
         {!!count&&<a href={'/api/backup/zip?mode='+mode} download><Icon name="import"/> Als ZIP herunterladen</a>}
       </div>
+      {!!count&&mode==='current'&&<small>ZIPs mit Wegpunkten enthalten persönliche Beschreibungen und je nach Auswahl Besuchsnotizen. Bitte vor der Weitergabe prüfen.</small>}
       <small role="status">{notice.gpx}</small>
     </div>
     <div className="backup-card">

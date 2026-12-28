@@ -479,28 +479,85 @@ class ArchiveTest(unittest.TestCase):
             fetch.assert_called_once()
 
     def test_settings_migration_validation_and_restart(self):
+        import json
         from archive import settings
+        from archive.core import db
         url='/api/settings'
         initial=self.client.get(url).json()
         self.assertEqual(initial['geocoder'],'https://example.test/search')
-        from archive.core import db
         with db() as c:
-            c.execute("UPDATE parameter SET wert='https://tiles.test/{z}/{x}/{y}.png' WHERE name='tiles'")
-            c.execute("DELETE FROM parameter WHERE name='tiles_enabled'")
+            c.execute("DELETE FROM parameter WHERE name IN ('tiles_enabled','basemaps')")
+            c.executemany("INSERT INTO parameter VALUES (?,?)", [
+                ('tiles','https://tiles.test/{z}/{x}/{y}.png'), ('attribution','Quelle')])
         settings.init()
         migrated=self.client.get(url).json()
         self.assertEqual(migrated['tiles_enabled'],'1')
-        self.assertEqual(migrated['tiles'],'https://tiles.test/{z}/{x}/{y}.png')
-        changed=dict(initial,tiles_enabled='0',geocoder='',tiles='https://tiles.test/{z}/{x}/{y}.png',
-                     attribution='Quelle',radius='25',interval='5')
+        sources=json.loads(migrated['basemaps'])
+        self.assertEqual([p['id'] for p in sources],['legacy','osm','topo'])
+        self.assertEqual(sources[0]['url'],'https://tiles.test/{z}/{x}/{y}.png')
+        self.assertEqual(sources[0]['credit'],'Quelle')
+        self.assertNotIn('tiles',migrated)
+        self.assertNotIn('attribution',migrated)
+        with db() as c:
+            self.assertEqual(c.execute("SELECT COUNT(*) FROM parameter WHERE name IN ('tiles','attribution')").fetchone()[0],0)
+        changed=dict(migrated,tiles_enabled='0',geocoder='',radius='25',interval='5')
         self.assertEqual(self.client.put(url,json=changed).status_code,403)
         self.assertEqual(self.client.put(url,json=changed,headers=H).json(),changed)
         settings.init()
         self.assertEqual(self.post('places?q=Kassel',b'').status_code,503)
-        for invalid in [dict(tiles_enabled='2'),dict(radius='0'),dict(interval='0.5'),dict(tiles='https://tiles.test/'),
-                        dict(geocoder='file:///abc'),dict(attribution=''),dict(extra='x')]:
+        for invalid in [dict(tiles_enabled='2'),dict(radius='0'),dict(interval='0.5'),
+                        dict(basemaps=''),dict(basemaps=json.dumps([dict(sources[0],url='https://tiles.test/')])),
+                        dict(geocoder='file:///abc'),dict(basemaps=json.dumps([dict(sources[0],credit='')])),
+                        dict(tiles='https://tiles.test/'),dict(attribution=''),dict(extra='x')]:
             self.assertEqual(self.client.put(url,json=changed|invalid,headers=H).status_code,422)
         self.assertEqual(self.client.get(url).json(),changed)
+
+    def test_legacy_basemap_backup_and_existing_configuration(self):
+        import json
+        import sqlite3
+        from pathlib import Path
+        from archive import settings, basemaps
+        from archive.core import db
+        path=Path(os.environ['GPX_DATA'])/'legacy-maps.sqlite'
+        snapshot=self.client.get('/api/backup').content
+        cases=[
+            (None, 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', 'Alte Quelle', ['osm','topo']),
+            ('', 'https://tiles.test/{z}/{x}/{y}.png', 'Quelle', ['legacy','osm','topo']),
+            (None, '', '', []),
+            (None, 'https://a.tile.opentopomap.org/{z}/{x}/{y}.png', 'Alte Topo-Quelle', ['topo','osm']),
+            ('[]', 'invalid obsolete address', '', []),
+            (json.dumps([basemaps.LEGACY_PRESETS[1]]), 'invalid obsolete address', '', ['topo'])
+        ]
+        for raw, tiles, credit, ids in cases:
+            with self.subTest(raw=raw,tiles=tiles):
+                path.write_bytes(snapshot)
+                with sqlite3.connect(path) as old:
+                    old.execute("DELETE FROM parameter WHERE name='basemaps'")
+                    if raw is not None:
+                        old.execute("INSERT INTO parameter VALUES ('basemaps',?)",(raw,))
+                    old.execute("UPDATE parameter SET wert='0' WHERE name='tiles_enabled'")
+                    old.executemany("INSERT INTO parameter VALUES (?,?)",[('tiles',tiles),('attribution',credit)])
+                check=self.post('backup/check',path.read_bytes())
+                self.assertEqual(check.status_code,200,check.text)
+                res=self.client.post('/api/backup/restore',headers=H,json=dict(token=check.json()['token'],confirm='ERSETZEN'))
+                self.assertEqual(res.status_code,200,res.text)
+                result=self.client.get('/api/settings').json()
+                self.assertEqual(result['tiles_enabled'],'0')
+                self.assertEqual([p['id'] for p in json.loads(result['basemaps'])],ids)
+                if raw:
+                    self.assertEqual(result['basemaps'],raw)
+                elif ids:
+                    self.assertEqual(json.loads(result['basemaps'])[0]['credit'],credit)
+                with db() as c:
+                    self.assertEqual(c.execute("SELECT COUNT(*) FROM parameter WHERE name IN ('tiles','attribution')").fetchone()[0],0)
+                # An older branch may recreate the obsolete rows. They must never
+                # override the migrated list, even if it is explicitly empty.
+                with db() as c:
+                    c.executemany("INSERT INTO parameter VALUES (?,?)",[('tiles','invalid obsolete address'),('attribution','')])
+                settings.init()
+                self.assertEqual(self.client.get('/api/settings').json(),result)
+                with db() as c:
+                    self.assertEqual(c.execute("SELECT COUNT(*) FROM parameter WHERE name IN ('tiles','attribution')").fetchone()[0],0)
 
     def test_disabled_services_keep_inactive_urls(self):
         from archive import settings
@@ -796,6 +853,56 @@ class ArchiveTest(unittest.TestCase):
         self.assertEqual(self.client.get('/api/tracks/'+t['id']+'/original').content,raw)
         self.post('import?name=valley.gpx',raw.replace(b'<desc>Tal &amp; Wald</desc>',b''))
         self.assertEqual(len(self.client.get('/api/tracks?q=Fallback').json()),1)
+
+    def test_gpx_extra_api_and_legacy_backup(self):
+        import sqlite3
+        import threading
+        from pathlib import Path
+        from archive import core
+        raw=GPX.replace(b'<trk>', b'<trk xmlns:om="urn:oruxmaps"><extensions><om:oruxmapsextensions>'
+            b'<om:ext type="ICON">15</om:ext><om:ext type="TEXTO">Klarer Himmel\nTemperatur: 4 &#176;C</om:ext>'
+            b'</om:oruxmapsextensions></extensions>')
+        key=self.post('import?name=weather.gpx',raw).json()['id']
+        track=self.client.get('/api/tracks').json()[0]
+        self.assertEqual(track['gpx_extra'],'Klarer Himmel\nTemperatur: 4 °C')
+        self.assertEqual(track['description'],'')
+        self.assertEqual(self.client.put('/api/tracks/'+key,headers=H,json={
+            'meta':{'Wetter':'Regen'},'revision':0}).status_code,200)
+        legacy=Path(os.environ['GPX_DATA'])/'pre-extra.sqlite'
+        legacy.write_bytes(self.client.get('/api/backup').content)
+        with sqlite3.connect(legacy) as c:
+            c.execute('ALTER TABLE tracks DROP COLUMN gpx_extra')
+        check=self.post('backup/check',legacy.read_bytes()).json()
+        self.assertTrue(check['token'])
+        self.assertEqual(self.client.post('/api/backup/restore',headers=H,json={
+            'token':check['token'],'confirm':'ERSETZEN'}).status_code,200)
+        core.backfill(threading.Event())
+        restored=self.client.get('/api/tracks').json()[0]
+        self.assertEqual(restored['gpx_extra'],track['gpx_extra'])
+        self.assertEqual(restored['meta']['Wetter'],'Regen')
+        self.assertEqual(self.client.get('/api/tracks/'+key+'/original').content,raw)
+
+    def test_gpx_extra_restore_previous_extractor(self):
+        import sqlite3
+        import threading
+        from pathlib import Path
+        from archive import core
+        raw=GPX.replace(b'<trk>', b'<wpt lat="0" lon="0" xmlns:om="urn:oruxmaps"><extensions>'
+            b'<om:oruxmapsextensions><om:ext type="TEXTO">Wetter</om:ext>'
+            b'</om:oruxmapsextensions></extensions></wpt><trk>')
+        key=self.post('import?name=weather.gpx',raw).json()['id']
+        self.assertEqual(self.client.get('/api/tracks').json()[0]['gpx_extra'],'Wetter')
+        legacy=Path(os.environ['GPX_DATA'])/'previous-extractor.sqlite'
+        legacy.write_bytes(self.client.get('/api/backup').content)
+        with sqlite3.connect(legacy) as c:
+            c.execute("UPDATE tracks SET gpx_extra=''")
+            c.execute("DELETE FROM parameter WHERE name='gpx_extra_version'")
+        token=self.post('backup/check',legacy.read_bytes()).json()['token']
+        self.assertTrue(token)
+        self.client.post('/api/backup/restore',headers=H,json={'token':token,'confirm':'ERSETZEN'}).raise_for_status()
+        core.backfill(threading.Event())
+        self.assertEqual(self.client.get('/api/tracks').json()[0]['gpx_extra'],'Wetter')
+        self.assertEqual(self.client.get('/api/tracks/'+key+'/original').content,raw)
 
     def test_minimum_distance_and_order(self):
         self.load()

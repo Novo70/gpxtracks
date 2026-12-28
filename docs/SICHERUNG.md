@@ -6,6 +6,8 @@
 
 Die SQLite-Sicherung enthält die lokalen Tracktreffer, aber keine installierten [Regionsdatenbanken](OSM.md). Diese bei Bedarf neu laden. Der separate Cache `gains.sqlite` für berechnete Höhengewinne ist ebenfalls nicht enthalten und wird bei Bedarf neu aufgebaut. Bei vollständigen Volume-Sicherungen kann der Ordner `osm/` ausgelassen werden. Nach Wiederherstellung mit Online-Ergänzung ohne Regionen können für alle Tracks Online-Abfragen anfallen.
 
+Die SQLite-Sicherung enthält die Kartenliste einschließlich eines eingetragenen öffentlichen MapTiler-Schlüssels. Die persönliche Kartenauswahl und die Bestätigung des 3D-Hinweises bleiben im jeweiligen Browser.
+
 Der Geocode.maps.co-Schlüssel liegt separat im Datenvolume unter `/data/maps-co.key` (nur für den Dateieigentümer lesbar und schreibbar). Die heruntergeladene SQLite-Sicherung enthält ihn nicht. Nach einer Wiederherstellung in einem frischen Volume den Schlüssel erneut unter **Einstellungen** eingeben. Ein vollständiges Backup des Docker-Volumes enthält dagegen auch die Schlüsseldatei.
 
 Über **Sicherung → Sicherung herunterladen** eine konsistente Kopie der SQLite-Datenbank herunterladen. Sie enthält sämtliche zuletzt gespeicherten Tracks, GPX-Originale, eigene Angaben, persönliche Wegpunkte mit Kategorien und Trackzuordnungen, Einstellungen, Kartenvorschauen, Löschvormerkungen für zuvor gelöschte Tracks und die zwischengespeicherten Ortsabfragen. Die Anwendung kann dabei weiterlaufen. Die Datei außerhalb des Docker-Volumes aufbewahren.
@@ -21,6 +23,8 @@ Der Geocode.maps.co-Schlüssel liegt separat im Datenvolume unter `/data/maps-co
 5. Trackzahl, Bearbeitungen, eigene Angaben und persönliche Wegpunkte sowie Online-Dienste und das Sicherungsziel kontrollieren. Online-Abfragen und Regionsaktualisierungen können mit den eingelesenen Einstellungen wieder anlaufen. Zeitplan und automatischer GPX-Export sind nach der Übernahme ausgeschaltet. Offene Exportaufträge werden verworfen. Gewünschte Automatiken wieder aktivieren.
 
 **Zurück zum vorherigen Stand** – Unter **Sicherung** die Schaltfläche **Stand vor der letzten Wiederherstellung herunterladen** verwenden. Die heruntergeladene Datei wie oben prüfen und einspielen. Es gibt genau eine solche Rücksicherungskopie. Die nächste Wiederherstellung ersetzt sie. Dateien im Sicherungsordner werden beim Einspielen nicht ersetzt.
+
+Beim Einspielen einer Sicherung aus 1.3.0 übernimmt gpxTracks die bisherige Hintergrundkarte und ermittelt OruxMaps-Zusatztexte aus den Originaldateien im Hintergrund. Nach Abschluss die Seite neu laden.
 
 Die Anwendung akzeptiert Sicherungen mit passendem Datenbankschema. Sicherungen aus 1.2.0 mit ansonsten passendem Schema sind auch ohne die Tabelle der Löschvormerkungen wiederherstellbar. Sicherungen aus 1.1.0 und ansonsten schemagleiche ältere Sicherungen lassen sich auch ohne die neuen Wegpunkttabellen wiederherstellen. Bei der Wiederherstellung einer solchen Sicherung werden die aktuellen Wegpunkte durch eine leere Liste mit Standardkategorien ersetzt. Bei abweichendem Schema ist gegebenenfalls nur eine Prüfung möglich. Ältere Stände zuerst in einer getrennten Installation aktualisieren.
 

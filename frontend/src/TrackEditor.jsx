@@ -7,7 +7,7 @@ import {ProfileAxes,ProfileGuide,useProfileWidth} from './Elevation'
 import {profileLayout} from './profileLayout'
 import {positionPin} from './Position'
 import {indexTrack,nearest as nearestOnTrack} from './trackPosition'
-import {credits} from './credits'
+import {MapPicker} from './Basemaps'
 import {fillGap,distance,interpolate,cut,extension,estimate,withTime,sameTrack,smooth} from './points'
 import {summarize,shortcut} from './editorModel'
 import './trackEditor.css'
@@ -314,7 +314,7 @@ const stats=[
 ]
 const titles={save:'Änderungen speichern',undo:'Letzte Speicherung rückgängig machen',reset:'Original wiederherstellen'}
 
-export default function TrackEditor({page,api,settings,lock,busy,saved}){
+export default function TrackEditor({maps,page,api,lock,busy,saved}){
   const [data,setData]=useState(),[error,fail]=useState('')
   const {id,range,revision}=page.start||{}
   const url='tracks/'+id+'/editor'
@@ -326,10 +326,10 @@ export default function TrackEditor({page,api,settings,lock,busy,saved}){
   },[id])
   if(!data)return <><AppHeader title="Track-Editor"><button onClick={page.back}>← Zurück</button></AppHeader>
     <div className="imports" role="status">{error||(id?'Track wird geladen …':'Bitte zuerst einen Track wählen.')}</div></>
-  return <Work {...{page,data,api,url,settings,lock,busy,saved}} range={revision===data.revision?range:null}/>
+  return <Work {...{page,data,api,url,maps,lock,busy,saved}} range={revision===data.revision?range:null}/>
 }
 
-function Work({page,data,api,url,settings,lock,busy,saved,range}){
+function Work({page,data,api,url,maps,lock,busy,saved,range}){
   const [state,set]=useState(()=>({
     parts:data.segments,...(range?.first!=null?{s:range.segment,a:range.first+1,b:range.last-1}:single(range?.segment??0,range?.point??0))
   }))
@@ -521,7 +521,7 @@ function Work({page,data,api,url,settings,lock,busy,saved,range}){
         </div>
         <div className={'te-map-frame te-mode-'+mode}>
           <MapContainer trackResize={false} maxZoom={21} className="te-map" bounds={lines.flat()} boundsOptions={{padding:[32,32],maxZoom:16}} preferCanvas>
-            {settings.tiles_enabled==='1'&&settings.tiles&&<TileLayer maxZoom={21} maxNativeZoom={19} url={settings.tiles} attribution={credits(settings).map}/>}
+            {maps.active&&<TileLayer key={maps.url+':'+maps.active.zoom+maps.credit} maxZoom={21} maxNativeZoom={maps.active.zoom} url={maps.url} attribution={maps.credit}/>}
             <TrackDirection lines={lines}/>
             <MapInput parts={parts} point={point} last={part[b]} choose={choose} insert={adding?insert:null}
               erase={mode==='erase'&&!busy&&!preview?erasePoint:null} target={setTarget} hover={hover} onHover={setHover} dragged={dragged} onZoom={setZoom} focus={!!range} zoomTo={zoomTo}/>
@@ -540,6 +540,7 @@ function Work({page,data,api,url,settings,lock,busy,saved,range}){
               pathOptions={{color:'white',weight:2,fillColor:'#c0392b',fillOpacity:1}}/>}
             {hovered&&!target&&!dragged&&<Marker position={hovered} icon={positionPin} interactive={false} keyboard={false} zIndexOffset={1500}/>}
           </MapContainer>
+          {!!maps.options.length&&<div className="map-tools"><MapPicker maps={maps}/></div>}
           {(hint||dragged)&&<div className="te-map-hint" role="status">
             {dragged?'Verschiebung · '+fmt(distance(point,dragged)*1000,1)+' m':hint}
             {!dragged&&<button onClick={()=>tool('select')}>Fertig</button>}

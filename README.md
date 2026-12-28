@@ -20,6 +20,10 @@ Im Browser `http://<NAS-IP>:8094/gpx/` öffnen und **Importieren** wählen. Beim
 
 ## Funktionen
 
+- gpxTracks als [Web-App auf Android installieren](docs/INSTALLATION.md#android-app-installieren) und GPX-Dateien über das Teilen-Menü importieren. Dafür sind HTTPS und eine Verbindung zum Server erforderlich.
+- Zwischen Hintergrundkarten wechseln und einzelne Tracks [in 3D ansehen](docs/BEDIENUNG.md#einen-track-in-3d-ansehen). Für die Geländeansicht ruft der Browser externe Karten- und Höhendaten ab.
+- Den aktuellen Track als KML für Google Earth exportieren, auf Wunsch mit persönlichen Wegpunkten.
+- OruxMaps-Zusatztexte wie Wetterberichte aus der Originaldatei in den Trackdetails lesen.
 - Tracks nach Bestätigung löschen. Beim Sammelimport werden identische, zuvor gelöschte Dateien erkannt und nur auf Wunsch erneut importiert.
 - Tracks mit Aktivität, Tourenform, Bewertung, Wetter, Schwierigkeit, Stichwörtern und Notizen ergänzen sowie nach diesen und weiteren Kriterien suchen und filtern.
 - Persönliche Wegpunkte auf der Karte anlegen, bearbeiten und mit eigenen Kategorien versehen. Nahe Wegpunkte finden, mehreren Tracks zuordnen und für jeden Besuch eine eigene Notiz hinterlegen. Ausgewählte Tracks als ZIP und aktuelle GPX-Kopien mit persönlichen Wegpunkten herunterladen.

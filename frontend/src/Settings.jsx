@@ -1,3 +1,5 @@
+import {MapSettings} from './Basemaps'
+import {sources} from './basemaps'
 import {BackupSettings} from './Backup'
 import AppHeader from './AppHeader'
 import {RouteSettings} from './AlongRoute'
@@ -124,13 +126,8 @@ export default function Settings({tracks,api,initial,save,busy,page,message}){
           <label>Rundtour-Erkennung: maximaler Start-Ziel-Abstand (m)<input type="number" min="0" max="5000" required step="1" {...bind('loop_m')}/></label>
         </div>
       </Group>
-      <Group {...group} id="map" summary={!values.tiles?'Kein Kartendienst':values.tiles_enabled==='1'?'Hintergrundkarte aktiv':'Hintergrundkarte aus'}>
-        <label><input type="checkbox" checked={values.tiles_enabled==='1'} onChange={e=>set({...values,tiles_enabled:e.target.checked?'1':'0'})}/> Hintergrundkarte automatisch laden</label>
-        {values.tiles_enabled==='1'&&<>
-          <label>Kartendienst · Adresse mit {'{z}, {x}, {y}'}<input type="url" {...bind('tiles')}/></label>
-          <label>Kartenquelle (Urheberhinweis)<input maxLength="200" required={!!values.tiles} {...bind('attribution')}/></label>
-        </>}
-        <small>Öffentliche HTTPS-Adresse ohne Zugangsdaten oder Suchparameter verwenden.</small>
+      <Group {...group} id="map" summary={values.tiles_enabled==='1'?(sources(values).find(p=>p.enabled)?.name||'Kein Kartendienst'):'Hintergrundkarte aus'}>
+        <MapSettings values={values} set={set}/>
       </Group>
       <Group {...group} id="height" summary={values.elevation_enabled==='1'?'Glättung '+values.elevation_window+' m · Mindeständerung '+values.elevation_threshold+' m':'Ohne Glättung'}>
         <label><input type="checkbox" checked={values.elevation_enabled==='1'}

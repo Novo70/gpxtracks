@@ -224,11 +224,6 @@ button.danger{color:#a32222;border-color:#e7bcbc;background:#fffafa}
   .settings-body input:disabled{opacity:.55}
 }
 
-.list-credit{display:none}
-@media(max-width:720px){
-  .list-credit{display:block;margin:6px 0 10px}
-}
-
 .height-warning{margin:10px 0;padding:8px 12px;border-left:3px solid #b97612;background:#fff8e9;overflow-wrap:anywhere}
 .height-badge,.height-review{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;margin-top:6px}
 .height-badge span{padding:1px 5px;border-radius:4px;color:#164e82;background:#e6f2ff;font-weight:500}

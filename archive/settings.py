@@ -4,7 +4,7 @@ import re
 from urllib.parse import urlsplit
 
 from .core import db
-from . import proximity, providers, categories, metadata, waypoints
+from . import basemaps, proximity, providers, categories, metadata, waypoints
 
 MAIN = 'https://overpass-api.de/api/interpreter'
 BACKUP = 'https://overpass.private.coffee/api/interpreter'
@@ -39,9 +39,9 @@ def backup_options(data):
     return options
 
 
-DEFAULTS = dict(**proximity.DEFAULTS,**BACKUP_DEFAULTS,osm_mode='online',osm_days='0',osm_m='750',poi_failover='1', poi_switch_after='3', poi_timeout='90', poi_daily='100', poi_interval='10',
+DEFAULTS = dict(**basemaps.DEFAULTS,**proximity.DEFAULTS,**BACKUP_DEFAULTS,osm_mode='online',osm_days='0',osm_m='750',poi_failover='1', poi_switch_after='3', poi_timeout='90', poi_daily='100', poi_interval='10',
                 elevation_enabled='1', elevation_window='50', elevation_threshold='3',
-                poi_auto='1', poi_log_all='0', route_places='0', sample_m='1000', overpass='', loop_m='100', provider='custom', reverse='', geocoder='', tiles='', tiles_enabled='1', attribution='', radius='15', interval='1.1')
+                poi_auto='1', poi_log_all='0', route_places='0', sample_m='1000', overpass='', loop_m='100', provider='custom', reverse='', geocoder='', tiles_enabled='1', radius='15', interval='1.1')
 
 
 def check_url(url, tiles=False):
@@ -77,6 +77,7 @@ def init():
                 values['geocoder'] = legacy
             except ValueError:
                 pass  # Unsupported legacy endpoints must not prevent startup.
+        basemaps.migrate(c, check_url)
         c.executemany('INSERT OR IGNORE INTO parameter VALUES (?,?)', values.items())
 
 
@@ -190,9 +191,7 @@ def validate(data, restoring=False):
     check_url(values['reverse'])
     check_reverse(values['reverse'])
     check_url(values['geocoder'])
-    check_url(values['tiles'], tiles=True)
-    if len(values['attribution']) > 200 or (values['tiles'] and not values['attribution']):
-        raise ValueError('Bitte Kartenquelle angeben (max. 200 Zeichen).')
+    basemaps.validate(values['basemaps'], check_url)
     if not re.fullmatch(r'[0-9]{1,4}', values['loop_m']) or int(values['loop_m']) > 5000:
         raise ValueError('Rundtrack-Abstand muss zwischen 0 und 5000 Metern liegen.')
     for field, low, high in [('radius', 0.1, 1000), ('interval', 1.1, 3600)]:

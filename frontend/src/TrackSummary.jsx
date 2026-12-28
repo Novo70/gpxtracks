@@ -55,3 +55,11 @@ export function Description({text}){
     <div className="description-body">{content}</div>
   </Panel>
 }
+
+// GPX extensions are plain text, not HTML or editable personal data.
+export function GpxExtra({text}){
+  if(!text?.trim())return null
+  return <Panel name="gpxExtra" className="description" title="Zusatzinformationen aus der GPX-Datei">
+    <div className="description-body">{text}</div>
+  </Panel>
+}

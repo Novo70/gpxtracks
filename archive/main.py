@@ -7,7 +7,8 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
-from . import proximity, waypoints, metadata, restore, __version__, exports, track_editor, height_checks, core, places, backup, settings, overview, locations, elevation, events, route, manual, overpass, regions, local_osm, catalog
+from .share import router as share_router
+from . import kml, proximity, waypoints, metadata, restore, __version__, exports, track_editor, height_checks, core, places, backup, settings, overview, locations, elevation, events, route, manual, overpass, regions, local_osm, catalog
 
 
 def migrate(stop):
@@ -15,7 +16,7 @@ def migrate(stop):
         count = core.backfill(stop, lambda key: events.record(
             'System', 'Trackdaten konnten nicht ergänzt werden.', 'Fehler', track_id=key))
         if count and not stop.is_set():
-            events.record('System', f'Beschreibung und Start-Ziel-Abstand für {count} Tracks ergänzt.')
+            events.record('System', f'GPX-Zusatzinformationen bzw. fehlende Trackdaten für {count} Tracks ergänzt.')
     except Exception:
         logging.exception('Nachberechnung fehlgeschlagen')
         events.record('System', 'Nachberechnung abgebrochen. Containerprotokoll prüfen.', 'Fehler')
@@ -69,6 +70,7 @@ def stop_workers(app, timeout=None):
 
 
 app = FastAPI(title='gpxTracks',version=__version__,lifespan=lifespan)
+app.include_router(share_router)
 app.include_router(backup.router)
 app.include_router(exports.router)
 
@@ -385,7 +387,7 @@ def tracks(q:str='',lat:float|None=None,lon:float|None=None,radius:float=15):
         if q:
             extra.update(key for key,note in c.execute("SELECT track_id,note FROM track_waypoints WHERE note<>''")
                          if text in note.casefold())
-        sql = ('SELECT edited IS NOT NULL AS edited,time_note,description,gap_m,id,filename,title,start,finish,km,meta,revision,location_edits'
+        sql = ('SELECT edited IS NOT NULL AS edited,time_note,description,gpx_extra,gap_m,id,filename,title,start,finish,km,meta,revision,location_edits'
                + (',segments' if geo else '') + ' FROM tracks ORDER BY start DESC,filename')
         for t in c.execute(sql):
             item=dict(t)
@@ -442,6 +444,18 @@ def edited(key:str):
         if not row or not row[0]:
             raise HTTPException(404)
         return Response(row[0],media_type='application/gpx+xml',headers={'Content-Disposition':'attachment'})
+
+
+@app.get('/api/tracks/{key}/kml')
+def export_kml(key: str, include_waypoints: bool = False):
+    with core.db() as c:
+        c.execute('BEGIN')
+        row = c.execute('SELECT title,meta,segments FROM tracks WHERE id=?', (key,)).fetchone()
+        if not row:
+            raise HTTPException(404)
+        points = waypoints.points(c, key) if include_waypoints else []
+    return Response(kml.render(row, points), media_type='application/vnd.google-earth.kml+xml',
+                    headers={'Content-Disposition': 'attachment', 'Cache-Control': 'no-store'})
 
 
 @app.get('/api/tracks/{key}/original')

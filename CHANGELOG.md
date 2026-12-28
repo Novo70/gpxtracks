@@ -2,6 +2,24 @@
 
 ## Unveröffentlicht
 
+## 1.4.0 – 2026-12-28
+
+### Karten und 3D-Ansicht
+
+- Unter **Einstellungen → Kartendarstellung** bis zu 16 Kartendienste verwalten und eine Standardkarte wählen. In Trackansicht und Editor zwischen Standardkarte, Topografie, MapTiler-Satellitenbildern und eigenen XYZ-Karten wechseln. Der Browser merkt sich die Auswahl.
+- Einzelne Tracks mit Start, Ziel, Wegpunkten und Sehenswürdigkeiten in 3D ansehen, drehen und neigen. Bei fehlenden Höhendaten lässt sich das Gelände vorübergehend ausschalten. Der Hinweis auf externe Kartendienste lässt sich je Browser ausblenden und in den Einstellungen wieder aktivieren.
+
+### Android und Export
+
+- gpxTracks über HTTPS als Web-App auf Android installieren. Über **Teilen** übertragene GPX-Dateien vor dem Import prüfen oder verwerfen. Die App benötigt weiterhin eine Verbindung zum Server.
+- Den aktuellen Track als KML für Google Earth herunterladen, auf Wunsch mit den Namen und Positionen persönlicher Wegpunkte.
+- Die Smartphone-Trackliste zeigt den OpenStreetMap-Hinweis nicht mehr doppelt. Bei Verbindungsproblemen weist die App auf die Netzwerkverbindung hin.
+
+### GPX-Zusatzinformationen und Update
+
+- Die Trackdetails zeigen vorhandene OruxMaps-Texte unter der Originalbeschreibung an. Dazu gehören auch Wetterberichte an GPX-Wegpunkten.
+- Vor dem [Update](docs/INSTALLATION.md#update) eine SQLite-Sicherung erstellen. Die bisherige Hintergrundkarte wird übernommen. gpxTracks prüft vorhandene Originaldateien im Hintergrund auf Zusatztexte. Ein erneuter Import entfällt.
+
 ## 1.3.0 – 2026-12-23
 
 ### Trackverwaltung

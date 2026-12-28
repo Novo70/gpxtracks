@@ -44,8 +44,20 @@ def init():
             summary TEXT NOT NULL, points BLOB NOT NULL, PRIMARY KEY(id,revision))''')
         if 'description' not in columns:
             c.execute('ALTER TABLE tracks ADD COLUMN description TEXT')
+        if 'gpx_extra' not in columns:
+            c.execute('ALTER TABLE tracks ADD COLUMN gpx_extra TEXT')
         if 'gap_m' not in columns:
             c.execute('ALTER TABLE tracks ADD COLUMN gap_m REAL')
+        invalidate_gpx_extra(c)
+
+
+def invalidate_gpx_extra(c):
+    """Invalidate derived texts once when the extractor changes (also after restore)."""
+    version = '2'
+    row = c.execute("SELECT wert FROM parameter WHERE name='gpx_extra_version'").fetchone()
+    if row is None or row[0] != version:
+        c.execute('UPDATE tracks SET gpx_extra=NULL')
+        c.execute("INSERT OR REPLACE INTO parameter(name,wert) VALUES ('gpx_extra_version',?)", (version,))
 
 
 def description(root):
@@ -57,6 +69,22 @@ def description(root):
     return ''
 
 
+def gpx_extra(root):
+    """OruxMaps TEXTO blocks, including the start/end waypoints used by OruxMaps."""
+    values = []
+    for path in ('./{*}extensions', './{*}metadata/{*}extensions', './{*}trk/{*}extensions', './{*}wpt/{*}extensions'):
+        for extensions in root.findall(path):
+            for container in extensions.findall('{*}oruxmapsextensions'):
+                # Only accept ext children in the container's own namespace.
+                ns = container.tag.rpartition('}')[0] + '}' if '}' in container.tag else ''
+                for node in container.findall(ns + 'ext'):
+                    if node.get('type') == 'TEXTO':
+                        value = ''.join(node.itertext()).strip()
+                        if value:
+                            values.append(value)
+    return '\n\n'.join(values)
+
+
 def gap(segments):
     return 1000 * R * arc(segments[0][0], segments[-1][-1])
 
@@ -64,25 +92,28 @@ def gap(segments):
 def backfill(stop, on_error=None):
     # Commit each track independently so a restart resumes at the next file.
     with db() as c:
-        keys = list(c.execute('SELECT id FROM tracks WHERE gap_m IS NULL'))
+        keys = list(c.execute('SELECT id FROM tracks WHERE gap_m IS NULL OR gpx_extra IS NULL'))
         completed = 0
         for (key,) in keys:
             if stop.is_set():
                 break
-            row = c.execute('SELECT original,segments FROM tracks WHERE id=?',(key,)).fetchone()
+            row = c.execute('SELECT original,segments,gap_m,gpx_extra FROM tracks WHERE id=?',(key,)).fetchone()
             if row is None:
                 continue
-            raw, segments = row
+            raw, segments, existing_gap, existing_extra = row
             try:
-                text = description(ET.fromstring(raw))
-                meters = gap(json.loads(segments))
+                root = ET.fromstring(raw)
+                text = description(root) if existing_gap is None else None
+                meters = gap(json.loads(segments)) if existing_gap is None else None
+                extra = gpx_extra(root) if existing_extra is None else None
             except (ET.ParseError, ValueError, LookupError, TypeError):
                 if on_error:
                     on_error(key)
                 continue
             with c:
-                c.execute('UPDATE tracks SET description=?,gap_m=? WHERE id=?',
-                          (text, meters, key))
+                c.execute('''UPDATE tracks SET description=CASE WHEN gap_m IS NULL THEN ? ELSE description END,
+                          gap_m=coalesce(gap_m,?),gpx_extra=coalesce(gpx_extra,?) WHERE id=?''',
+                          (text, meters, extra, key))
             completed += 1
     return completed
 
@@ -207,6 +238,6 @@ def ingest(name, raw, reimport=False):
             c.execute('DELETE FROM deleted_tracks WHERE id=?',(key,))
         default = metadata.catalogue(c)['default']
         meta = {'Aktivität':default} if default else {}
-        added = c.execute('INSERT OR IGNORE INTO tracks(id,filename,title,start,finish,km,segments,original,description,gap_m,meta) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
-                          (key,name,title,times[0] if times else None,times[-1] if times else None,km,json.dumps(segs),raw,description(root),gap(segs),json.dumps(meta))).rowcount
+        added = c.execute('INSERT OR IGNORE INTO tracks(id,filename,title,start,finish,km,segments,original,description,gap_m,meta,gpx_extra) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
+                          (key,name,title,times[0] if times else None,times[-1] if times else None,km,json.dumps(segs),raw,description(root),gap(segs),json.dumps(meta),gpx_extra(root))).rowcount
     return ('importiert' if added else 'bereits vorhanden'), key

@@ -217,5 +217,5 @@ export function useWaypoints(id,api,prepare,locate,catalogueVersion,onChange){
     {origin?<><span>Position korrigieren · max. 30 m</span><strong ref={readout}/>{warning&&<span role="alert">{warning}</span>}</>:'Position auf der Karte wählen'} <button onClick={cancel}>Abbrechen</button></div>}
     {draft&&<Dialog origin={origin} api={api} url={url} duplicate={data.duplicate} shared={data.counts[draft.id]>1} {...{draft,categories,submit,move,error,pending,conflict,reload}} close={()=>open(null)}/>}</>
   const focused=mark=>[...(visible?items:[]),...(showNearby?nearby:[])].some(p=>p.id===mark.waypoint&&p.name===mark.label)
-  return {panel,markers,overlay,choose,focused,assigned:items,correction:ready&&moving&&origin,moving:ready&&moving,stop:()=>pick(null)}
+  return {panel,markers,overlay,choose,focused,assigned:items,visibleAssigned:visible?items:undefined,correction:ready&&moving&&origin,moving:ready&&moving,stop:()=>pick(null)}
 }

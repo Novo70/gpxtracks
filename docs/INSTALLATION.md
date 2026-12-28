@@ -8,6 +8,14 @@
 - Bei Verwendung eines Reverse Proxys mit eigener Authentifizierung den gesamten Host schützen, insbesondere `/gpx/` und `/api/`. Ein direkter, ungeschützter Zugriff auf den Containerport darf die Zugriffskontrolle nicht umgehen. HTTPS allein beschränkt den Nutzerkreis nicht.
 - Die Bestätigung einer Wiederherstellung und technische Schutzmaßnahmen gegen Anfragen fremder Webseiten ersetzen keine Zugriffskontrolle. Sicherungen ebenfalls vor unberechtigtem Zugriff schützen.
 
+## Android-App installieren
+
+1. Im Heimnetz oder VPN einen HTTPS-Host mit einem auf dem Smartphone vertrauenswürdigen Zertifikat einrichten. Den gesamten Host an gpxTracks weiterleiten. Die Pfade `/gpx/` und `/api/` beibehalten. Für große Dateien am Proxy mindestens 33 MiB pro Anfrage erlauben.
+2. In Chrome auf Android `https://<Hostname>/gpx/` aufrufen und über das Menü **Zum Startbildschirm hinzufügen → Installieren** wählen. Die HTTP-Adresse der NAS-IP reicht dafür nicht aus.
+3. Über das App-Symbol starten und prüfen, ob die Trackliste ohne Browserleiste erscheint. Zum Test eine GPX-Datei teilen und zunächst **Verwerfen** wählen.
+
+Die App benötigt weiterhin eine Verbindung zum Server. Sie hält weder Karten noch Tracks für die Offline-Nutzung vor. Nach Serverupdates die App schließen und neu öffnen. Bei einer Änderung des Hostnamens die App über die neue Adresse installieren.
+
 ## Erste Installation
 
 Voraussetzung ist Docker mit Compose auf dem NAS.
@@ -36,11 +44,11 @@ Voraussetzung ist Docker mit Compose auf dem NAS.
 ## Update
 
 1. Eine [SQLite-Sicherung herunterladen und prüfen](SICHERUNG.md). Bisherige Version, Projektname, Einbindungen und `.env` festhalten. **Beim Umstieg von 1.0.0 die eigene `compose.yaml` vor dem Entpacken oder Git-Wechsel außerhalb des Projektordners sichern.** Ab 1.0.1 wird diese Datei mitgeliefert. Bei Git die bisherige lokale Datei danach aus dem Arbeitsverzeichnis verschieben, damit sie den Wechsel nicht blockiert.
-2. Das Release-ZIP im bisherigen Projektordner entpacken, ohne eine weitere Ordnerebene anzulegen. Bei Git-Installation mit `git status --short` lokale Änderungen prüfen und sichern. Den zur gewünschten Release-Version gehörenden Tag wählen, hier für 1.3.0 nach Veröffentlichung des Tags.
+2. Das Release-ZIP im bisherigen Projektordner entpacken, ohne eine weitere Ordnerebene anzulegen. Bei Git-Installation mit `git status --short` lokale Änderungen prüfen und sichern. Den zur gewünschten Release-Version gehörenden Tag wählen, hier für 1.4.0 nach Veröffentlichung des Tags.
 
    ```bash
    git fetch origin --tags
-   git checkout --detach refs/tags/v1.3.0
+   git checkout --detach refs/tags/v1.4.0
    ```
 
    Bei einem Tag ist „detached HEAD“ normal. Wer einem Branch folgt, verwendet dort weiterhin `git pull --ff-only`.
@@ -52,6 +60,12 @@ Voraussetzung ist Docker mit Compose auf dem NAS.
    ```
 
 5. Die Anwendung neu laden und Version unter **Einstellungen → Über gpxTracks**, Trackzahl und Sicherungsziel prüfen. Fehlende Datenbankstrukturen werden automatisch angelegt. Beim ersten Start nach dem Update werden fehlende Höhengewinne im Hintergrund berechnet und für spätere Starts gespeichert. Bei größeren Archiven kann dies einige Zeit dauern.
+
+### Wechsel von 1.3.0 auf 1.4.0
+
+- Prüfe unter **Einstellungen → Kartendarstellung** die übernommene Hintergrundkarte und die verfügbaren Vorlagen. Der bisherige Schalter für das automatische Laden bleibt erhalten.
+- gpxTracks prüft die archivierten Originaldateien im Hintergrund auf OruxMaps-Zusatztexte. Die Zahl im Systemprotokoll gibt an, wie viele Tracks verarbeitet wurden. Nur Tracks mit erkannten Texten zeigen den Abschnitt **Zusatzinformationen aus der GPX-Datei**. Lade nach Abschluss die Seite neu.
+- Für den bisherigen Betrieb im Browser genügt die vorhandene Installation. Für die [Android-Web-App](#android-app-installieren) ist HTTPS erforderlich. Die [3D-Ansicht](#optionale-3d-ansicht) ist optional.
 
 ### Wechsel von 1.2.0 auf 1.3.0
 
@@ -85,12 +99,20 @@ Ergebnisse werden je Dienst und Suchbegriff 180 Tage, leere Trefferlisten einen 
 
 ## Hintergrundkarte einrichten
 
-Unter **Einstellungen → Kartendarstellung** die Hintergrundkarte aktivieren und die folgenden Beispielwerte eintragen, sofern sie zum gewählten Anbieter passen.
+Unter **Einstellungen → Kartendarstellung** die gewünschten Quellen hinzufügen und speichern. Beim Update bleibt der bisherige Kartendienst die erste Wahl. Bei einer bestehenden Kartenadresse ergänzt gpxTracks die fehlenden Vorlagen für Standardkarte und Topografie zur Auswahl. Ohne bisherige Adresse ist zunächst kein Dienst eingerichtet.
 
-- Kartendienst: `https://tile.openstreetmap.org/{z}/{x}/{y}.png`
-- Kartenquelle: `© OpenStreetMap-Mitwirkende – www.openstreetmap.org/copyright`
+- **Standardkarte** nutzt [OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/).
+- **Topografisch** nutzt [OpenTopoMap](https://www.opentopomap.org/about) mit Geländeschummerung und Höhenlinien.
+- **Satellit (MapTiler)** benötigt einen eigenen [MapTiler-Cloud-Schlüssel](https://cloud.maptiler.com/account/keys/). Nur einen öffentlichen Browser-Schlüssel verwenden und beim Anbieter auf die verwendeten Domains beschränken. Er steht in den Einstellungen, in Datenbanksicherungen und in den Abrufen des Browsers. Keinen geheimen Schlüssel eintragen. Tarif, Kontingent und Lizenzbedingungen des Anbieters prüfen. Der Browser nutzt den Schlüssel für MapTiler-Satellitenbilder und in der 3D-Ansicht auch für das MapTiler-Höhenmodell.
+- **Eigene Karte** benötigt eine HTTPS-Adresse mit je einem Platzhalter für `{z}`, `{x}` und `{y}`, etwa `https://tile.openstreetmap.org/{z}/{x}/{y}.png`. Keine Zugangsdaten, Suchparameter oder Fragmente eingeben. Die Quellenangabe als Text hinterlegen und die maximale native Zoomstufe des Dienstes beachten.
 
-Nach dem Speichern wird die Hintergrundkarte automatisch geladen. Unter **Einstellungen → Kartendarstellung → Hintergrundkarte automatisch laden** lässt sie sich abschalten, ohne die Adresse zu löschen. Der Browser ruft Kacheln für den sichtbaren Kartenausschnitt direkt ab. Ohne Adresse bleibt die lokale Trackdarstellung verfügbar. Die Kartenquelle ist reiner Text. Die [Vorgaben des Kartenanbieters](https://operations.osmfoundation.org/policies/tiles/) beachten.
+Beim Update und bei der Wiederherstellung älterer Sicherungen werden vorhandene Karteneinstellungen einmalig in die neue Konfiguration übernommen. Eine bereits eingerichtete Kartenliste bleibt erhalten. Der Browser ruft Kacheln für den sichtbaren Ausschnitt direkt beim gewählten Anbieter ab. Dieser erfährt dabei die IP-Adresse und den Kartenausschnitt. Die Auswahl der Hintergrundkarte ist unabhängig von der lokalen Ortssuche. **Hintergrundkarte automatisch laden** abschalten, um alle Hintergrundkarten zu deaktivieren, ohne die Konfiguration zu löschen.
+
+### Optionale 3D-Ansicht
+
+MapLibre GL JS wird beim Frontend-Build lokal gebündelt. Beim Öffnen der 3D-Ansicht lädt der Browser das separate Modul und die Geländedaten. Beim ersten Aufruf bestätigst du den Hinweis mit **3D laden**. Dafür braucht der Browser WebGL 2 und Zugriff auf die jeweiligen Kartendienste. Ein zusätzlicher Container oder eine Datenbankmigration ist nicht erforderlich.
+
+Bei aktiver Satellitenvorlage verwendet die Ansicht MapTiler Terrain RGB v2 auch über der topografischen Karte. Diese Abrufe können das Kontingent belasten. Für den Betrieb ohne Schlüssel nur die topografische Vorlage aktivieren. Dann kommen die [Höhendaten von Mapzen](https://registry.opendata.aws/terrain-tiles/) über Amazon S3. Der Browser übermittelt dabei IP-Adresse und angeforderte Kacheln. Eigene Kartenquellen stehen nur in 2D zur Verfügung.
 
 ## Start prüfen
 

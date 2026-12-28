@@ -2,7 +2,7 @@ import WaypointLibrary from './WaypointLibrary'
 import BackupPanel from './Backup'
 import TrackEditor from './TrackEditor'
 import TrackDirection from './TrackDirection'
-import {credits,osmLabel,osmUrl} from './credits'
+import {useBasemap} from './Basemaps'
 import {HeightReview,useHeightProgress} from './HeightCheck'
 import Services from './Services'
 import RadiusFilter from './RadiusFilter'
@@ -13,13 +13,14 @@ import Events from './Events'
 import TrackLocations from './TrackLocations'
 import {PositionLayer,positionStore} from './Position'
 import Elevation,{Profile,useElevation,pointLabel} from './Elevation'
-import {TrackSummary,Description} from './TrackSummary'
+import {TrackSummary,Description,GpxExtra} from './TrackSummary'
 import Settings from './Settings'
 import {Filters} from './Filters.jsx'
 import Icon from './Icon'
 import Panel,{usePanel} from './Panel'
 import ImportPanel from './ImportPanel'
 import DetailSplit,{useDetailWidth} from './DetailSplit'
+import Terrain from './Terrain'
 import MapTools from './MapTools'
 import {TourList,Chips,useGains} from './TourList'
 import {matches,sortTracks,invalidRange,searchParams,heightFilterActive} from './filters.js'
@@ -32,7 +33,13 @@ import {useWaypoints} from './Waypoints'
 import {tags} from './filters'
 import {hasChanges,selectedTrack} from './trackEdit'
 async function api(url,opts={}) {
-  const r=await fetch('/api/'+url,{...opts,headers:{'X-GPX-Action':'1'}})
+  let r
+  try{
+    r=await fetch('/api/'+url,{...opts,headers:{'X-GPX-Action':'1'}})
+  }catch(error){
+    if(error.name==='AbortError')throw error
+    throw Error('Server nicht erreichbar. Bitte Netzwerkverbindung prüfen und erneut versuchen.')
+  }
   const data=await r.json()
   if(!r.ok)throw Object.assign(Error(data.detail?.message||data.detail||r.statusText),{status:r.status,confirmMove:data.detail?.confirm_move})
   return data
@@ -138,10 +145,13 @@ function Details({deleteTrack,searching,waypoints,waypointItems,catalog,profile,
     <HeightReview check={t.height_check} review={review} busy={busy}/>
   </Elevation>
   {t.description&&<Description text={t.description}/>}
+  <GpxExtra text={t.gpx_extra}/>
   <Panel name="export" title="GPX-Dateien und Export">
   <div className="track-download"><a href={'/api/tracks/'+t.id+'/original'} download={t.filename}><Icon name="import"/> Original-GPX herunterladen</a>
   {!!t.edited&&<a href={'/api/tracks/'+t.id+'/edited'} download={t.filename.replace(/\.gpx$/i,'')+settings.backup_suffix+'.gpx'}><Icon name="import"/> Bearbeitete GPX herunterladen</a>}
   {!!waypointItems.length&&<WaypointDownload key={String(hasNotes)} track={t} hasNotes={hasNotes}/>}
+  <a href={'/api/tracks/'+t.id+'/kml'} download={t.filename.replace(/\.gpx$/i,'')+'.kml'}><Icon name="import"/> KML für Google Earth</a>
+  {!!waypointItems.length&&<a href={'/api/tracks/'+t.id+'/kml?include_waypoints=true'} download={t.filename.replace(/\.gpx$/i,'')+'-Wegpunkte.kml'}><Icon name="import"/> KML mit persönlichen Wegpunkten</a>}
   <small className="track-file">{t.filename}</small></div>
   </Panel>
   {manual}
@@ -161,11 +171,12 @@ export default function App(){
   const [expanded,expand]=useState(false)
   const [beside,setBeside]=usePanel('detailsBeside',false)
   const [widthShare,setWidthShare]=useDetailWidth()
+  const [terrain,setTerrain]=useState(false)
   const [full,setFull]=useState(false),[side,setSide]=useState(true)
-  const [arrows,setArrows]=useState(true),[pois,setPois]=useState(true),[tiles,setTiles]=useState(true)
+  const [arrows,setArrows]=useState(true),[pois,setPois]=useState(true)
   useEffect(()=>{
     if(!full)return
-    const exit=e=>{if(e.key==='Escape')setFull(false)}
+    const exit=e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))setFull(false)}
     window.addEventListener('keydown',exit)
     return ()=>window.removeEventListener('keydown',exit)
   },[full])
@@ -241,7 +252,7 @@ export default function App(){
     setSight(p)
     document.querySelector('.map')?.scrollIntoView({block:'center'})
   }
-  const credit=credits(tiles?settings:{...settings,tiles_enabled:'0'})
+  const maps=useBasemap(settings)
   const [editor,setEditor]=useState(null)
   const active=selectedTrack(list,results,selected,!!editor)
   // Background height results may change a filtered list while editing. Keep the form open.
@@ -444,7 +455,7 @@ export default function App(){
     })
   }
   return <>
-  {page.name==='editor'&&settings&&<TrackEditor page={page} api={api} settings={settings} lock={lock} busy={busy} saved={async geometryChanged=>{
+  {page.name==='editor'&&settings&&<TrackEditor maps={maps} page={page} api={api} lock={lock} busy={busy} saved={async geometryChanged=>{
     setSight(null);highlightHeight(null)
     if(geometryChanged)setGeometry({})
     try{
@@ -516,7 +527,6 @@ export default function App(){
   </fieldset>
   {editor&&<small>Zum Suchen die Bearbeitung abschließen.</small>}
   {searchError&&<small role="alert">{searchError} <button type="button" onClick={()=>retry(n=>n+1)}>Erneut versuchen</button></small>}
-  {credit.list&&<small className="list-credit"><a href={osmUrl}>{osmLabel}</a></small>}
   </form>
   <Chips values={{q:new URLSearchParams(filter).get('q'),radius:appliedRadius,'Letzter Import':!!importIds,...applied,
     Aktivität:settings?.activities.items.find(a=>a.id===applied.Aktivität)?.name,Tags:tags(applied.Tags).join(', '),anyTag:tags(applied.Tags).length>1&&applied.anyTag}} busy={busy||!!editor} remove={removeFilter}/>
@@ -563,18 +573,20 @@ export default function App(){
   {!active&&<div className="legend">{[...new Set(list.map(kind))].map(k=><span key={k}><i style={{background:legend.get(k)}}/>{k}</span>)}</div>}{pick&&<p role="status">Für den Suchmittelpunkt in die Karte klicken.</p>}
   <div className="map-frame">
   {!editor&&wp.overlay}
-  <MapTools {...{full,setFull,side,setSide,arrows,setArrows,pois,setPois,tiles,setTiles,active,fitTrack}}
-    hasTiles={settings?.tiles_enabled==='1'&&!!settings.tiles} hasPois={!!route?.pois?.length}/>
+  {terrain&&active&&segments.length>0&&<Terrain key={active.id} title={active.meta?.Trackname||active.title}
+    segments={segments} maps={maps} points={wp.visibleAssigned} sights={pois?route?.pois:undefined} close={()=>setTerrain(false)}/>}
+  <MapTools on3D={active&&segments.length&&!wp.moving&&!editor&&!pick?()=>setTerrain(true):null} {...{full,setFull,side,setSide,arrows,setArrows,pois,setPois,maps,active,fitTrack}}
+    hasPois={!!route?.pois?.length}/>
   {mark&&!wp.moving&&<div className="height-focus">
     <strong role="status">{mark.label}</strong>
     <button type="button" aria-label="Markierung aufheben" onClick={fitTrack}>×</button>
   </div>}
-  {!mark&&!wp.moving&&mapHint&&settings?.tiles_enabled==='1'&&!settings.tiles&&<div className="map-hint">
+  {!mark&&!wp.moving&&mapHint&&settings?.tiles_enabled==='1'&&!maps.options.length&&<div className="map-hint">
     <button disabled={busy} onClick={()=>visit('einstellungen','map')}>Hintergrundkarte einrichten</button>
     <button aria-label="Kartenhinweis schließen" onClick={()=>showHint(false)}>×</button>
   </div>}
-  <MapContainer trackResize={false} center={[51.3,9.5]} zoom={6} preferCanvas className="map"><View full={full} reset={reset} single={!!active} highlight={correction||mark} credit={credit.map} focus={focus} pane={pane} segments={active?segments:preview} choose={p=>{if(!editor&&wp.moving)wp.choose(p);else if(pick){setPlace('');showRadius(true);setPoint(p.lat.toFixed(6)+', '+p.lng.toFixed(6));setPick(false);setFull(false);setPane("list")}}}/>
-  {tiles&&settings?.tiles_enabled==='1'&&settings.tiles&&<TileLayer key={settings.tiles} url={settings.tiles}/>}
+  <MapContainer maxZoom={22} trackResize={false} center={[51.3,9.5]} zoom={6} preferCanvas className="map"><View full={full} reset={reset} single={!!active} highlight={correction||mark} credit={maps.credit} focus={focus} pane={pane} segments={active?segments:preview} choose={p=>{if(!editor&&wp.moving)wp.choose(p);else if(pick){setPlace('');showRadius(true);setPoint(p.lat.toFixed(6)+', '+p.lng.toFixed(6));setPick(false);setFull(false);setPane("list")}}}/>
+  {maps.active&&<TileLayer key={maps.url+':'+maps.active.zoom} maxZoom={22} maxNativeZoom={maps.active.zoom} url={maps.url}/>}
   {!active&&<Overview link={link} tracks={list} geometry={geometry} legend={legend} open={open} pick={pick}/>}
   {valid&&<Circle interactive={false} center={coords} radius={Number(radius)*1000} pathOptions={{color:'#0b60af',dashArray:'5 5',fillOpacity:.07}}/>}
   {valid&&<CircleMarker center={coords} radius={4}><Popup>Suchmittelpunkt</Popup></CircleMarker>}

@@ -1,4 +1,5 @@
 import React from 'react'
+import {MapPicker} from './Basemaps'
 import Icon from './Icon'
 
 function Tool({name,label,pressed,action}){
@@ -7,13 +8,14 @@ function Tool({name,label,pressed,action}){
 }
 
 export default function MapTools({full,setFull,side,setSide,arrows,setArrows,pois,setPois,
-  tiles,setTiles,active,fitTrack,hasTiles,hasPois}){
+  maps,on3D,active,fitTrack,hasPois}){
   return <div className="map-tools" role="group" aria-label="Kartenwerkzeuge">
     {active&&<Tool name="fit" label="Ganzer Track" action={fitTrack}/>}
     <Tool name={full?'shrink':'full'} label={full?'Vollbild beenden':'Vollbild'} action={()=>setFull(!full)}/>
     {!full&&<Tool name="side" label="Trackliste" pressed={side} action={()=>setSide(!side)}/>}
     {active&&hasPois&&<Tool name="poi" label="Sehenswürdigkeiten" pressed={pois} action={()=>setPois(!pois)}/>}
     {active&&<Tool name="arrows" label="Laufrichtung" pressed={arrows} action={()=>setArrows(!arrows)}/>}
-    {hasTiles&&<Tool name="layers" label="Hintergrundkarte" pressed={tiles} action={()=>setTiles(!tiles)}/>}
+    {on3D&&<button type="button" onClick={on3D} aria-label="3D-Ansicht" title="3D-Ansicht">3D</button>}
+    <MapPicker maps={maps}/>
   </div>
 }

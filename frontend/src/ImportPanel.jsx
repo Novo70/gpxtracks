@@ -1,6 +1,23 @@
-import React,{useRef,useState} from 'react'
+import React,{useEffect,useRef,useState} from 'react'
 
 export default function ImportPanel({busy,upload,report,catalog,show,reimport}){
+  const [shared,setShared]=useState([])
+  useEffect(()=>{
+    const nodes=Array.from(document.querySelectorAll('[data-gpx-share]'))
+    if(!nodes.length)return
+    setShared(nodes.map(node=>{
+      const encoded=node.textContent
+      const chunks=[]
+      for(let i=0;i<encoded.length;i+=65536){
+        const raw=atob(encoded.slice(i,i+65536))
+        const bytes=new Uint8Array(raw.length)
+        for(let j=0;j<raw.length;j++)bytes[j]=raw.charCodeAt(j)
+        chunks.push(bytes)
+      }
+      node.remove()
+      return new File(chunks,node.dataset.gpxShare,{type:'application/gpx+xml'})
+    }))
+  },[])
   const input=useRef(null)
   const [dragging,drag]=useState(false)
   const {rows,total}=report
@@ -12,7 +29,12 @@ export default function ImportPanel({busy,upload,report,catalog,show,reimport}){
     if(!busy&&files.length)upload(Array.from(files))
   }
   return <div className="imports">
-    <div className="drop-area" data-dragging={dragging}
+    {shared.length>0?<div className="drop-area">
+      <strong>Geteilte GPX-Dateien</strong>
+      {shared.map((file,i)=><span key={i} style={{overflowWrap:'anywhere'}}>{file.name}</span>)}
+      <button className="primary" disabled={busy} onClick={()=>{start(shared);setShared([])}}>Jetzt importieren</button>
+      <button disabled={busy} onClick={()=>setShared([])}>Verwerfen</button>
+    </div>:<div className="drop-area" data-dragging={dragging}
       onDragOver={e=>{e.preventDefault();drag(!busy)}}
       onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget))drag(false)}}
       onDrop={e=>{e.preventDefault();drag(false);start(e.dataTransfer.files)}}>
@@ -21,7 +43,7 @@ export default function ImportPanel({busy,upload,report,catalog,show,reimport}){
       <input ref={input} hidden disabled={busy} type="file" multiple accept=".gpx"
         onChange={e=>{start(e.target.files);e.target.value=''}}/>
       <small>Der Import startet sofort. Lass die Seite bis zum Abschluss geöffnet.</small>
-    </div>
+    </div>}
     <p>Identische und zuvor gelöschte Dateien werden übersprungen. Gelöschte Tracks können nach Bestätigung erneut importiert werden. Je nach Einstellungen ergänzt gpxTracks anschließend Orte und Sehenswürdigkeiten im Hintergrund.</p>
     {total>0&&<>
       {busy&&<progress aria-label="Importfortschritt" value={rows.length} max={total}/>}

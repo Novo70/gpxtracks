@@ -12,7 +12,7 @@ import zlib
 
 from fastapi import HTTPException
 
-from . import proximity, categories, core, settings, metadata, waypoints
+from . import basemaps, proximity, categories, core, settings, metadata, waypoints
 
 
 def limit():
@@ -45,6 +45,8 @@ def compatible(path):
     with core.db() as live, closing(sqlite3.connect(path.as_uri()+'?mode=ro&immutable=1',uri=True)) as src:
         src.execute('PRAGMA trusted_schema=OFF')
         source, target = schema(src), schema(live)
+        if 'gpx_extra' not in source.get('tracks',{}):
+            target['tracks'].pop('gpx_extra',None)
         if 'deleted_tracks' not in source:
             target.pop('deleted_tracks',None)
         else:
@@ -63,6 +65,7 @@ def compatible(path):
         options = dict(src.execute('SELECT name,wert FROM parameter'))
         if 'activities' in options:
             metadata.validate(metadata.catalogue(src))
+        options['basemaps'] = basemaps.migrated(options, settings.check_url)
         options = proximity.DEFAULTS | options
         settings.validate({k:options[k] for k in settings.DEFAULTS}, restoring=True)
         for key in settings.REMEMBER:
@@ -147,6 +150,8 @@ class Session:
 def copy_rows(conn, tables):
     legacy = not conn.execute("SELECT 1 FROM incoming.sqlite_schema WHERE name='waypoints'").fetchone()
     for name, columns in tables.items():
+        if name=='tracks' and 'gpx_extra' not in {r[1] for r in conn.execute('PRAGMA incoming.table_info(tracks)')}:
+            columns = [k for k in columns if k!='gpx_extra']
         if name=='waypoints' and 'active' not in {r[1] for r in conn.execute('PRAGMA incoming.table_info(waypoints)')}:
             columns = [k for k in columns if k!='active']
         fields = ','.join(f'"{key}"' for key in columns)
@@ -162,6 +167,8 @@ def copy_rows(conn, tables):
         conn.execute(f'INSERT INTO main."{name}" ({fields}) SELECT {fields} FROM incoming."{name}"')
     if legacy:
         waypoints.seed(conn)
+    core.invalidate_gpx_extra(conn)
+    basemaps.migrate(conn, settings.check_url)
     conn.executemany('INSERT OR IGNORE INTO parameter(name,wert) VALUES (?,?)',proximity.DEFAULTS.items())
     waypoints.check(conn)
     # A restored schedule must not prune or overwrite files on another NAS.

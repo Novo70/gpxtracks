@@ -4,6 +4,12 @@
 
 Unter **Einstellungen → Über gpxTracks** findest du Version, Lizenz, Bedienungsanleitung und Versionshistorie. Die Kopfzeile zeigt das **gpxTracks**-Logo und auf Unterseiten zusätzlich den Seitennamen. In der Hauptansicht öffnest du dort die Verwaltungsseiten. Auf schmalen Bildschirmen findest du sie im **Menü**. Mit **← Zurück** oder der Zurück-Taste des Browsers kehrst du zur vorherigen Ansicht zurück. Du kannst auch direkt zwischen Seiten wechseln, etwa von `#einstellungen` zu `#dienste`.
 
+## GPX-Dateien unter Android teilen
+
+Nach der [Installation](INSTALLATION.md#android-app-installieren) im Recorder oder Dateimanager **Teilen → gpxTracks** wählen. Dabei werden die Dateien bereits an den Server übertragen. Prüfe die Namen und wähle **Jetzt importieren** oder **Verwerfen**. Erst die Bestätigung übernimmt die Dateien ins Archiv. Verlassen der Importansicht verwirft die Auswahl. Bei Verbindungsabbruch erneut teilen.
+
+Pro Freigabe sind bis zu zehn GPX-Dateien mit zusammen höchstens 32 MiB möglich. Falls die Quell-App einen anderen Dateityp meldet und gpxTracks im Teilen-Menü fehlt, die GPX-Datei speichern und über **Importieren** auswählen.
+
 ## Tracks importieren
 
 Unter **Importieren** eine oder mehrere Dateien auf die Ablagefläche ziehen oder über **GPX-Dateien auswählen** öffnen. Der Import startet sofort. Je nach Einstellungen ergänzt gpxTracks anschließend Orte und Sehenswürdigkeiten im Hintergrund. Die Anwendung zeigt den Fortschritt; den Tab bis zum Abschluss offen lassen. Nach einem Abbruch kann dieselbe Auswahl erneut importiert werden. Dieselben Dateiinhalte werden auch nach Umbenennung als Duplikat erkannt. Gleichnamige Dateien mit anderem Inhalt bleiben erhalten. Ein Fehler bei einer Datei verhindert den Import der übrigen nicht.
@@ -42,7 +48,7 @@ In der Einzeltrackansicht und im Track-Editor markieren **Start** (grün) und **
 
 Am rechten Kartenrand findest du die Werkzeuge. **Ganzer Track** passt den Kartenausschnitt wieder an den gesamten Track an. **Vollbild** nutzt das gesamte Browserfenster. Mit **Esc** oder der Schaltfläche oben rechts kehrst du zurück. Am großen Bildschirm lässt sich die **Trackliste** ausblenden. Auf dem Smartphone dienen dazu **Liste** und **Karte**.
 
-**Laufrichtung** schaltet die Pfeile um. Start und Ziel bleiben sichtbar. **Sehenswürdigkeiten** blendet vorhandene Treffer aus oder ein. Wählst du einen Treffer in den Details, erscheinen die Markierungen wieder. **Hintergrundkarte** schaltet die in den Einstellungen aktivierte Kartenquelle für die aktuelle Ansicht um.
+**Laufrichtung** schaltet die Pfeile um. Start und Ziel bleiben sichtbar. **Sehenswürdigkeiten** blendet vorhandene Treffer aus oder ein. Wählst du einen Treffer in den Details, erscheinen die Markierungen wieder. Über das Ebenensymbol **Hintergrundkarte** wechselst du in der Übersicht, am einzelnen Track und im Trackeditor die Karte. **Keine Hintergrundkarte** blendet die Kacheln aus. Der Kartenausschnitt und die eingeblendeten Tracks und Wegpunkte bleiben erhalten. Die Auswahl wird für diesen Browser gespeichert und geht dem voreingestellten Standard vor. Ist der Dienst nicht mehr aktiv, erscheint die erste aktive Karte.
 
 ### Weitere Filter
 
@@ -61,6 +67,23 @@ Die farbigen Hinweise und der Prüfstatus erscheinen in der Trackliste nur bei a
 
 Beim ersten Start nach dem Update prüft gpxTracks den Bestand lokal im Hintergrund. Neue Dateien werden nach dem Import automatisch berücksichtigt. Während die Fortschrittsanzeige läuft, können weitere Treffer hinzukommen. Fehlgeschlagene Prüfungen stehen im Protokoll und werden beim nächsten Start erneut versucht.
 
+## Einen Track in 3D ansehen
+
+Einen Track öffnen und in der Kartenleiste **3D → 3D laden** wählen. Der Dialog nennt vor dem Abruf die beteiligten Dienste und weist bei aktivem MapTiler-Satellitendienst auf den möglichen Verbrauch des MapTiler-Kontingents durch Höhendaten hin. Die Ansicht benötigt WebGL 2 und eine Internetverbindung. Bei abgeschalteten Karten zuerst unter **Kartendarstellung** das automatische Laden und die Vorlage **Topografisch** oder **Satellit** aktivieren.
+
+- Mit **Diesen Hinweis zukünftig nicht mehr anzeigen** und **3D laden** wird die Bestätigung im jeweiligen Browser gespeichert. Beim Wechsel der verfügbaren 3D-Kartendienste erscheint der Hinweis erneut. Unter **Einstellungen → Kartendarstellung** lässt er sich über **3D-Hinweis wieder anzeigen** jederzeit zurücksetzen.
+- Zum Drehen und Neigen mit gedrückter rechter Maustaste ziehen oder zwei Finger verwenden. Mit **−** und **+** neben **Neigung** lässt sich der Blickwinkel schrittweise ändern. **Ganzer Track** setzt den Ausschnitt zurück.
+- Sind beide Vorlagen aktiv, lässt sich in der Werkzeugleiste zwischen Topografie und Satellit wechseln. Die Auswahl der 2D-Karte bleibt erhalten.
+- Die Linie folgt dem Gelände, auch bei Brücken und Tunneln. Sie zeigt keine gemessenen GPS-Höhen. Start und Ziel sind beschriftet. Eingeblendete zugeordnete Wegpunkte erscheinen violett, Sehenswürdigkeiten orange. Einen Punkt antippen, um den Namen anzuzeigen.
+- Bei ausbleibenden Karten- oder Höhendaten erscheint ein Hinweis. Bei Problemen mit Höhendaten steht dort **Gelände aus** zur Verfügung. Die Karte bleibt dreh- und neigbar. **Gelände ein** aktiviert das Höhenmodell erneut.
+- **Zurück zu 2D** oder **Esc** schließt die Ansicht. Zum Bearbeiten den normalen Trackeditor verwenden. Bei einer leeren Karte oder langsamer Darstellung kann die 2D-Ansicht unabhängig weiterverwendet werden.
+
+## Einen Track in Google Earth ansehen
+
+Unter **Trackdetails → GPX-Dateien und Export → KML für Google Earth** die Datei herunterladen und in Google Earth öffnen oder importieren. gpxTracks stellt dabei keine Verbindung zu Google her. Die Datei enthält den Tracknamen und den aktuellen, gegebenenfalls bearbeiteten Verlauf. Google Earth legt die Linie auf das Gelände. Die gemessenen Höhen und Zeiten der Trackpunkte werden nicht exportiert. Aufzeichnungslücken bleiben getrennt. Das Original bleibt erhalten.
+
+**KML mit persönlichen Wegpunkten** ergänzt Namen und Positionen aller zugeordneten Wegpunkte, auch der ausgeblendeten. Beschreibungen, Besuchsnotizen und Zeitstempel bleiben außen vor. Die KML-Datei enthält genaue Standortdaten. Beim Import in einen externen Dienst können diese an den Anbieter gelangen.
+
 ## Einstellungen
 
 **Einstellungen** öffnet eine eigene Seite. Beim ersten Aufruf sind alle Bereiche geschlossen. Die Kurzinfos neben den Überschriften zeigen unter anderem die Datenquelle und den Suchradius. Einzelne Bereiche lassen sich unabhängig voneinander öffnen. **Alle aufklappen** und **Alle zuklappen** ändern alle Bereiche gleichzeitig. Der Browser merkt sich die Auswahl für die Sitzung im aktuellen Tab.
@@ -70,7 +93,7 @@ Beim ersten Start nach dem Update prüft gpxTracks den Bestand lokal im Hintergr
 - **Persönliche Wegpunkte** legt den Suchradius entlang der Strecke (10 bis 1.000 m, Standard 100 m) und den Abstand für den Dublettenhinweis (0 bis 100 m, Standard 20 m, 0 schaltet den Hinweis aus) fest.
 - **Wegpunktkategorien** verwaltet die Namen, Farben, Reihenfolge und Aktivierung persönlicher Wegpunktkategorien. Die Nutzung wird pro Kategorie in Wegpunkten und unterschiedlichen Tracks angezeigt.
 - **Allgemein** enthält den Standardradius und die Grenze für Rundtouren.
-- **Kartendarstellung** enthält den Kartendienst und den Urheberhinweis.
+- **Kartendarstellung** verwaltet bis zu 16 Kartenquellen. Füge eine Vorlage oder eine eigene XYZ-Karte hinzu. Über **Kartendienst bearbeiten** änderst du Name, Quelle und maximale native Zoomstufe. Bei stärkerem Zoom vergrößert die Anwendung die letzten verfügbaren Kacheln. Der Schalter am Namen bestimmt, ob der Dienst zur Auswahl steht. **Als Standard** setzt ihn an die erste Stelle. Änderungen mit **Speichern** übernehmen.
 - **Höhenberechnung** steuert die Glättung.
 - **Orte und Ortssuche** enthält den Anbieter, Suchadressen und die automatische Online-Zuordnung einschließlich Zwischenorten.
 - **Sehenswürdigkeiten** enthält Overpass und die direkt sichtbaren Kategorien mit Suchradien für lokale und online gefundene Ziele.
@@ -86,11 +109,11 @@ Bereits gestartete Aktionen wie Regionsimporte laufen weiter. Bei der Rückkehr 
 
 ### Suchradius und Dienste
 
-Nach Änderungen andere offene Fenster neu laden. Der Standardradius (0,1–1000 km) gilt beim Öffnen und bei **Zurücksetzen**. Die Mindestpause für neue Ortsanfragen lässt sich auf 1,1–3600 Sekunden setzen. Zum Abschalten der Online-Ortssuche unter **Orte und Ortssuche** den Schalter **Online-Ortssuche für den Umkreis** ausschalten und speichern. Die Hintergrundkarte lädt bei eingerichtetem Kartendienst automatisch. Zum Abschalten **Hintergrundkarte automatisch laden** in den Einstellungen abwählen und speichern. Die Tracklinien bleiben sichtbar. [Adressen und Einrichtung](INSTALLATION.md#ortssuche-aktivieren).
+Nach Änderungen andere offene Fenster neu laden. Der Standardradius (0,1–1000 km) gilt beim Öffnen und bei **Zurücksetzen**. Die Mindestpause für neue Ortsanfragen lässt sich auf 1,1–3600 Sekunden setzen. Zum Abschalten der Online-Ortssuche unter **Orte und Ortssuche** den Schalter **Online-Ortssuche für den Umkreis** ausschalten und speichern. Wenn im Browser keine eigene Auswahl gespeichert ist, lädt die Standardkarte automatisch. Zum Abschalten **Hintergrundkarte automatisch laden** in den Einstellungen abwählen und speichern. Die Tracklinien bleiben sichtbar. [Adressen und Einrichtung](INSTALLATION.md#ortssuche-aktivieren).
 
 ## Quellenangaben
 
-Bei aktiven OSM-Datenquellen steht der verlinkte Hinweis auf OpenStreetMap unten rechts auf der Karte, auch ohne Hintergrundkarte. Auf dem Smartphone erscheint er in der Listenansicht unter dem Suchformular. Die Quellenangabe eines anderen Kartenanbieters wird bei aktiver Hintergrundkarte zusätzlich angezeigt.
+Bei aktiven OSM-Datenquellen steht der verlinkte Hinweis auf OpenStreetMap unten rechts auf der Karte, auch ohne Hintergrundkarte. Ein weiterer Lizenzhinweis steht unter **Dienste & Regionen**. Die Quellenangabe eines anderen Kartenanbieters wird bei aktiver Hintergrundkarte zusätzlich angezeigt.
 
 ## Platz für Karte und Trackdetails
 
@@ -104,7 +127,7 @@ Auf dem Smartphone scrollst du durch Karte, Höhenprofil und Trackdetails gemein
 
 ## Eigene Angaben und Originaldatei
 
-Mit **Trackdetails** unter der Karte kannst du die Angaben einklappen und die Karte vergrößern. Beim Aufklappen bleiben offene Eingaben erhalten. Der Browser merkt sich die geöffneten Abschnitte auch beim Trackwechsel. **Grunddaten** und **Start, Ziel und Streckenverlauf** sind beim ersten Aufruf geöffnet. Du kannst **Eigene Angaben**, persönliche Wegpunkte, Sehenswürdigkeiten, Details zur Höhenberechnung, die Originalbeschreibung, GPX-Dateien und die manuelle Aktualisierung je nach Verfügbarkeit einzeln aufklappen.
+Mit **Trackdetails** unter der Karte kannst du die Angaben einklappen und die Karte vergrößern. Beim Aufklappen bleiben offene Eingaben erhalten. Der Browser merkt sich die geöffneten Abschnitte auch beim Trackwechsel. **Grunddaten** und **Start, Ziel und Streckenverlauf** sind beim ersten Aufruf geöffnet. Du kannst **Eigene Angaben**, persönliche Wegpunkte, Sehenswürdigkeiten, Details zur Höhenberechnung, die Originalbeschreibung, Zusatzinformationen aus der GPX-Datei, GPX-Dateien und die manuelle Aktualisierung je nach Verfügbarkeit einzeln aufklappen.
 
 Die Ansicht zeigt ausgefüllte eigene Angaben und die Tourenform. Diese steht ausschließlich unter **Eigene Angaben**, auch wenn noch keine Angaben erfasst wurden. Ohne manuelle Zuordnung erscheint die ermittelte Rund- oder Streckentour. Ob die automatische Zuordnung verwendet wird, ist im Bearbeitungsmodus erkennbar. Aktivität, Bewertung, Schwierigkeit, Wetter und Tourenform stehen bei ausreichender Breite nebeneinander. Trackname, Stichwörter und Notizen nutzen die volle Breite. Die Anordnung passt sich auch bei geteilter Kartenansicht und auf dem Smartphone der verfügbaren Breite an.
 
@@ -272,6 +295,8 @@ Wenn dem Track persönliche Wegpunkte zugeordnet sind, lädt unter **GPX-Dateien
 ## GPX-Beschreibung und Tourenform
 
 Unter den eigenen Angaben steht, sofern vorhanden, der zunächst zugeklappte Abschnitt **Originalbeschreibung der GPX-Datei**. Die übernommenen Angaben können von den berechneten Werten abweichen. Unter **GPX-Dateien und Export** lässt sich die Originaldatei herunterladen. Absätze, Zeilenumbrüche, Hervorhebungen, Überschriften, Listen und HTTP(S)-Links werden formatiert angezeigt. Eingebettete Bilder und Skripte werden nicht geladen. Die Textsuche erfasst die Beschreibung ebenfalls. Die Anwendung bevorzugt die erste nicht leere Trackbeschreibung, dann die Beschreibung in den Metadaten und zuletzt die des GPX-Dokuments. Beschreibungen einzelner Wegpunkte werden nicht als Trackbeschreibung verwendet.
+
+Direkt danach erscheint **Zusatzinformationen aus der GPX-Datei**, wenn die Originaldatei nicht leere OruxMaps-Texterweiterungen (TEXTO) auf Dokument-, Metadaten-, Track- oder Wegpunktebene enthält. Der Text wird mit seinen Zeilenumbrüchen angezeigt, auch wenn keine Originalbeschreibung vorhanden ist. OruxMaps speichert Wetterinformationen beispielsweise am Start- oder Endwegpunkt. ICON-Werte, andere Wegpunktinformationen und Erweiterungen einzelner Trackpunkte werden nicht angezeigt. Bestehende Tracks werden nach dem Update im Hintergrund ergänzt; bei Bedarf die Ansicht neu laden. Die eigenen Angaben zum Wetter und die Originaldatei bleiben unverändert.
 
 Die Trackliste zeigt einen Kreispfeil für Rundtouren und Hin- und Rückwege sowie einen geraden Pfeil für Streckentouren. Beim Überfahren des Symbols erscheint die Bezeichnung. Die automatische Zuordnung stuft einen Track mit positiver Länge als Rundtour ein, wenn Start und Ziel höchstens 100 m Luftlinie auseinanderliegen. Den Grenzwert unter **Einstellungen → Allgemein** zwischen 0 und 5000 m ändern. Die manuelle Tourenform hat in der Liste, der Detailansicht und der Suche Vorrang.
 

@@ -24,6 +24,7 @@ Ein Datensatz pro importierter GPX-Datei. Die Tabelle enthält sowohl das unver�
 | `meta` | TEXT (JSON) | Eigene Angaben als Textwerte mit den Schlüsseln `Trackname`, `Aktivität` (ID), `Bewertung` (1–5), `Tourenform`, `Tags` (Stichwörter), `Wetter`, `Schwierigkeit` und `Notizen`. Mehrfachwerte sind kommasepariert. Standard ist `{}`. |
 | `location_edits` | TEXT (JSON) | Manuelle Korrekturen je Track für `origin` und `destination` mit optionalen Feldern `town`, `region`, `country`. Standard `{}`. Gleicher Versionsschutz wie bei `meta`. |
 | `description` | TEXT | Beschreibung aus GPX, leer falls nicht vorhanden. |
+| `gpx_extra` | TEXT | OruxMaps-TEXTO aus der Original-GPX-Datei, leer ohne Zusatztext; NULL bis zur Nachberechnung. Ältere Sicherungen werden nach Wiederherstellung ergänzt. Die interne Versionsmarke `parameter.gpx_extra_version` veranlasst bei Änderungen des Extraktors einmalig eine erneute Auswertung. |
 | `gap_m` | REAL | Luftlinie zwischen Start und Ziel in Metern. NULL bis zur Nachberechnung. |
 | `revision` | INTEGER | Beginnt bei `0` und steigt bei Änderungen der eigenen Angaben oder des Tracks. Verhindert, dass eine ältere Bearbeitung neuere Angaben überschreibt. |
 
@@ -77,7 +78,7 @@ Fehlende Einträge werden beim Start und nach Importen ergänzt. Bei einem Neust
 
 Die Abstände `waypoint_radius` (Standard 100 m) und `waypoint_duplicate` (Standard 20 m, 0 deaktiviert die Warnung) werden auch bei der Wiederherstellung älterer Sicherungen mit den Standardwerten ergänzt, falls sie fehlen. Vorschläge werden lokal aus der aktuellen Geometrie berechnet. Erst eine bestätigte Zuordnung erzeugt einen Eintrag in `track_waypoints`.
 
-Eine Zeile pro globaler Einstellung: `name` (TEXT, Primärschlüssel) und `wert` (TEXT), beide Pflichtfelder. Beim Start werden nur fehlende Einträge ergänzt.
+Eine Zeile pro globaler Einstellung: `name` (TEXT, Primärschlüssel) und `wert` (TEXT), beide Pflichtfelder. Beim Start ergänzt gpxTracks fehlende Vorgaben. Die bisherigen Werte `tiles` und `attribution` werden bei Bedarf in `basemaps` übernommen und anschließend entfernt. Eine vorhandene Kartenliste hat Vorrang.
 
 | Name | Bedeutung | Vorgabe |
 | --- | --- | --- |
@@ -93,9 +94,9 @@ Eine Zeile pro globaler Einstellung: `name` (TEXT, Primärschlüssel) und `wert`
 | `reverse` | HTTPS-Endpunkt zur automatischen Ortszuordnung | leer |
 | `provider` | Anbieter: `custom` für eigene Adressen, `maps_co` für Geocode.maps.co | `custom` |
 | `geocoder` | HTTPS-Suchadresse für die optionale Online-Ortssuche | leer bzw. einmalige Übernahme beim Update |
-| `tiles` | HTTPS-Vorlage für Kartenkacheln | leer |
+| `basemaps` | Geordnete JSON-Liste mit bis zu 16 Kartendiensten inklusive Quellenangaben und ggf. öffentlichem MapTiler-Schlüssel | `[]` |
 | `tiles_enabled` | Hintergrundkarte bei eingerichteter Adresse laden (`1` ja, `0` nein) | `1` |
-| `attribution` | Quellenangabe der Hintergrundkarte | leer |
+| `gpx_extra_version` | Interne Versionsnummer der OruxMaps-Textauswertung | `2` |
 | `route_places` | Zwischenorte ermitteln (1/0) | 0 |
 | `sample_m` | Abstand der Ortsstichproben in Metern | 1000 |
 | `poi_log_all` | Auch kurze, kleine Overpass-Erfolge protokollieren (1/0) | 0 |
@@ -160,7 +161,7 @@ LIMIT 20;
 - `locality`: `provider` und `point` (TEXT) sowie `zoom` (INTEGER) bilden den Primärschlüssel. Zoom 10 gilt für Start/Ziel, 14 für Zwischenorte. Beim Update werden bekannte Endpunkte Zoom 10 zugeordnet, übrige Einträge Zoom 14. Bei alten Überschneidungen ist die ursprüngliche Abfrageart unbekannt; ggf. „Orte neu suchen“ nutzen. `label` (TEXT) enthält die verfügbaren Angaben zu Ort, Region und Land. NULL bedeutet noch kein Ergebnis; leerer Text steht für einen abgeschlossenen Nichttreffer. `town`, `region` und `country` (je TEXT, optional) enthalten die getrennten Angaben. Bestehende Beschriftungen mit drei durch Komma und Leerzeichen getrennten Teilen werden einmalig in dieser Reihenfolge übernommen. Sonstige alte Einträge bleiben als `label` erhalten. Manuelle Korrekturen stehen ausschließlich in `tracks.location_edits`. `failures` (INTEGER) zählt Fehlversuche, ab drei ruht der Eintrag. Erfolgreiche Ergebnisse bleiben gespeichert.
 - `places_limit` speichert auch die Wartefristen der automatischen Zuordnung.
 
-Die Höhenauswertung wird beim Öffnen aus `tracks.original` berechnet.
+Das Höhenprofil wird aus der aktuellen Fassung berechnet. Bei bearbeiteten Tracks ist das `tracks.edited`, sonst `tracks.original`.
 
 ## `provider_error`
 

@@ -4,7 +4,9 @@ import threading
 import unittest
 from unittest.mock import patch
 
-from archive import core
+from archive import core, gpx_xml
+from archive.extractors.oruxmaps import gpx_extra
+from legacy_fixture import unversion
 
 WEATHER = 'Klarer Himmel\nTemperatur: 4 °C\nWind: 11,12 km/h (250°) & <Text>'
 EXT = '''<extensions><xyz:oruxmapsextensions>
@@ -53,6 +55,7 @@ class GpxExtraTest(unittest.TestCase):
         _, key = core.ingest('old.gpx', raw)
         _, empty = core.ingest('empty.gpx', gpx())
         with core.db() as c:
+            unversion(c)
             c.execute('ALTER TABLE tracks DROP COLUMN gpx_extra')
             c.execute('UPDATE tracks SET gap_m=123,revision=2 WHERE id=?',(key,))
         core.init()
@@ -95,5 +98,5 @@ class GpxExtraTest(unittest.TestCase):
 
     def test_multiple_text_blocks(self):
         extra = '<extensions><xyz:oruxmapsextensions><xyz:ext type="TEXTO">Zweiter Absatz</xyz:ext></xyz:oruxmapsextensions></extensions>'
-        root = core.ET.fromstring(gpx(document=EXT, track=extra))
-        self.assertEqual(core.gpx_extra(root), WEATHER+'\n\nZweiter Absatz')
+        root = gpx_xml.parse(gpx(document=EXT, track=extra))
+        self.assertEqual(gpx_extra(root), WEATHER+'\n\nZweiter Absatz')

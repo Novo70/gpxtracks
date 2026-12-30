@@ -24,8 +24,6 @@ ALIASES = {'fort':'castle','lighthouse':'tower','memorial':'monument','zoo':'the
 
 
 def init(c):
-    c.execute('''CREATE TABLE IF NOT EXISTS poi_categories(
-        code TEXT PRIMARY KEY, enabled INTEGER NOT NULL, meters INTEGER NOT NULL)''')
     c.executemany('INSERT OR IGNORE INTO poi_categories VALUES (?,?,?)',
                   ((k,k not in OFF,v[1]) for k,v in DEFAULTS.items()))
 

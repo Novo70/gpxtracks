@@ -65,10 +65,7 @@ def check_url(url, tiles=False):
 
 def init():
     with db() as c:
-        c.execute('CREATE TABLE IF NOT EXISTS parameter (name TEXT PRIMARY KEY NOT NULL, wert TEXT NOT NULL)')
-        c.execute('CREATE TABLE IF NOT EXISTS provider_error (provider TEXT PRIMARY KEY, code INTEGER NOT NULL)')
         categories.init(c)
-        c.execute("DELETE FROM parameter WHERE name='poi_m'")
         values = DEFAULTS.copy()
         if not c.execute("SELECT 1 FROM parameter WHERE name='geocoder'").fetchone():
             legacy = os.getenv('GPX_GEOCODER_URL', '').strip()
@@ -77,8 +74,13 @@ def init():
                 values['geocoder'] = legacy
             except ValueError:
                 pass  # Unsupported legacy endpoints must not prevent startup.
-        basemaps.migrate(c, check_url)
+        disabled = basemaps.normalize(c, check_url, recover=True)
         c.executemany('INSERT OR IGNORE INTO parameter VALUES (?,?)', values.items())
+    # events.record opens its own writer. Release the settings transaction first.
+    if disabled:
+        from . import events
+        events.record('System', 'Ungültige Karteneinstellungen. Hintergrundkarten wurden deaktiviert. '
+                      'Bitte die Kartendarstellung prüfen.', 'Fehler')
 
 
 def read():
@@ -97,6 +99,8 @@ REMEMBER = ('geocoder','reverse','overpass')
 
 def public():
     with db() as c:
+        invalid_maps = c.execute('SELECT 1 FROM parameter WHERE name IN (?,?,?) LIMIT 1',
+                                 basemaps.QUARANTINED).fetchone() is not None
         options = categories.read(c)
         activities = metadata.catalogue(c)
         waypoint_categories = waypoints.settings_catalogue(c)
@@ -106,7 +110,7 @@ def public():
     for k in REMEMBER:
         if active[k] and (k=='overpass' or active['provider']=='custom'):
             urls[k] = active[k]
-    return dict(active, activities=activities, waypoint_categories=waypoint_categories, saved_urls=urls, categories=options, overpass_servers=SERVERS,
+    return dict(active, invalid_maps=invalid_maps, basemap_presets=basemaps.PRESETS, activities=activities, waypoint_categories=waypoint_categories, saved_urls=urls, categories=options, overpass_servers=SERVERS,
                 key_saved=bool(providers.get_key()), maps_endpoints=providers.MAPS)
 
 
@@ -120,6 +124,10 @@ def validate(data, restoring=False):
     if not isinstance(data, dict):
         raise ValueError('Ungültige Einstellungen.')
     data = data.copy()
+    data.pop('invalid_maps', None)
+    if not isinstance(data.pop('discard_invalid_maps', False), bool):
+        raise ValueError('Ungültige Bestätigung für die Karteneinstellungen.')
+    data.pop('basemap_presets',None)
     data.pop('activities',None)
     data.pop('waypoint_categories',None)
     options = data.pop('categories',None)
@@ -233,6 +241,9 @@ def save(data):
             if any(previous[k]!=values[k] for k in fields):
                 c.execute('DELETE FROM track_refresh WHERE kind=?',(kind,))
         c.executemany('UPDATE parameter SET wert=? WHERE name=?', [(v, k) for k, v in values.items()])
+        # The form submits all sections together. Toggling visibility alone is not a repair.
+        if data.get('discard_invalid_maps') or basemaps.replaced(previous, values):
+            c.execute('DELETE FROM parameter WHERE name IN (?,?,?)', basemaps.QUARANTINED)
         if key or remove:
             providers.replace_key(key)
             c.execute("DELETE FROM provider_error WHERE provider='maps_co'")

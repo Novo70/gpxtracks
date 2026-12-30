@@ -100,18 +100,19 @@ select{font:inherit;width:100%;padding:7px;border:1px solid #b7c2cf;border-radiu
 .trackdetails :is(.description,.track-refresh)>small{margin-top:8px}
 .track-refresh summary strong{color:#993617}
 
-.regions{background:var(--soft);border:1px solid #c3daf2;padding:16px;border-radius:8px;margin:12px 0 18px}
 .region-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:4px 16px}
 .regions select,.regions input:not([type=checkbox]){width:100%;margin:4px 0 8px;padding:7px;min-height:40px;background:white;border:1px solid #b7c2cf;border-radius:5px;font:inherit;color:var(--ink)}
 .region-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 6px}
 .region-row>div{flex:1 1 200px}
-.region-row.installed,.region-job{background:white;border-radius:6px;padding:10px 12px;margin:10px 0}
+.region-row.installed,.region-job{background:var(--soft);border-radius:6px;padding:10px 12px;margin:10px 0}
 .region-job progress{display:block;width:100%;accent-color:var(--blue);margin-top:5px}
 .regions>small{margin-top:6px}
 .elevation .profile-labels{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.86rem;color:#184978}
 .profile-labels em{font-style:normal;color:var(--muted)}
-.region-picker{background:white;border:1px solid #d5e0eb;border-radius:8px;margin:16px 0;padding:14px}
-.region-catalog{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.region-picker{background:white;border:1px solid #d5e0eb;border-radius:8px;margin:0 0 16px;padding:14px}
+.region-catalog{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.region-catalog>div{flex:1 1 260px}
+.region-catalog p{margin:8px 0 0}
 .region-selectors{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:12px;align-items:end}
 .region-download{margin-bottom:8px;background:#0b60af;color:white;min-height:40px}
 .region-download:hover:enabled{background:#084981}
@@ -143,7 +144,6 @@ select{font:inherit;width:100%;padding:7px;border:1px solid #b7c2cf;border-radiu
 .settings-body .fields>*{min-width:0}
 .settings-body h2,.settings-body>label,.settings-body>.fields,.settings-body>button,.settings-body>small{margin-top:10px}
 .settings-body>:first-child{margin-top:0}
-.settings-body .regions{padding:0;margin:0;border:0;background:white}
 @media(max-width:760px){
   .settings-group>h2 button{grid-template-columns:10px 1fr;padding:12px 14px;gap:3px 12px}
   .settings-group>h2 small{grid-column:2}

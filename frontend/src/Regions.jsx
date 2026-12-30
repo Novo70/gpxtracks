@@ -136,18 +136,18 @@ export default function Regions({initial,api,reload,Group,configureGroup}){
       <button type="button" className="danger" disabled={blocked} onClick={()=>run(r.id,'remove')}>Entfernen</button>
     </div>)}
     <small><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende · ODbL</a> · Auszüge von Geofabrik</small>
-    </div>
-    </Group>
-    <Group title="Regionskatalog" summary={status?regions.length+' Länder und Regionen verfügbar':
-      error?'Regionsliste nicht verfügbar':'Regionsliste wird geladen …'}>
-      <div className="region-catalog">
-        <div>
-          <div>Datenquelle <b>Geofabrik</b></div>
-          {status&&<small>{status.catalog_updated?'Letzte Aktualisierung am '+date(status.catalog_updated):'Mitgelieferter Katalog'}</small>}
-          <p>Die Aktualisierung lädt die aktuelle Liste der verfügbaren Länder und Regionen. Bereits installierte Kartendaten bleiben unverändert.</p>
-        </div>
-        <button type="button" disabled={blocked} onClick={()=>run('catalog')}>{busy==='catalog'?'Regionsliste wird aktualisiert …':'Regionsliste aktualisieren'}</button>
+    <div className="region-catalog">
+      <div>
+        <b>Regionskatalog</b>
+        <small>{status?regions.length+' Länder und Regionen verfügbar':
+          error?'Regionsliste nicht verfügbar':'Regionsliste wird geladen …'}</small>
+        <div>Datenquelle <b>Geofabrik</b></div>
+        {status&&<small>{status.catalog_updated?'Letzte Aktualisierung am '+date(status.catalog_updated):'Mitgelieferter Katalog'}</small>}
+        <p>Die Aktualisierung lädt die aktuelle Liste der verfügbaren Länder und Regionen. Bereits installierte Kartendaten bleiben unverändert.</p>
       </div>
+      <button type="button" disabled={blocked} onClick={()=>run('catalog')}>{busy==='catalog'?'Regionsliste wird aktualisiert …':'Regionsliste aktualisieren'}</button>
+    </div>
+    </div>
     </Group>
     <Group title="Lokale Auswertung" summary={initial.osm_mode==='online'?'Deaktiviert':status?
       status.ready+' / '+status.total+' Tracks · '+status.errors+' Fehler':'Stand wird geladen …'}>

@@ -14,41 +14,6 @@ FIELDS = ('town', 'region', 'country')
 ENDS = ('origin', 'destination')
 
 
-def init():
-    with core.db() as c:
-        c.execute('''CREATE TABLE IF NOT EXISTS track_ends (
-            id TEXT PRIMARY KEY, origin TEXT NOT NULL, destination TEXT NOT NULL)''')
-        c.execute('''CREATE TABLE IF NOT EXISTS locality (
-            provider TEXT, point TEXT, label TEXT, failures INTEGER NOT NULL DEFAULT 0,
-            PRIMARY KEY(provider,point))''')
-
-        c.execute('''CREATE TABLE IF NOT EXISTS reverse_health (
-            provider TEXT PRIMARY KEY, streak INTEGER NOT NULL)''')
-        columns = {row['name'] for row in c.execute('PRAGMA table_info(locality)')}
-        c.execute('BEGIN IMMEDIATE')
-        for name in FIELDS:
-            if name not in columns:
-                c.execute(f'ALTER TABLE locality ADD COLUMN {name} TEXT')
-        if 'town' not in columns:
-            for row in c.execute('SELECT rowid,label FROM locality WHERE label IS NOT NULL').fetchall():
-                parts = row['label'].split(', ')
-                if len(parts) == 3:
-                    c.execute('UPDATE locality SET town=?,region=?,country=? WHERE rowid=?',
-                              (*parts, row['rowid']))
-        if 'zoom' not in columns:
-            c.execute('''CREATE TABLE locality_new(
-                provider TEXT, point TEXT, label TEXT, failures INTEGER NOT NULL DEFAULT 0,
-                town TEXT, region TEXT, country TEXT, zoom INTEGER NOT NULL DEFAULT 10,
-                PRIMARY KEY(provider,point,zoom))''')
-            c.execute('''INSERT INTO locality_new SELECT provider,point,label,failures,town,region,country,
-                CASE WHEN point IN (SELECT origin FROM track_ends UNION SELECT destination FROM track_ends)
-                THEN 10 ELSE 14 END FROM locality''')
-            c.execute('DROP TABLE locality')
-            c.execute('ALTER TABLE locality_new RENAME TO locality')
-        if 'location_edits' not in {r['name'] for r in c.execute('PRAGMA table_info(tracks)')}:
-            c.execute("""ALTER TABLE tracks ADD COLUMN location_edits TEXT NOT NULL DEFAULT '{}'""")
-
-
 def validate(edits):
     if not isinstance(edits, dict) or set(edits) - set(ENDS):
         raise ValueError()

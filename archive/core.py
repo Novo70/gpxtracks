@@ -4,13 +4,12 @@ import json
 import math
 import os
 import sqlite3
-import xml.etree.ElementTree as ET
 from contextlib import contextmanager, closing
 from pathlib import Path
 
-from . import metadata, waypoints
-
-R = 6371.0088
+from . import metadata, extractors, gpx_xml, migrations
+from .geometry import R, arc, gap
+from .backfill import backfill
 
 
 @contextmanager
@@ -24,98 +23,10 @@ def db():
 
 def init():
     with db() as c:
+        migrations.check_version(c)
         c.execute('PRAGMA journal_mode=WAL')
-        c.execute("""CREATE TABLE IF NOT EXISTS tracks (
-          id TEXT PRIMARY KEY, filename TEXT NOT NULL, title TEXT NOT NULL,
-          start TEXT, finish TEXT, km REAL NOT NULL, segments TEXT NOT NULL,
-          original BLOB NOT NULL, meta TEXT NOT NULL DEFAULT '{}', revision INTEGER NOT NULL DEFAULT 0)""")
-
-        c.execute("""CREATE TABLE IF NOT EXISTS deleted_tracks (
-            id TEXT PRIMARY KEY NOT NULL, deleted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
-        c.execute('CREATE TABLE IF NOT EXISTS parameter (name TEXT PRIMARY KEY NOT NULL, wert TEXT NOT NULL)')
-        waypoints.init(c)
-        columns = {r['name'] for r in c.execute('PRAGMA table_info(tracks)')}
-        if 'time_note' not in columns:
-            c.execute('ALTER TABLE tracks ADD COLUMN time_note TEXT')
-        if 'edited' not in columns:
-            c.execute('ALTER TABLE tracks ADD COLUMN edited BLOB')
-        c.execute('''CREATE TABLE IF NOT EXISTS track_edits(
-            id TEXT NOT NULL, revision INTEGER NOT NULL, stamp TEXT DEFAULT CURRENT_TIMESTAMP,
-            summary TEXT NOT NULL, points BLOB NOT NULL, PRIMARY KEY(id,revision))''')
-        if 'description' not in columns:
-            c.execute('ALTER TABLE tracks ADD COLUMN description TEXT')
-        if 'gpx_extra' not in columns:
-            c.execute('ALTER TABLE tracks ADD COLUMN gpx_extra TEXT')
-        if 'gap_m' not in columns:
-            c.execute('ALTER TABLE tracks ADD COLUMN gap_m REAL')
-        invalidate_gpx_extra(c)
-
-
-def invalidate_gpx_extra(c):
-    """Invalidate derived texts once when the extractor changes (also after restore)."""
-    version = '2'
-    row = c.execute("SELECT wert FROM parameter WHERE name='gpx_extra_version'").fetchone()
-    if row is None or row[0] != version:
-        c.execute('UPDATE tracks SET gpx_extra=NULL')
-        c.execute("INSERT OR REPLACE INTO parameter(name,wert) VALUES ('gpx_extra_version',?)", (version,))
-
-
-def description(root):
-    for path in ('./{*}trk/{*}desc', './{*}metadata/{*}desc', './{*}desc'):
-        for node in root.findall(path):
-            value = (node.text or '').strip()
-            if value:
-                return value
-    return ''
-
-
-def gpx_extra(root):
-    """OruxMaps TEXTO blocks, including the start/end waypoints used by OruxMaps."""
-    values = []
-    for path in ('./{*}extensions', './{*}metadata/{*}extensions', './{*}trk/{*}extensions', './{*}wpt/{*}extensions'):
-        for extensions in root.findall(path):
-            for container in extensions.findall('{*}oruxmapsextensions'):
-                # Only accept ext children in the container's own namespace.
-                ns = container.tag.rpartition('}')[0] + '}' if '}' in container.tag else ''
-                for node in container.findall(ns + 'ext'):
-                    if node.get('type') == 'TEXTO':
-                        value = ''.join(node.itertext()).strip()
-                        if value:
-                            values.append(value)
-    return '\n\n'.join(values)
-
-
-def gap(segments):
-    return 1000 * R * arc(segments[0][0], segments[-1][-1])
-
-
-def backfill(stop, on_error=None):
-    # Commit each track independently so a restart resumes at the next file.
-    with db() as c:
-        keys = list(c.execute('SELECT id FROM tracks WHERE gap_m IS NULL OR gpx_extra IS NULL'))
-        completed = 0
-        for (key,) in keys:
-            if stop.is_set():
-                break
-            row = c.execute('SELECT original,segments,gap_m,gpx_extra FROM tracks WHERE id=?',(key,)).fetchone()
-            if row is None:
-                continue
-            raw, segments, existing_gap, existing_extra = row
-            try:
-                root = ET.fromstring(raw)
-                text = description(root) if existing_gap is None else None
-                meters = gap(json.loads(segments)) if existing_gap is None else None
-                extra = gpx_extra(root) if existing_extra is None else None
-            except (ET.ParseError, ValueError, LookupError, TypeError):
-                if on_error:
-                    on_error(key)
-                continue
-            with c:
-                c.execute('''UPDATE tracks SET description=CASE WHEN gap_m IS NULL THEN ? ELSE description END,
-                          gap_m=coalesce(gap_m,?),gpx_extra=coalesce(gpx_extra,?) WHERE id=?''',
-                          (text, meters, extra, key))
-            completed += 1
-    return completed
+        migrations.apply(c)
+        extractors.invalidate(c)
 
 
 def basename(name):
@@ -127,12 +38,6 @@ def coord(a,b):
     if not (-90 <= a <= 90 and -180 <= b <= 180):
         raise ValueError('Ungültige Koordinaten')
     return a,b
-
-
-def arc(a,b):
-    x,y = map(math.radians,(a[0],b[0]))
-    h = math.sin((y-x)/2)**2 + math.cos(x)*math.cos(y)*math.sin(math.radians(b[1]-a[1])/2)**2
-    return 2*math.asin(math.sqrt(min(1,max(0,h))))
 
 
 def bearing(a,b):
@@ -164,6 +69,7 @@ def distance_km(segments, point):
 
 # Only track-scoped rows are removed; shared OSM caches and existing backups stay intact.
 TRACK_CHILDREN = {
+    'extraction_errors':'track_id',
     'track_edits':'id', 'track_ends':'id', 'track_preview':'id',
     'route_sample':'id', 'route_index':'id', 'track_refresh':'id',
     'osm_track':'id', 'height_check':'track_id', 'export_queue':'id',
@@ -202,16 +108,7 @@ def ingest(name, raw, reimport=False):
             return 'bereits vorhanden', key
         if not reimport and c.execute('SELECT 1 FROM deleted_tracks WHERE id=?',(key,)).fetchone():
             return 'zuvor gelöscht', key
-    from xml.parsers import expat
-    parser = expat.ParserCreate()
-    def reject(*args):
-        raise ValueError('DTD ist in GPX nicht zugelassen')
-    parser.StartDoctypeDeclHandler = reject
-    try:
-        parser.Parse(raw, True)
-        root = ET.fromstring(raw)
-    except (ET.ParseError,expat.ExpatError) as e:
-        raise ValueError('Ungültiges GPX-XML') from e
+    root = gpx_xml.parse(raw)
     if root.tag.split('}')[-1] != 'gpx':
         raise ValueError('Kein GPX-Dokument')
     segs, times = [], []
@@ -227,6 +124,7 @@ def ingest(name, raw, reimport=False):
     if not segs:
         raise ValueError('Keine Trackpunkte (trkpt) gefunden')
     km = R*sum(arc(a,b) for s in segs for a,b in zip(s,s[1:]))
+    derived = extractors.evaluate(root, segs)
     title = root.findtext('./{*}trk/{*}name') or Path(name).stem
     with db() as c:
         c.execute('BEGIN IMMEDIATE')
@@ -238,6 +136,11 @@ def ingest(name, raw, reimport=False):
             c.execute('DELETE FROM deleted_tracks WHERE id=?',(key,))
         default = metadata.catalogue(c)['default']
         meta = {'Aktivität':default} if default else {}
-        added = c.execute('INSERT OR IGNORE INTO tracks(id,filename,title,start,finish,km,segments,original,description,gap_m,meta,gpx_extra) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
-                          (key,name,title,times[0] if times else None,times[-1] if times else None,km,json.dumps(segs),raw,description(root),gap(segs),json.dumps(meta),gpx_extra(root))).rowcount
+        values = dict(id=key, filename=name, title=title, start=times[0] if times else None,
+                      finish=times[-1] if times else None, km=km, segments=json.dumps(segs),
+                      original=raw, meta=json.dumps(meta), **derived)
+        fields = ','.join(values)
+        placeholders = ','.join('?' for _ in values)
+        added = c.execute(f'INSERT OR IGNORE INTO tracks({fields}) VALUES({placeholders})',
+                          tuple(values.values())).rowcount
     return ('importiert' if added else 'bereits vorhanden'), key

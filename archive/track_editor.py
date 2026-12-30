@@ -8,6 +8,7 @@ from datetime import datetime
 from fastapi import HTTPException
 
 from .gpx_xml import serialize
+from .extractors import REGISTRY, geometry_values
 from . import core, elevation, height_checks, settings, overview
 
 
@@ -211,16 +212,20 @@ def apply(key, body, save):
         warn = any(edits.get(end) and old[i][i]!=lines[i][i] for i,end in [(0,'origin'),(-1,'destination')])
         return dict(before=stats(before,prior,params,original),after=new,summary=summary,warn=warn)
 
+    derived = geometry_values(lines)
+    assignments = ','.join(f'{name}=?' for name in derived)
     checks = height_checks.analyze(raw)
     if action=='save':
         snapshot = zlib.compress(json.dumps(after,separators=(',',':')).encode())
     with core.db() as c:
         c.execute('BEGIN IMMEDIATE')
-        if not c.execute('''UPDATE tracks SET time_note=?,edited=?,segments=?,km=?,gap_m=?,start=?,finish=?,
+        if not c.execute(f'''UPDATE tracks SET time_note=?,edited=?,segments=?,km=?,{assignments},start=?,finish=?,
                           revision=revision+1 WHERE id=? AND revision=?''',
-                         (time_note(after),None if after==original else raw,json.dumps(lines),new['km'],new['gap'],
+                         (time_note(after),None if after==original else raw,json.dumps(lines),new['km'],*derived.values(),
                           new['start'],new['finish'],key,row['revision'])).rowcount:
             raise HTTPException(409,'Track inzwischen geändert. Bitte Editor neu öffnen.')
+        c.executemany('DELETE FROM extraction_errors WHERE track_id=? AND extractor=?',
+                      [(key,step.name) for step in REGISTRY if step.source == 'segments'])
         if action=='reset':
             c.execute('DELETE FROM track_edits WHERE id=?',(key,))
         elif action=='undo':

@@ -24,11 +24,16 @@ Der Geocode.maps.co-Schlüssel liegt separat im Datenvolume unter `/data/maps-co
 
 **Zurück zum vorherigen Stand** – Unter **Sicherung** die Schaltfläche **Stand vor der letzten Wiederherstellung herunterladen** verwenden. Die heruntergeladene Datei wie oben prüfen und einspielen. Es gibt genau eine solche Rücksicherungskopie. Die nächste Wiederherstellung ersetzt sie. Dateien im Sicherungsordner werden beim Einspielen nicht ersetzt.
 
-Beim Einspielen einer Sicherung aus 1.3.0 übernimmt gpxTracks die bisherige Hintergrundkarte und ermittelt OruxMaps-Zusatztexte aus den Originaldateien im Hintergrund. Nach Abschluss die Seite neu laden.
+**Ältere Sicherungen** – Die Prüfung aktualisiert bei Bedarf das Schema einer temporären Kopie. Die ausgewählte Datei bleibt unverändert. Neuere unbekannte Schemaversionen und ungültige Kartenkonfigurationen werden abgewiesen. Bei abweichenden Tabellen ist gegebenenfalls nur eine Prüfung möglich. Ältere Stände dann zuerst in einer getrennten Installation aktualisieren.
 
-Die Anwendung akzeptiert Sicherungen mit passendem Datenbankschema. Sicherungen aus 1.2.0 mit ansonsten passendem Schema sind auch ohne die Tabelle der Löschvormerkungen wiederherstellbar. Sicherungen aus 1.1.0 und ansonsten schemagleiche ältere Sicherungen lassen sich auch ohne die neuen Wegpunkttabellen wiederherstellen. Bei der Wiederherstellung einer solchen Sicherung werden die aktuellen Wegpunkte durch eine leere Liste mit Standardkategorien ersetzt. Bei abweichendem Schema ist gegebenenfalls nur eine Prüfung möglich. Ältere Stände zuerst in einer getrennten Installation aktualisieren.
+- Fehlen die Wegpunkttabellen in einer unterstützten älteren Sicherung, ist die Wegpunktliste nach der Übernahme leer und enthält nur die Standardkategorien. Auch bisherige Besuchsnotizen entfallen.
+- Die bisherige Hintergrundkarte wird bei Bedarf übernommen. Fehlende GPX-Zusatztexte und räumliche Suchgrenzen werden im Hintergrund berechnet. Fehlgeschlagene Auswertungen werden einmal erneut versucht. Die Umkreissuche bleibt verfügbar. Nach Abschluss die Seite neu laden.
 
-Für die Vorschau braucht der Container temporären Speicher in Größe der Sicherung. Im Datenvolume zusätzlich Platz für die Kopie des bisherigen Archivs und das SQLite-Transaktionsprotokoll freihalten. Die Grenze für die Prüfung beträgt standardmäßig 2048 MiB je Datei. Auch die Rücksicherungskopie muss zum erneuten Einlesen unter diese Grenze passen. Bei Bedarf in `.env` beispielsweise `GPX_RESTORE_MAX_MIB=4096` setzen und `docker compose up -d` ausführen. Upload-Limit und Zeitüberschreitung eines Reverse Proxys beachten.
+Läuft beim Bestätigen eine manuelle GPX-Nachberechnung, bleibt das Archiv unverändert. Warte das Ende der Nachberechnung ab, prüfe die Sicherung erneut und bestätige anschließend die Wiederherstellung.
+
+Ältere Sicherungen können noch deaktivierte Kartenwerte einschließlich privater Adressen und Schlüssel enthalten. Das Bereinigen der Kartendarstellung aktualisiert keine bereits erstellte Sicherung. Nach einer Rücksicherung erscheint der Hinweis bei Bedarf wieder.
+
+Für die Vorschau braucht der Container temporären Speicher für die Sicherung und gegebenenfalls das SQLite-Transaktionsprotokoll der Migration. Im Datenvolume zusätzlich Platz für die Kopie des bisherigen Archivs und das SQLite-Transaktionsprotokoll freihalten. Die Grenze für die Prüfung beträgt standardmäßig 2048 MiB je Datei. Auch die Rücksicherungskopie muss zum erneuten Einlesen unter diese Grenze passen. Bei Bedarf in `.env` beispielsweise `GPX_RESTORE_MAX_MIB=4096` setzen und `docker compose up -d` ausführen. Upload-Limit und Zeitüberschreitung eines Reverse Proxys beachten.
 
 ## Optionales Ziel auf dem NAS
 

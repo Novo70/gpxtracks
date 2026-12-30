@@ -59,14 +59,6 @@ def cells(parts,params):
                    for _,_,(lat,lon) in route.samples(parts,100) if not covered(areas,lat,lon)})
 
 
-def init():
-    with core.db() as c:
-        c.execute('''CREATE TABLE IF NOT EXISTS osm_track(
-            id TEXT PRIMARY KEY, result TEXT, error INTEGER NOT NULL DEFAULT 0)''')
-        c.execute('CREATE TABLE IF NOT EXISTS osm_version (signature TEXT PRIMARY KEY)')
-    synchronize()
-
-
 def signature(files=None):
     return json.dumps({'files':version() if files is None else files,'analysis':2})
 

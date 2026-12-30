@@ -9,6 +9,7 @@ export function credits(settings,active){
   const source=tiles?active.credit.trim():''
   // Leaflet renders HTML. Only the fixed attribution link may contain markup.
   const safe=source.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+    .replace('© OpenTopoMap (CC-BY-SA)','<a href="https://opentopomap.org/about">© OpenTopoMap (CC-BY-SA)</a>')
   const data=!!(settings.osm_mode!=='online'||settings.geocoder||settings.reverse||settings.overpass)
   const osmTiles=tiles&&/^https:\/\/(?:[a-z]\.|\{s\}\.)?tile\.openstreetmap\.org\//i.test(tiles)
   if(osmNotice.test(safe))return {map:safe.replace(osmNotice,link)}

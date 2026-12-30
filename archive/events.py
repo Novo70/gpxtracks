@@ -5,14 +5,6 @@ import sqlite3
 from . import core
 
 
-def init():
-    with core.db() as c:
-        c.execute('''CREATE TABLE IF NOT EXISTS events (
-            id INTEGER PRIMARY KEY, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            level TEXT NOT NULL, area TEXT NOT NULL, message TEXT NOT NULL,
-            filename TEXT, track_id TEXT)''')
-
-
 def record(area, message, level='Info', filename=None, track_id=None):
     try:
         with core.db() as c:

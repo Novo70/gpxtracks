@@ -1,10 +1,10 @@
 # SQLite-Datenbank
 
-Im Docker-Betrieb liegt die Datenbank unter `/data/archive.sqlite` im Volume `archive`. Die Anwendung legt die Tabellen beim Start an. Das Schema steht in [archive/core.py](../archive/core.py), [archive/places.py](../archive/places.py), [archive/settings.py](../archive/settings.py), [archive/overview.py](../archive/overview.py) und [archive/waypoints.py](../archive/waypoints.py).
+Im Docker-Betrieb liegt die Datenbank unter `/data/archive.sqlite` im Volume `archive`. [migrations.py](../archive/migrations.py) verwaltet alle Schemaänderungen des Archivs. SQLite speichert den letzten abgeschlossenen Schritt in `PRAGMA user_version`. Die Schritte 1 und 2 übernehmen unversionierte Archive und ergänzen den räumlichen Vorfilter. Schritt 3 übernimmt `provider_error`, bereinigt alte Parameter und Overpass-Daten und ergänzt die Fehlerverwaltung der Auswertungen. Die bisherige Marke `center_lat_version` wird als `spatial_bounds_version` übernommen. Die regionalen OSM-Indizes und der separate Höhen-Cache werden getrennt verwaltet.
 
 Die Tabelle `parameter` (Zeile mit `name = activities`) enthält den geordneten Aktivitätskatalog als JSON mit stabilen IDs, Symbolen, Farben, Status, Anzeige der Schwierigkeit, Importvorgabe und Versionsnummer. Bis zur ersten Anpassung gelten die Vorgaben aus [metadata.py](../archive/metadata.py). Bei der Mehrfachbearbeitung werden alle Trackrevisionen in einer gemeinsamen Transaktion geprüft. Die Stichwortliste wird vor der Längenprüfung (2.000 Zeichen einschließlich Trennzeichen) normalisiert und dedupliziert. Notizen sind auf 10.000 Zeichen begrenzt.
 
-Beim Update aus 1.1.0 bleiben alte Metadaten zunächst in `tracks.meta` gespeichert. Nicht unterstützte Felder bzw. Auswahlwerte werden beim Lesen ausgeblendet und beim nächsten Speichern eigener Angaben (auch als Mehrfachbearbeitung) entfernt. Die vorherige SQLite-Sicherung ermöglicht bei Bedarf die Auswertung der alten Werte.
+Bei der Übernahme älterer Archive bleiben frühere Metadaten zunächst in `tracks.meta` gespeichert. Nicht unterstützte Felder bzw. Auswahlwerte werden beim Lesen ausgeblendet und beim nächsten Speichern eigener Angaben (auch als Mehrfachbearbeitung) entfernt. Die vorherige SQLite-Sicherung ermöglicht bei Bedarf die Auswertung der alten Werte.
 
 ## `tracks`
 
@@ -26,7 +26,14 @@ Ein Datensatz pro importierter GPX-Datei. Die Tabelle enthält sowohl das unver�
 | `description` | TEXT | Beschreibung aus GPX, leer falls nicht vorhanden. |
 | `gpx_extra` | TEXT | OruxMaps-TEXTO aus der Original-GPX-Datei, leer ohne Zusatztext; NULL bis zur Nachberechnung. Ältere Sicherungen werden nach Wiederherstellung ergänzt. Die interne Versionsmarke `parameter.gpx_extra_version` veranlasst bei Änderungen des Extraktors einmalig eine erneute Auswertung. |
 | `gap_m` | REAL | Luftlinie zwischen Start und Ziel in Metern. NULL bis zur Nachberechnung. |
+| `center_lat`, `center_lon`, `radius_km` | REAL | Koordinaten des ersten Trackpunkts in Grad und Radius in Kilometern für die räumliche Vorauswahl. NULL bis zur Berechnung. Die Umkreissuche prüft dann die vollständige Geometrie. |
 | `revision` | INTEGER | Beginnt bei `0` und steigt bei Änderungen der eigenen Angaben oder des Tracks. Verhindert, dass eine ältere Bearbeitung neuere Angaben überschreibt. |
+
+## `extraction_errors`
+
+Eine Zeile pro fehlgeschlagener Nachberechnung. `track_id` und `extractor` bilden den Primärschlüssel. `version` enthält die Auswertungsversion, `failed_at` den UTC-Zeitpunkt und `reason` die Kategorie XML, Geometrie oder Auswertung. Die betroffenen Zielfelder bleiben NULL. Für erfolgreiche Auswertungen wird keine Zeile benötigt.
+
+Bei einer neuen Auswertungsversion, erfolgreicher manueller Wiederholung oder Tracklöschung werden die zugehörigen Fehler entfernt. Eine Geometrieänderung ersetzt die Geometriewerte und entfernt nur deren Fehler. Beim Wiederherstellen werden Fehler aus der Sicherung verworfen, damit fehlende Werte einmal neu geprüft werden. Technische Ausfälle wie SQLite-Fehler sperren keine Auswertung.
 
 ## `deleted_tracks`
 
@@ -78,7 +85,7 @@ Fehlende Einträge werden beim Start und nach Importen ergänzt. Bei einem Neust
 
 Die Abstände `waypoint_radius` (Standard 100 m) und `waypoint_duplicate` (Standard 20 m, 0 deaktiviert die Warnung) werden auch bei der Wiederherstellung älterer Sicherungen mit den Standardwerten ergänzt, falls sie fehlen. Vorschläge werden lokal aus der aktuellen Geometrie berechnet. Erst eine bestätigte Zuordnung erzeugt einen Eintrag in `track_waypoints`.
 
-Eine Zeile pro globaler Einstellung: `name` (TEXT, Primärschlüssel) und `wert` (TEXT), beide Pflichtfelder. Beim Start ergänzt gpxTracks fehlende Vorgaben. Die bisherigen Werte `tiles` und `attribution` werden bei Bedarf in `basemaps` übernommen und anschließend entfernt. Eine vorhandene Kartenliste hat Vorrang.
+Eine Zeile pro globaler Einstellung: `name` (TEXT, Primärschlüssel) und `wert` (TEXT), beide Pflichtfelder. Beim Start ergänzt gpxTracks fehlende Vorgaben. Die bisherigen Werte `tiles` und `attribution` werden bei Bedarf in `basemaps` übernommen und anschließend entfernt. Eine vorhandene Kartenliste hat Vorrang. Bei einem Start mit ungültigen Karteneinstellungen bleiben die ursprünglichen Werte unter `invalid_basemaps`, `invalid_tiles` bzw. `invalid_attribution` erhalten. Beim erfolgreichen Speichern einer geänderten Kartenliste oder nach ausdrücklicher Auswahl der Löschoption entfernt die Anwendung diese drei Parameter in derselben Transaktion. Bis zur Löschung liefert die Einstellungs-API den Hinweis `invalid_maps=true`. Diese internen Parameter können Adressen und Schlüssel enthalten. Sie sind Bestandteil der Datenbanksicherung und werden weder in den öffentlichen Einstellungen noch im Ereignisprotokoll ausgegeben.
 
 | Name | Bedeutung | Vorgabe |
 | --- | --- | --- |
@@ -97,6 +104,7 @@ Eine Zeile pro globaler Einstellung: `name` (TEXT, Primärschlüssel) und `wert`
 | `basemaps` | Geordnete JSON-Liste mit bis zu 16 Kartendiensten inklusive Quellenangaben und ggf. öffentlichem MapTiler-Schlüssel | `[]` |
 | `tiles_enabled` | Hintergrundkarte bei eingerichteter Adresse laden (`1` ja, `0` nein) | `1` |
 | `gpx_extra_version` | Interne Versionsnummer der OruxMaps-Textauswertung | `2` |
+| `description_version`, `gap_m_version`, `spatial_bounds_version` | Interne Versionsnummern für Beschreibung, Start-Ziel-Abstand und die drei gemeinsam berechneten Suchgrenzen | `1` |
 | `route_places` | Zwischenorte ermitteln (1/0) | 0 |
 | `sample_m` | Abstand der Ortsstichproben in Metern | 1000 |
 | `poi_log_all` | Auch kurze, kleine Overpass-Erfolge protokollieren (1/0) | 0 |

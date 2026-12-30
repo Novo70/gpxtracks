@@ -16,11 +16,6 @@ VERSION = 1
 
 def init():
     with core.db() as c:
-        c.execute('''CREATE TABLE IF NOT EXISTS height_check(
-            track_id TEXT PRIMARY KEY, version INTEGER NOT NULL,
-            spikes INTEGER NOT NULL, warnings INTEGER NOT NULL, missing INTEGER NOT NULL,
-            empty INTEGER NOT NULL, reviewed INTEGER NOT NULL DEFAULT 0,
-            failed INTEGER NOT NULL DEFAULT 0)''')
         c.execute('DELETE FROM height_check WHERE version<>? OR failed=1', (VERSION,))
 
 

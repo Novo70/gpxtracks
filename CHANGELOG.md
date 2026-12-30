@@ -2,6 +2,27 @@
 
 ## Unveröffentlicht
 
+## 1.5.0 – 2026-12-30
+
+### Karte und Bedienung
+
+- Zwischen 2D und 3D direkt im Kartenbereich wechseln. Trackliste, Details und Höhenprofil behalten ihre Aufteilung. Vollbild, Laufrichtung und die Positionsmarkierung im Höhenprofil funktionieren in beiden Ansichten.
+- Die 3D-Ansicht übernimmt die gewählte 2D-Karte. Auch die Standardkarte und eigene XYZ-Dienste mit CORS-Unterstützung sind auswählbar. Bei aktiver Satellitenvorlage verwendet das Gelände für alle Karten MapTiler-Höhendaten.
+- Die Wegpunktübersicht zeigt die Anzahl der zugeordneten Tracks. Beschreibung, Tracks und Besuchsnotizen lassen sich je Wegpunkt aufklappen und bleiben durchsuchbar.
+- Der Regionskatalog befindet sich unter **Dienste & Regionen → Lokale OSM-Regionen**.
+
+### Suche und Übertragung
+
+- Die Trackliste lädt Originalbeschreibung und GPX-Zusatztexte erst bei Auswahl eines Tracks. Die Suche berücksichtigt weiterhin die Originalbeschreibung.
+- Bei der Umkreissuche schließt ein räumlicher Vorfilter weit entfernte Tracks vor der aufwendigen Abstandsberechnung aus. Größere JSON-Antworten werden bei Unterstützung durch den Client mit GZip komprimiert.
+
+### Update und Kompatibilität
+
+- Vor dem Update eine SQLite-Sicherung aufbewahren. Beim ersten Start aktualisiert gpxTracks das Archiv automatisch und ergänzt die Suchgrenzen im Hintergrund. Bei der Wiederherstellung wird eine temporäre Kopie der Sicherung aktualisiert.
+- Fehlerhafte GPX-Auswertungen blockieren andere Berechnungen nicht mehr. Die betroffenen Tracks stehen im Protokoll. Fehlgeschlagene Auswertungen lassen sich gezielt wiederholen. Wiederherstellung und Nachberechnung können nicht gleichzeitig laufen.
+- Ungültige Kartenquellen werden beim Start deaktiviert. Unter **Einstellungen → Kartendarstellung** lassen sich die gespeicherten Altwerte ersetzen oder löschen.
+- **Änderung für API-Clients** – Die Felder `description` und `gpx_extra` sind von `GET /api/tracks` nach `GET /api/tracks/{key}/details` umgezogen.
+
 ## 1.4.0 – 2026-12-28
 
 ### Karten und 3D-Ansicht

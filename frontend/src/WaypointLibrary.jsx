@@ -1,4 +1,4 @@
-import React,{useEffect,useRef,useState} from 'react'
+import React,{useEffect,useId,useRef,useState} from 'react'
 import {PointStatus,Visit} from './Waypoints'
 import './waypoints.css'
 
@@ -72,6 +72,38 @@ function matches(query,...fields){
   return fields.join(' ').toLocaleLowerCase('de').includes(query.trim().toLocaleLowerCase('de'))
 }
 
+export function WaypointVisits({point,byId,show,busy}){
+  return <>
+    {point.description&&<p className="wp-description">{point.description}</p>}
+    <div className="wp-row">{point.tracks.map(id=>{
+      const t=byId.get(id)
+      return t&&<div className="wp-track-visit" key={id}><button title={t.filename} disabled={busy} onClick={()=>show(id,null)}>{t.meta.Trackname||t.title} · {date(t.start)||t.filename}</button><Visit visit={point.visits[id]}/></div>
+    })}</div>
+  </>
+}
+
+export function WaypointCard({point:p,category,byId,show,busy,edit}){
+  const [expanded,setExpanded]=useState(false)
+  const detailsId=useId()
+  return <article style={{borderLeftColor:category?.color}}>
+    <div className="wp-library-header">
+      <button type="button" className="wp-library-toggle" aria-expanded={expanded} aria-controls={detailsId}
+        onClick={()=>setExpanded(open=>!open)}>
+        <span className="wp-chevron" aria-hidden="true"/>
+        <span className="wp-library-title">
+          <strong>{p.name}</strong>
+          <small>{[category?.name,!p.active&&'Nicht mehr vorhanden'].filter(Boolean).join(' · ')}</small>
+        </span>
+        <span className="wp-track-count">{p.tracks.length} {p.tracks.length===1?'Track':'Tracks'}</span>
+      </button>
+      <button type="button" disabled={busy} onClick={()=>edit(p)}>Bearbeiten</button>
+    </div>
+    <div id={detailsId} hidden={!expanded} className="wp-library-details">
+      {expanded&&<WaypointVisits point={p} byId={byId} show={show} busy={busy}/>}
+    </div>
+  </article>
+}
+
 export default function WaypointLibrary({tracks,api,show,changed,busy,lock}){
   const [data,set]=useState(null),[error,fail]=useState(''),[draft,edit]=useState(null)
   const [status,setStatus]=useState('')
@@ -108,16 +140,8 @@ export default function WaypointLibrary({tracks,api,show,changed,busy,lock}){
     {!draft&&error&&<p role="alert">{error}</p>}
     {!data&&!error&&<p>Lädt …</p>}
     {data&&<p role="status">{items.length} von {data.items.length} Wegpunkten</p>}
-    {items?.map(p=><article key={p.id} style={{borderLeftColor:cats.get(p.category_id)?.color}}>
-      <div className="wp-row"><strong className="wp-name">{p.name}{!p.active&&' · Nicht mehr vorhanden'}</strong>
-        <small>{cats.get(p.category_id)?.name}</small>
-        <button disabled={busy} onClick={()=>{fail('');edit(p)}}>Bearbeiten</button></div>
-      {p.description&&<p className="wp-description">{p.description}</p>}
-      <div className="wp-row">{p.tracks.map(id=>{
-        const t=byId.get(id)
-        return t&&<div className="wp-track-visit" key={id}><button title={t.filename} disabled={busy} onClick={()=>show(id,null)}>{t.meta.Trackname||t.title} · {date(t.start)||t.filename}</button><Visit visit={p.visits[id]}/></div>
-      })}</div>
-    </article>)}
+    {items?.map(p=><WaypointCard key={p.id} point={p} category={cats.get(p.category_id)}
+      byId={byId} show={show} busy={busy} edit={point=>{fail('');edit(point)}}/>)}
     {draft&&<Editor api={api} point={draft} categories={data.categories} tracks={tracks} pending={busy} error={error}
       close={()=>{edit(null);if(error)reload(v=>v+1)}} save={save}/>}
   </section>

@@ -1,16 +1,28 @@
-export const satellite='https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}.jpg'
-export const presets=[
-  {id:'osm',name:'Standardkarte',url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',credit:'© OpenStreetMap-Mitwirkende',zoom:19},
-  {id:'topo',name:'Topografisch',url:'https://a.tile.opentopomap.org/{z}/{x}/{y}.png',credit:'© OpenStreetMap-Mitwirkende, SRTM · © OpenTopoMap (CC-BY-SA)',zoom:17},
-  {id:'sat',name:'Satellit',url:satellite,credit:'© MapTiler',zoom:22}
-].map(item=>({...item,enabled:true,key:''}))
+export function preset(settings,item){
+  return settings?.basemap_presets?.find(p=>p.source.url===item.url)
+}
+
+export function tileUrl(layer){
+  const param=layer?.preset?.key_param
+  if(!param||layer.url!==layer.preset.source.url)return layer?.url
+  return layer.url+'?'+encodeURIComponent(param)+'='+encodeURIComponent(layer.key)
+}
 
 export function sources(s){
   return s?.basemaps?JSON.parse(s.basemaps):[]
 }
 
 export function selection(settings,id){
-  const options=settings?.tiles_enabled==='1'?sources(settings).filter(p=>p.enabled):[]
+  const options=settings?.tiles_enabled==='1'?sources(settings).filter(p=>p.enabled).map(p=>({...p,preset:preset(settings,p)})):[]
   const active=id==='off'?null:options.find(p=>p.id===id)||options[0]
-  return {options,active,url:active?.url===satellite?satellite+'?key='+encodeURIComponent(active.key):active?.url}
+  return {options,active,url:tileUrl(active)}
+}
+
+// All configured XYZ sources can use a separate elevation model. A future
+// preset can explicitly opt out. Custom servers must permit WebGL tile loads.
+export function terrainSelection(maps){
+  const options=maps.options.filter(p=>p.preset?.terrain!==false)
+  const active=maps.active===null?null:options.find(p=>p.id===maps.active?.id)||options[0]
+  const dem=options.find(p=>p.preset?.dem==='maptiler'&&p.key)
+  return {options,active,dem}
 }

@@ -69,14 +69,17 @@ Beim ersten Start nach dem Update prüft gpxTracks den Bestand lokal im Hintergr
 
 ## Einen Track in 3D ansehen
 
-Einen Track öffnen und in der Kartenleiste **3D → 3D laden** wählen. Der Dialog nennt vor dem Abruf die beteiligten Dienste und weist bei aktivem MapTiler-Satellitendienst auf den möglichen Verbrauch des MapTiler-Kontingents durch Höhendaten hin. Die Ansicht benötigt WebGL 2 und eine Internetverbindung. Bei abgeschalteten Karten zuerst unter **Kartendarstellung** das automatische Laden und die Vorlage **Topografisch** oder **Satellit** aktivieren.
+Einen Track öffnen und in der Kartenleiste **3D → 3D laden** wählen. Der Hinweis im Kartenbereich nennt vor dem Abruf die beteiligten Dienste und weist bei aktivem MapTiler-Satellitendienst auf den möglichen Verbrauch des MapTiler-Kontingents durch Höhendaten hin. Die Ansicht benötigt WebGL 2 und eine Internetverbindung. Bei abgeschalteten Karten zuerst unter **Kartendarstellung** das automatische Laden und mindestens eine Karte aktivieren.
 
 - Mit **Diesen Hinweis zukünftig nicht mehr anzeigen** und **3D laden** wird die Bestätigung im jeweiligen Browser gespeichert. Beim Wechsel der verfügbaren 3D-Kartendienste erscheint der Hinweis erneut. Unter **Einstellungen → Kartendarstellung** lässt er sich über **3D-Hinweis wieder anzeigen** jederzeit zurücksetzen.
 - Zum Drehen und Neigen mit gedrückter rechter Maustaste ziehen oder zwei Finger verwenden. Mit **−** und **+** neben **Neigung** lässt sich der Blickwinkel schrittweise ändern. **Ganzer Track** setzt den Ausschnitt zurück.
-- Sind beide Vorlagen aktiv, lässt sich in der Werkzeugleiste zwischen Topografie und Satellit wechseln. Die Auswahl der 2D-Karte bleibt erhalten.
+- Die 3D-Ansicht übernimmt zunächst die ausgewählte 2D-Hintergrundkarte. In der Werkzeugleiste stehen die aktivierten Standard-, Topografie-, Satelliten- und eigenen Karten sowie **Keine Hintergrundkarte** zur Verfügung. Beim Ausschalten der Hintergrundkarte werden weiterhin Höhendaten abgerufen. Änderungen der Kartenauswahl in 3D lassen die 2D-Auswahl unverändert. Eigene Anbieter müssen Kachelabrufe für WebGL (CORS) zulassen.
 - Die Linie folgt dem Gelände, auch bei Brücken und Tunneln. Sie zeigt keine gemessenen GPS-Höhen. Start und Ziel sind beschriftet. Eingeblendete zugeordnete Wegpunkte erscheinen violett, Sehenswürdigkeiten orange. Einen Punkt antippen, um den Namen anzuzeigen.
 - Bei ausbleibenden Karten- oder Höhendaten erscheint ein Hinweis. Bei Problemen mit Höhendaten steht dort **Gelände aus** zur Verfügung. Die Karte bleibt dreh- und neigbar. **Gelände ein** aktiviert das Höhenmodell erneut.
-- **Zurück zu 2D** oder **Esc** schließt die Ansicht. Zum Bearbeiten den normalen Trackeditor verwenden. Bei einer leeren Karte oder langsamer Darstellung kann die 2D-Ansicht unabhängig weiterverwendet werden.
+- **2D** wechselt im gleichen Kartenbereich zurück. Die Aufteilung von Trackliste, Karte, Höhenprofil und Details bleibt beim Umschalten erhalten. **Vollbild** funktioniert in beiden Ansichten. **Esc** beendet das Vollbild und lässt die gewählte Kartenansicht bestehen.
+- **Laufrichtung** blendet die blauen Richtungspfeile auch in 3D ein oder aus. Die Pfeile folgen dem Track beim Drehen, Neigen und Zoomen. Die Einstellung bleibt beim Wechsel zwischen 2D und 3D erhalten.
+- Die Positionsmarkierung verbindet Karte und Höhenprofil auch in 3D. Ein Klick auf die Strecke fixiert die Markierung. **Ganzer Track** hebt sie auf.
+- Beim gezielten Anzeigen eines Wegpunkts oder einer auffälligen Höhenstelle aus den Details wechselt die Karte in die 2D-Ansicht. Zum Bearbeiten den normalen Trackeditor verwenden. Bei einer leeren Karte oder langsamer Darstellung kann die 2D-Ansicht unabhängig weiterverwendet werden.
 
 ## Einen Track in Google Earth ansehen
 
@@ -99,7 +102,7 @@ Unter **Trackdetails → GPX-Dateien und Export → KML für Google Earth** die 
 - **Sehenswürdigkeiten** enthält Overpass und die direkt sichtbaren Kategorien mit Suchradien für lokale und online gefundene Ziele.
 - **Sicherung & Export** legt die Unterordner im Sicherungsziel, die Dateinamen und die optionalen Automatiken fest.
 
-Unter **Dienste & Regionen** findest du Regionsdownloads, Katalog, lokale Auswertung, Dienststatus und Wiederholungen. Diese Aktionen wirken sofort. Bei deaktivierten Diensten öffnest du den jeweiligen Abschnitt und springst über die Schaltfläche zur passenden Einstellungsgruppe. Im Modus **Nur lokal** führt der Sprung für Online-Dienste zuerst zu **Datenquellen**. Beim Abschalten eines Dienstes bleiben eigene Adressen für das nächste Einschalten gespeichert.
+Unter **Dienste & Regionen → Lokale OSM-Regionen** findest du die Regionsdownloads und den Regionskatalog. Eigene Abschnitte zeigen die lokale Auswertung und den Status der Online-Dienste. Diese Aktionen wirken sofort. Bei deaktivierten Diensten öffnest du den jeweiligen Abschnitt und springst über die Schaltfläche zur passenden Einstellungsgruppe. Im Modus **Nur lokal** führt der Sprung für Online-Dienste zuerst zu **Datenquellen**. Beim Abschalten eines Dienstes bleiben eigene Adressen für das nächste Einschalten gespeichert.
 
 Unter **Sicherung** kannst du SQLite-Sicherungen erstellen, prüfen und nach Bestätigung als vollständiges Archiv wiederherstellen sowie bearbeitete Tracks, aktuelle Fassungen oder Originaldateien gesammelt im Sicherungsordner oder als ZIP speichern. Die [Anleitung zur Sicherung](SICHERUNG.md) beschreibt die Einrichtung.
 
@@ -149,7 +152,7 @@ Die Trefferliste eingrenzen und rechts neben der Sortierung auf das Listensymbol
 
 Unter **Einstellungen → Aktivitäten** Namen, Symbol und Kartenfarbe anpassen, mit den Pfeilen sortieren oder eine neue Aktivität anlegen. **Schwierigkeit** steuert die Anzeige des Felds bei neuen Angaben. Bereits vergebene Werte bleiben bearbeitbar. Die Standardaktivität gilt nur für neue Importe. Eine genutzte Aktivität kann deaktiviert werden. Zum Löschen zunächst alle betroffenen Tracks über die Suche finden und neu zuordnen. Änderungen oben mit **Speichern** übernehmen.
 
-Beim Wechsel von 1.1.0 werden Trackart und Verkehrsmittel nicht zugeordnet. Frühere freie Wetter- und Schwierigkeitsangaben erscheinen nur bei passenden Auswahlwerten. Beim nächsten Speichern der eigenen Angaben (auch durch Mehrfachbearbeitung) entfallen nicht mehr unterstützte Werte. Vor dem Update eine SQLite-Sicherung der bisherigen Version aufbewahren.
+Beim Überspringen älterer Versionen vor dem Speichern die [Update-Hinweise zu früheren Auswahlwerten](INSTALLATION.md#hinweise-beim-überspringen-älterer-versionen) beachten.
 
 ### Originaldatei
 
@@ -286,7 +289,7 @@ Beim Anlegen und Bearbeiten gelten die **Allgemeinen Angaben** für alle Tracks,
 
 In der Trackansicht und im Karten-Popup siehst du nur die Angaben zum aktuellen Track. Die zentrale Verwaltung zeigt sie jeweils beim zugehörigen Track. Beim Lösen einer Zuordnung entfallen auch die betreffenden Besuchsdaten. Eine neue Zuordnung beginnt mit leeren Besuchsfeldern.
 
-Unter **Wegpunkte** in der Hauptnavigation findest du persönliche Wegpunkte aller Tracks. Suche nach Name, Beschreibung oder Besuchsnotiz und filtere nach Kategorie und Status. Mit einem Tracknamen öffnest du den zugehörigen Track und setzt die bisherige Suche zurück.
+Unter **Wegpunkte** in der Hauptnavigation findest du persönliche Wegpunkte aller Tracks. Die kompakte Liste zeigt Name, Kategorie und Anzahl der zugeordneten Tracks. Inaktive Wegpunkte sind als **Nicht mehr vorhanden** gekennzeichnet. Klicke auf einen Wegpunkt, um Beschreibung, Trackzuordnungen und Besuchsnotizen auf- oder zuzuklappen. **Bearbeiten** bleibt direkt erreichbar. Suche nach Name, Beschreibung oder Besuchsnotiz und filtere nach Kategorie und Status. Die Suche berücksichtigt auch eingeklappte Inhalte. Mit einem Tracknamen öffnest du den zugehörigen Track und setzt die bisherige Suche zurück.
 
 Unter **Bearbeiten** kannst du den Wegpunkt weiteren Tracks zuordnen. Zugeordnete Tracks stehen immer oben, auch nach einer Verkleinerung des Radius. Weitere Tracks erscheinen innerhalb des Suchradius nach Abstand sortiert. Die Suche nach Trackname, Datei oder Datum filtert die weiteren Tracks und lässt die Auswahl bestehen. Mindestens ein Track muss markiert bleiben. Name, Beschreibung, Kategorie und Position gelten für alle Zuordnungen. Die Position änderst du in der Trackansicht. Dort entfernt **Zuordnung lösen** nur die Verknüpfung zum aktuellen Track. Beim letzten Track entfernt **Löschen** auch den Punkt. **Überall löschen** in der zentralen Verwaltung löscht ihn nach Bestätigung für alle Tracks.
 
@@ -301,6 +304,16 @@ Direkt danach erscheint **Zusatzinformationen aus der GPX-Datei**, wenn die Orig
 Die Trackliste zeigt einen Kreispfeil für Rundtouren und Hin- und Rückwege sowie einen geraden Pfeil für Streckentouren. Beim Überfahren des Symbols erscheint die Bezeichnung. Die automatische Zuordnung stuft einen Track mit positiver Länge als Rundtour ein, wenn Start und Ziel höchstens 100 m Luftlinie auseinanderliegen. Den Grenzwert unter **Einstellungen → Allgemein** zwischen 0 und 5000 m ändern. Die manuelle Tourenform hat in der Liste, der Detailansicht und der Suche Vorrang.
 
 ## Ereignisprotokoll
+
+Meldet das System ungültige Karteneinstellungen, startet gpxTracks mit leerer Kartenliste. Unter **Einstellungen → Kartendarstellung** die gewünschten Quellen neu einrichten, das automatische Laden bei Bedarf aktivieren und speichern. Sobald du eine geänderte Kartenliste erfolgreich speicherst, entfernt gpxTracks die ungültigen Werte aus dem Archiv. Wenn du keine neue Karte einrichten möchtest, wähle **Alte Werte beim Speichern auch ohne neue Karte löschen** und speichere. Solange die Werte noch vorhanden sind, zeigt die Kartendarstellung einen Hinweis an. Das Ändern anderer Einstellungen oder der Kartensichtbarkeit allein entfernt die Werte nicht. Frühere Sicherungen bleiben unverändert.
+
+Bei Fehlern in der GPX-Nachberechnung zeigt das Protokoll den betroffenen Track an. Unabhängige Auswertungen laufen weiter. Eine fehlerhafte Auswertung wird beim nächsten Start mit derselben Version übersprungen. Nach Behebung der Ursache kann die Administration im Verzeichnis der Compose-Datei die fehlgeschlagenen Auswertungen erneut starten.
+
+```bash
+docker compose exec gpx python -m archive.retry_extractions
+```
+
+Der Befehl meldet die Anzahl erfolgreicher und weiterhin fehlerhafter Tracks. Er verändert keine Originaldateien. Läuft schon eine Nachberechnung oder eine Wiederherstellung, beendet sich der Befehl mit einer Meldung und Status 2. Nach Abschluss des laufenden Vorgangs kannst du ihn erneut starten. Status 0 bedeutet Erfolg, Status 1 weist auf weiterhin fehlerhafte Tracks hin.
 
 **Protokoll** zeigt die neuesten Ereignisse zuerst in der lokalen Zeit des Browsers. Nach Stufe und Bereich filtern, mit **Ältere** und **Neuere** blättern und mit **Aktualisieren** zum aktuellen Stand wechseln. Für abgewiesene Dateien **Import** und **Fehler** wählen, für Wartezeiten des Hintergrunddienstes **Ortszuordnung** und **Warnung**.
 

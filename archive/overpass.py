@@ -6,23 +6,6 @@ from urllib.parse import urlsplit
 from . import settings, places, events
 
 
-def init(c):
-    c.execute("""CREATE TABLE IF NOT EXISTS poi_server(
-        provider TEXT PRIMARY KEY, day INTEGER, samples INTEGER, seconds REAL,
-        outages INTEGER, started REAL)""")
-    # Keep existing FOSSGIS cache keys. Import branches from a previously used mirror
-    # only where no valid local data exists, including all children of split cells.
-    if c.execute('SELECT 1 FROM poi_area WHERE provider=? LIMIT 1',(settings.BACKUP,)).fetchone():
-        with c:
-            c.execute("""INSERT INTO poi_area(provider,cell,data,failures,retry_at,timeouts)
-                SELECT ?,cell,data,failures,retry_at,timeouts FROM poi_area WHERE provider=?
-                ON CONFLICT(provider,cell) DO UPDATE SET data=excluded.data,failures=0,retry_at=0,timeouts=0
-                WHERE poi_area.data IS NULL AND excluded.data IS NOT NULL""",(settings.MAIN,settings.BACKUP))
-            c.execute('UPDATE route_index SET provider=?,areas_total=NULL WHERE provider IN (?,?)',
-                      (settings.MAIN,settings.MAIN,settings.BACKUP))
-            c.execute('DELETE FROM poi_area WHERE provider=?',(settings.BACKUP,))
-
-
 def endpoints(source):
     return tuple(settings.SERVERS) if source==settings.MAIN else (source,)
 

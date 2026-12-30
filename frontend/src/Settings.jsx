@@ -126,7 +126,7 @@ export default function Settings({tracks,api,initial,save,busy,page,message}){
           <label>Rundtour-Erkennung: maximaler Start-Ziel-Abstand (m)<input type="number" min="0" max="5000" required step="1" {...bind('loop_m')}/></label>
         </div>
       </Group>
-      <Group {...group} id="map" summary={values.tiles_enabled==='1'?(sources(values).find(p=>p.enabled)?.name||'Kein Kartendienst'):'Hintergrundkarte aus'}>
+      <Group {...group} id="map" summary={values.invalid_maps?'Ungültige Kartenquellen prüfen':values.tiles_enabled==='1'?(sources(values).find(p=>p.enabled)?.name||'Kein Kartendienst'):'Hintergrundkarte aus'}>
         <MapSettings values={values} set={set}/>
       </Group>
       <Group {...group} id="height" summary={values.elevation_enabled==='1'?'Glättung '+values.elevation_window+' m · Mindeständerung '+values.elevation_threshold+' m':'Ohne Glättung'}>

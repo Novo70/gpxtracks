@@ -4,11 +4,6 @@ import json
 from .core import db
 
 
-def init():
-    with db() as c:
-        c.execute('CREATE TABLE IF NOT EXISTS track_preview (id TEXT PRIMARY KEY, geometry TEXT NOT NULL)')
-
-
 def simplify(segments):
     # Keep extremes in consecutive buckets, in traversal order. Never bridge gaps.
     width = max(1, (sum(map(len, segments)) + 59) // 60)

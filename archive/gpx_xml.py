@@ -1,4 +1,4 @@
-"""Write a disposable GPX tree without changing ElementTree's global registry."""
+"""GPX parsing and serialization without changing the global namespace registry."""
 import xml.etree.ElementTree as ET
 
 GPX = {'http://www.topografix.com/GPX/1/1','http://www.topografix.com/GPX/1/0'}
@@ -38,3 +38,15 @@ def serialize(root):
 
     visit(root,default in GPX)
     return ET.tostring(root,encoding='utf-8',xml_declaration=True)
+
+
+class _GpxBuilder(ET.TreeBuilder):
+    def doctype(self, name, pubid, system):
+        raise ValueError('DTD ist in GPX nicht zugelassen')
+
+
+def parse(raw):
+    try:
+        return ET.fromstring(raw, parser=ET.XMLParser(target=_GpxBuilder()))
+    except (ET.ParseError, LookupError) as exc:
+        raise ValueError('Ungültiges GPX-XML') from exc

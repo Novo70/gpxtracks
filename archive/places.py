@@ -16,17 +16,6 @@ from .core import coord, db
 lock = threading.Lock()
 
 
-def init():
-    with db() as c:
-        c.execute('CREATE TABLE IF NOT EXISTS places_cache (provider TEXT, q TEXT, data TEXT, expires REAL, PRIMARY KEY(provider,q))')
-        c.execute('CREATE TABLE IF NOT EXISTS places_limit (provider TEXT PRIMARY KEY, until REAL NOT NULL)')
-        if 'protected' not in {r['name'] for r in c.execute('PRAGMA table_info(places_limit)')}:
-            c.execute('BEGIN IMMEDIATE')
-            c.execute('ALTER TABLE places_limit ADD COLUMN protected REAL NOT NULL DEFAULT 0')
-            # Old deadlines may come from Retry-After.
-            c.execute('UPDATE places_limit SET protected=until')
-
-
 class PublicHTTPS(HTTPSConnection):
     """Connect to the checked address, retaining the hostname for TLS."""
     def connect(self):

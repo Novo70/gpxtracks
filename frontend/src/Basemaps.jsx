@@ -1,5 +1,5 @@
 import React,{useState} from 'react'
-import {presets,satellite,selection,sources} from './basemaps'
+import {preset,selection,sources} from './basemaps'
 import {credits} from './credits'
 import Icon from './Icon'
 import {savedNotice,resetNotice} from './terrainNotice'
@@ -10,15 +10,16 @@ export function useBasemap(settings){
   const [id,setId]=useState(()=>{try{return localStorage.getItem(storage)}catch{return null}})
   const state=selection(settings,id)
   const {active}=state
-  let credit=credits(settings,active).map
-  if(active?.url===satellite){
+  const creditFor=layer=>credits(settings,layer).map
+  let credit=creditFor(active)
+  if(active?.preset?.provider==='MapTiler'){
     credit='<a href="https://www.maptiler.com/"><img width="80" alt="MapTiler" src="https://api.maptiler.com/resources/logo.svg"></a> '+credit.replace('© MapTiler','<a href="https://www.maptiler.com/copyright/">© MapTiler</a>')
   }
   function choose(value){
     setId(value)
     try{localStorage.setItem(storage,value)}catch{}
   }
-  return {...state,credit,choose}
+  return {...state,credit,creditFor,choose}
 }
 
 export function MapPicker({maps}){
@@ -39,25 +40,31 @@ export function MapSettings({values,set}){
   function save(list){set({...values,basemaps:JSON.stringify(list)})}
   function edit(item,patch){save(items.map(p=>p===item?{...p,...patch}:p))}
   return <div className="map-settings">
+    {values.invalid_maps&&<div className="map-source" role="status">
+      <strong>Ungültige Karteneinstellungen wurden deaktiviert.</strong>
+      <p>Die bisherigen Werte bleiben im Archiv und in neuen Sicherungen, bis du eine geänderte Kartenliste speicherst oder sie hier verwirfst.</p>
+      <label><input type="checkbox" checked={!!values.discard_invalid_maps}
+        onChange={e=>set({...values,discard_invalid_maps:e.target.checked})}/> Alte Werte beim Speichern auch ohne neue Karte löschen</label>
+    </div>}
     <label><input type="checkbox" checked={values.tiles_enabled==='1'} onChange={e=>set({...values,tiles_enabled:e.target.checked?'1':'0'})}/> Hintergrundkarte automatisch laden</label>
     {items.map(item=><div key={item.id} className="map-source">
       <div className="source-row">
         <label><input type="checkbox" checked={item.enabled} onChange={e=>edit(item,{enabled:e.target.checked})}/> {item.name||'Neue Karte'}</label>
         {first===item?<strong>Standard</strong>:item.enabled&&<button type="button" onClick={()=>save([item,...items.filter(p=>p!==item)])}>Als Standard</button>}
       </div>
-      <details ref={node=>{if(node&&(!item.url||item.url===satellite&&!item.key))node.open=true}}>
+      <details ref={node=>{if(node&&(!item.url||preset(values,item)?.key_param&&!item.key))node.open=true}}>
         <summary>Kartendienst bearbeiten</summary>
         <label>Bezeichnung<input required maxLength={60} value={item.name} onChange={e=>edit(item,{name:e.target.value})}/></label>
-        {item.url===satellite?<><label>Öffentlicher MapTiler-Schlüssel<input required autoComplete="off" pattern="[a-zA-Z0-9_\-]+" maxLength={128} value={item.key} onChange={e=>edit(item,{key:e.target.value.trim()})}/></label>
+        {preset(values,item)?.key_param?<><label>Öffentlicher MapTiler-Schlüssel<input required autoComplete="off" pattern="[a-zA-Z0-9_\-]+" maxLength={128} value={item.key} onChange={e=>edit(item,{key:e.target.value.trim()})}/></label>
           <small>Für alle Nutzer und in Sicherungen sichtbar. Auf die eigene Domain beschränken.</small></>:
           <label>Kartendienst · HTTPS mit {'{z}, {x}, {y}'}<input type="url" required value={item.url} onChange={e=>edit(item,{url:e.target.value})}/></label>}
-        <label>Kartenquelle (Urheberhinweis)<input required readOnly={item.url===satellite} maxLength={200} value={item.credit} onChange={e=>edit(item,{credit:e.target.value})}/></label>
+        <label>Kartenquelle (Urheberhinweis)<input required readOnly={!!preset(values,item)?.key_param} maxLength={200} value={item.credit} onChange={e=>edit(item,{credit:e.target.value})}/></label>
         <label>Maximale Zoomstufe<input type="number" min="1" max="22" required value={item.zoom||''} onChange={e=>edit(item,{zoom:Number(e.target.value)})}/></label>
         <button type="button" className="danger" onClick={()=>{if(!item.url||confirm('Kartendienst „'+item.name+'“ entfernen?'))save(items.filter(p=>p!==item))}}>Entfernen</button>
       </details>
     </div>)}
     <div className="source-row">
-      {presets.filter(t=>!items.some(p=>p.url===t.url)).map(t=><button type="button" key={t.id} disabled={items.length>=16} onClick={()=>save([...items,{...t,id:uniqueId()}])}>+ {t.name}{t.url===satellite?' (MapTiler)':''}</button>)}
+      {values.basemap_presets.map(p=>p.source).filter(t=>!items.some(p=>p.url===t.url)).map(t=><button type="button" key={t.id} disabled={items.length>=16} onClick={()=>save([...items,{...t,id:uniqueId()}])}>+ {t.name}{preset(values,t)?.key_param?' ('+preset(values,t).provider+')':''}</button>)}
       <button type="button" disabled={items.length>=16} onClick={()=>save([...items,{id:uniqueId(),name:'',url:'',credit:'',enabled:true,zoom:19,key:''}])}>+ Eigene Karte</button>
     </div>
     {notice&&<div className="source-row"><button type="button" onClick={()=>{if(resetNotice())setNotice('')}}>3D-Hinweis wieder anzeigen</button><small>Gilt für diesen Browser.</small></div>}

@@ -32,17 +32,6 @@ DB_NAME = re.compile(r'gpxTracks_[0-9]{8}_[0-9]{6}_[a-f0-9]{8}\.sqlite')
 DIR = os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY
 
 
-def init():
-    with core.db() as c:
-        c.executescript('''
-        CREATE TABLE IF NOT EXISTS nas_file(
-          folder TEXT, name TEXT, owner TEXT, digest TEXT, size INTEGER,
-          modified INTEGER, created TEXT, version INTEGER, PRIMARY KEY(folder,name));
-        CREATE TABLE IF NOT EXISTS export_queue(id TEXT PRIMARY KEY, revision INTEGER);
-        CREATE TABLE IF NOT EXISTS backup_period(folder TEXT PRIMARY KEY, period TEXT);
-        ''')
-
-
 def folder(p,kind,year=''):
     return '/'.join(filter(None,[p['backup_path'],p['backup_'+kind],year]))
 

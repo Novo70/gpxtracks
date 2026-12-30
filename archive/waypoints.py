@@ -18,35 +18,6 @@ def seed(c):
                   [(str(i), name, color,i) for i,(name,color) in enumerate(DEFAULTS)])
 
 
-def init(c):
-    c.execute("""CREATE TABLE IF NOT EXISTS waypoint_categories(
-        id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL COLLATE NOCASE UNIQUE,
-        color TEXT NOT NULL, version INTEGER NOT NULL,
-        enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0,1)),
-        position INTEGER NOT NULL DEFAULT 0)""")
-    columns = {r[1] for r in c.execute('PRAGMA table_info(waypoint_categories)')}
-    if 'enabled' not in columns:
-        c.execute('ALTER TABLE waypoint_categories ADD COLUMN enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0,1))')
-    if 'position' not in columns:
-        c.execute('ALTER TABLE waypoint_categories ADD COLUMN position INTEGER NOT NULL DEFAULT 0')
-        c.execute('UPDATE waypoint_categories SET position=rowid')
-    c.execute("""CREATE TABLE IF NOT EXISTS waypoints(
-        id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL,
-        latitude REAL NOT NULL CHECK(latitude BETWEEN -90 AND 90),
-        longitude REAL NOT NULL CHECK(longitude BETWEEN -180 AND 180), elevation REAL,
-        category_id TEXT NOT NULL REFERENCES waypoint_categories(id),
-        created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
-        version INTEGER NOT NULL DEFAULT 0)""")
-    if 'active' not in {r[1] for r in c.execute('PRAGMA table_info(waypoints)')}:
-        c.execute('ALTER TABLE waypoints ADD COLUMN active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1))')
-    c.execute("""CREATE TABLE IF NOT EXISTS track_waypoints(
-        track_id TEXT NOT NULL REFERENCES tracks(id), waypoint_id TEXT NOT NULL REFERENCES waypoints(id),
-        note TEXT NOT NULL DEFAULT '', visited_at TEXT, PRIMARY KEY(track_id,waypoint_id))""")
-    c.execute('CREATE INDEX IF NOT EXISTS waypoint_links ON track_waypoints(waypoint_id)')
-    if not c.execute('SELECT 1 FROM waypoint_categories').fetchone():
-        seed(c)
-
-
 def check(c):
     for table in ('waypoints','track_waypoints'):
         if c.execute(f'PRAGMA foreign_key_check({table})').fetchone():

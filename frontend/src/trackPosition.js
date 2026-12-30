@@ -56,3 +56,22 @@ export function nearest(lines,mouse,previous){
   }
   return best
 }
+
+export function positionStore(segments){
+  const lines=indexTrack(segments),listeners=new Set()
+  let state={pos:null,fixed:false},zoomTo
+  function update(pos,fixed=false){
+    state={pos,fixed:!!pos&&fixed}
+    listeners.forEach(f=>f())
+  }
+  return {
+    lines,subscribe:f=>{listeners.add(f);return ()=>listeners.delete(f)},read:()=>state,
+    attach:fn=>{zoomTo=fn},clear:()=>update(null),
+    show(pos,fix=false){if(fix||!state.fixed)update(pos,fix)},
+    profile(k,fix,zoom){
+      const p=atDistance(lines,k)
+      this.show(p,fix)
+      if(p&&zoom)zoomTo?.(p.center)
+    }
+  }
+}

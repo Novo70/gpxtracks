@@ -1,3 +1,7 @@
+import useTrackSearch,{useTrackFilters} from './useTrackSearch'
+import useTrackSelection from './useTrackSelection'
+import useMapView from './useMapView'
+import useTrackOverview from './useTrackOverview'
 import WaypointLibrary from './WaypointLibrary'
 import BackupPanel from './Backup'
 import TrackEditor from './TrackEditor'
@@ -19,11 +23,11 @@ import {Filters} from './Filters.jsx'
 import Icon from './Icon'
 import Panel,{usePanel} from './Panel'
 import ImportPanel from './ImportPanel'
-import DetailSplit,{useDetailWidth} from './DetailSplit'
+import DetailSplit from './DetailSplit'
 import Terrain from './Terrain'
 import MapTools from './MapTools'
 import {TourList,Chips,useGains} from './TourList'
-import {matches,sortTracks,invalidRange,searchParams,heightFilterActive} from './filters.js'
+import {matches,sortTracks,heightFilterActive} from './filters.js'
 import {Overview,colors,kind,createHighlight,trackBlue} from './Overview'
 import L from 'leaflet'
 import React,{useEffect,useState,useMemo,useRef} from 'react'
@@ -31,7 +35,7 @@ import {MapContainer,TileLayer,Marker,Polyline,Circle,CircleMarker,Popup,useMap,
 import {PersonalForm,PersonalView,Bulk} from './Personal'
 import {useWaypoints} from './Waypoints'
 import {tags} from './filters'
-import {hasChanges,selectedTrack} from './trackEdit'
+import {hasChanges} from './trackEdit'
 async function api(url,opts={}) {
   let r
   try{
@@ -164,29 +168,18 @@ export default function App(){
   const searchInput=useRef(null)
   const [report,setReport]=useState({rows:[],total:0})
   const [importIds,setImportIds]=useState(null)
-  const [results,setList]=useState([]),[selected,select]=useState(''),[segments,setSeg]=useState([]),[busy,lock]=useState(false),[msg,say]=useState('')
-  const [query,setQ]=useState(''),[point,setPoint]=useState(''),[radius,setR]=useState(15),[pick,setPick]=useState(false),[filter,setFilter]=useState('')
-  const [place,setPlace]=useState(''),[radiusOpen,showRadius]=usePanel('radius'),[appliedRadius,setAppliedRadius]=useState(''),[focus,setFocus]=useState(null)
+  const [results,setList]=useState([]),[busy,lock]=useState(false),[msg,say]=useState('')
   const section=useRef(null)
-  const [expanded,expand]=useState(false)
-  const [beside,setBeside]=usePanel('detailsBeside',false)
-  const [widthShare,setWidthShare]=useDetailWidth()
-  const [terrain,setTerrain]=useState(false)
-  const [full,setFull]=useState(false),[side,setSide]=useState(true)
-  const [arrows,setArrows]=useState(true),[pois,setPois]=useState(true)
-  useEffect(()=>{
-    if(!full)return
-    const exit=e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))setFull(false)}
-    window.addEventListener('keydown',exit)
-    return ()=>window.removeEventListener('keydown',exit)
-  },[full])
+  const {expanded,expand,beside,setBeside,widthShare,setWidthShare,terrain,setTerrain,
+    full,setFull,side,setSide,arrows,setArrows,pois,setPois}=useMapView()
   const [pane,setPane]=useState('list')
-  const coords=point.trim().split(',').map(x=>x.trim()?Number(x):NaN)
-  const valid=coords.length===2&&Number.isFinite(coords[0])&&Number.isFinite(coords[1])&&Math.abs(coords[0])<=90&&Math.abs(coords[1])<=180&&Number(radius)>=.1&&Number(radius)<=1000
   const [settings,configure]=useState(null)
-  const [draft,setDraft]=useState({}),[applied,apply]=useState(draft)
-  const [previewError,failPreview]=useState(false)
-  const [catalog,setCatalog]=useState([]),[geometry,setGeometry]=useState({})
+  const [radiusOpen,showRadius]=usePanel('radius')
+  const filters=useTrackFilters(settings)
+  const {query,setQ,point,setPoint,radius,setR,pick,setPick,filter,setFilter,place,setPlace,
+    appliedRadius,focus,setFocus,coords,valid,draft,setDraft,applied,apply,
+    invalidateNoteSearch,resetRadius,setNotesChanged}=filters
+  const [catalog,setCatalog]=useState([])
   const [gains,gainError]=useGains(api,results,settings)
   const [filtersOpen,showFilters]=usePanel('filters')
   const [sorting,sort]=useState('')
@@ -203,9 +196,9 @@ export default function App(){
   const heightProgress=useHeightProgress(results,setList,api)
   const list=useMemo(()=>sortTracks(results.filter(t=>(!importIds||importIds.has(t.id))&&matches(t,applied,gains[t.id])),order,gains),[results,applied,gains,order,importIds])
   const legend=useMemo(()=>colors(settings?.activities.items||[]),[settings])
-  // Refreshing statistics or sorting a list must not reset a manually panned map.
-  const visibleIds=useMemo(()=>JSON.stringify(list.map(t=>t.id).sort()),[list])
-  const preview=useMemo(()=>JSON.parse(visibleIds).flatMap(id=>geometry[id]||[]),[visibleIds,geometry])
+  const {geometry,setGeometry,preview,previewError}=useTrackOverview(catalog,list,api,say)
+  const [editor,setEditor]=useState(null)
+  const {active,selected,select,segments,details}=useTrackSelection(list,results,editor,api,say)
   function open(t){
     if(searching)return
     if(t.id===selected)setPane('map')
@@ -240,23 +233,19 @@ export default function App(){
   function locateHeight(point){
     const segment=segments[point.segment]
     if(!segment?.[point.point])return
-    expand(false);cursor.clear();setSight(null)
+    setTerrain(false);expand(false);cursor.clear();setSight(null)
     setPick(false)
     highlightHeight({id:selected,center:segment[point.point],label:pointLabel(point),
       path:point.first==null?null:segment.slice(point.first,point.last+1)})
-    document.querySelector('.map')?.scrollIntoView({block:'center'})
+    document.querySelector('.map-frame')?.scrollIntoView({block:'center'})
   }
   function focusSight(p){
     expand(false);cursor.clear();setPois(true)
     highlightHeight(null)
     setSight(p)
-    document.querySelector('.map')?.scrollIntoView({block:'center'})
+    document.querySelector('.map-frame')?.scrollIntoView({block:'center'})
   }
   const maps=useBasemap(settings)
-  const [editor,setEditor]=useState(null)
-  const active=selectedTrack(list,results,selected,!!editor)
-  // Background height results may change a filtered list while editing. Keep the form open.
-  useEffect(()=>{if(selected&&!active&&!editor)select('')},[selected,!!active,editor])
   const profile=useElevation(active?.id,api,settings||{},active?.revision)
   const cursor=useMemo(()=>positionStore(segments),[segments])
   const [reset,refit]=useState(0)
@@ -264,17 +253,13 @@ export default function App(){
     cursor.clear();setSight(null);highlightHeight(null);refit(v=>v+1)
   }
   // A visit note may be the only reason a track matches the current search.
-  const [notesChanged,setNotesChanged]=useState(false)
-  function invalidateNoteSearch(){
-    if(new URLSearchParams(filter).has('q'))setNotesChanged(true)
-  }
   const [wpVersion,refreshPoints]=useState(0)
   const wp=useWaypoints(active?.id,api,()=>{
     expand(false);setPick(false);setSight(null);highlightHeight(null);setPane('map');cursor.clear()
   },p=>{
-    expand(false);cursor.clear();setSight(null);setPane('map')
+    setTerrain(false);expand(false);cursor.clear();setSight(null);setPane('map')
     highlightHeight({id:selected,center:[p.latitude,p.longitude],label:p.name,waypoint:p.id})
-    requestAnimationFrame(()=>document.querySelector('.map')?.scrollIntoView({block:'center'}))
+    requestAnimationFrame(()=>document.querySelector('.map-frame')?.scrollIntoView({block:'center'}))
   },[settings?.waypoint_categories?.version,settings?.waypoint_radius,settings?.waypoint_duplicate,active?.revision,wpVersion].join(':'),invalidateNoteSearch)
   const correction=useMemo(()=>wp.correction?{center:[wp.correction.latitude,wp.correction.longitude],zoom:18}:null,[wp.correction])
   const mark=active&&heightMark?.id===selected&&(!heightMark.waypoint||wp.focused(heightMark))?heightMark:null
@@ -298,6 +283,10 @@ export default function App(){
     }
   }
   const page=usePages(busy,{dirty,run:guard})
+  const canTerrain=!!active&&!wp.moving&&!editor&&!pick&&!page.name
+  const showTerrain=terrain&&canTerrain&&segments.length>0
+  useEffect(()=>{if(!canTerrain)setTerrain(false)},[canTerrain])
+  const tools={full,setFull,side,setSide,arrows,setArrows,pois,setPois,active,fitTrack,hasPois:!!route?.pois?.length}
   useEffect(()=>{if(!active||pick||page.name)expand(false)},[!!active,pick,page.name])
   useEffect(()=>{say('')},[page.name])
   function visit(key,group){
@@ -342,16 +331,6 @@ export default function App(){
     configure(initial);setR(initial.radius)
     await refresh('')
   })},[])
-  useEffect(()=>{
-    if(!catalog.some(t=>!geometry[t.id]))return
-    failPreview(false)
-    const controller=new AbortController()
-    api('overview',{signal:controller.signal}).then(setGeometry).catch(e=>{
-      if(!controller.signal.aborted){failPreview(true);say('Übersicht: '+e.message)}
-    })
-    return ()=>controller.abort()
-  },[catalog])
-  useEffect(()=>{let live=true;setSeg([]);if(selected)api('tracks/'+selected+'/geometry').then(x=>{if(live)setSeg(x)}).catch(e=>{if(live)say(e.message)});return ()=>{live=false}},[selected,active?.revision])
   async function run(fn){lock(true);say('');try{await fn()}catch(e){say(e.message)}finally{lock(false)}}
   function deleteTrack(){
     if(!active||busy||searching||editor)return
@@ -393,44 +372,13 @@ export default function App(){
     select(id);setPane(id?'map':'list');setSide(true)
     page.home()
   }
-  function resetRadius(){
-    setPlace('');setPoint('');setPick(false);setFocus(null);setAppliedRadius('')
-    setR(settings?.radius||15)
-  }
   function resetSearch(){
     const empty={}
     setNotesChanged(false);resetRadius();setQ('');setDraft(empty);apply(empty);setImportIds(null);select('');sort('')
   }
   const hasSearch=!!(query||point||place||importIds||Object.values(draft).some(Boolean))
-  const invalid=invalidRange(draft)
-  const target=searchParams(query,valid?coords:null,radius)
-  const [searching,setSearching]=useState(false)
-  const [attempt,retry]=useState(0)
-  const [searchError,setSearchError]=useState('')
-  useEffect(()=>{
-    setSearchError('');setSearching(false)
-    if(!settings||busy||editor||page.name||invalid)return
-    if(target===filter&&!notesChanged){
-      if(draft!==applied){apply(draft);select('')}
-      return
-    }
-    const controller=new AbortController()
-    const {signal}=controller
-    setSearching(true)
-    const timer=setTimeout(async()=>{
-      try{
-        await refresh(target,draft,false,signal)
-        if(signal.aborted)return
-        setNotesChanged(false)
-        if(target===filter)return
-        select('')
-        setFocus(valid?{bounds:L.latLng(coords).toBounds(Number(radius)*2000)}:null)
-        setAppliedRadius(valid?(place||point)+' · '+Number(radius).toLocaleString('de-DE')+' km':'')
-      }catch(e){if(!signal.aborted)setSearchError(e.message)}
-      finally{if(!signal.aborted)setSearching(false)}
-    },300)
-    return ()=>{clearTimeout(timer);controller.abort()}
-  },[settings,busy,editor,page.name,target,filter,draft,applied,invalid,attempt,notesChanged])
+  const {invalid,searching,searchError,retry}=useTrackSearch(filters,refresh,select,
+    !settings||busy||!!editor||!!page.name)
   useEffect(()=>{
     function shortcut(e){
       if(page.name||busy||editor||document.querySelector('dialog[open]'))return
@@ -573,10 +521,9 @@ export default function App(){
   {!active&&<div className="legend">{[...new Set(list.map(kind))].map(k=><span key={k}><i style={{background:legend.get(k)}}/>{k}</span>)}</div>}{pick&&<p role="status">Für den Suchmittelpunkt in die Karte klicken.</p>}
   <div className="map-frame">
   {!editor&&wp.overlay}
-  {terrain&&active&&segments.length>0&&<Terrain key={active.id} title={active.meta?.Trackname||active.title}
-    segments={segments} maps={maps} points={wp.visibleAssigned} sights={pois?route?.pois:undefined} close={()=>setTerrain(false)}/>}
-  <MapTools on3D={active&&segments.length&&!wp.moving&&!editor&&!pick?()=>setTerrain(true):null} {...{full,setFull,side,setSide,arrows,setArrows,pois,setPois,maps,active,fitTrack}}
-    hasPois={!!route?.pois?.length}/>
+  {showTerrain?<Terrain key={active.id} maps={maps} points={wp.visibleAssigned}
+    focus={sight} sights={pois?route?.pois:undefined} cursor={cursor} tools={tools} close={()=>setTerrain(false)}/>:<>
+  <MapTools {...tools} maps={maps} on3D={canTerrain&&segments.length?()=>{setSight(null);highlightHeight(null);setTerrain(true)}:null}/>
   {mark&&!wp.moving&&<div className="height-focus">
     <strong role="status">{mark.label}</strong>
     <button type="button" aria-label="Markierung aufheben" onClick={fitTrack}>×</button>
@@ -599,10 +546,10 @@ export default function App(){
   {mark?.path&&<Polyline positions={mark.path} interactive={false} pathOptions={{color:'#d14b00',weight:7,opacity:.9}}/>}
   {!pick&&!editor&&wp.markers}
   {mark&&!mark.waypoint&&<Marker position={mark.center} icon={heightIcon} interactive={false} keyboard={false} title={mark.label}/>}
-  </MapContainer></div>
+  </MapContainer></>}</div>
   {active&&<Profile data={profile} towns={route?.towns} cursor={cursor}/>}
   {active?<DetailSplit key={active.id} {...{section,expanded,expand,dirty,beside,setBeside,widthShare,setWidthShare}}>
-    <Details deleteTrack={deleteTrack} searching={searching} waypoints={wp.panel} waypointItems={wp.assigned} catalog={catalog} profile={profile} openEditor={range=>visit('editor',{id:active.id,revision:active.revision,range})} locate={locateHeight} review={reviewHeight} manual={<ManualSearch key={active.id} id={active.id} settings={settings} data={route} api={api} reload={reloadRoute}/>} route={route} focus={focusSight} settings={settings} key={active.id+':'+active.revision} t={active} segments={segments} info={current(active)} busy={busy} editor={editor} dirty={dirty} setEditor={setEditor} save={()=>saveTrack()}/>
+    <Details deleteTrack={deleteTrack} searching={searching} waypoints={wp.panel} waypointItems={wp.assigned} catalog={catalog} profile={profile} openEditor={range=>visit('editor',{id:active.id,revision:active.revision,range})} locate={locateHeight} review={reviewHeight} manual={<ManualSearch key={active.id} id={active.id} settings={settings} data={route} api={api} reload={reloadRoute}/>} route={route} focus={focusSight} settings={settings} key={active.id+':'+active.revision} t={{...active,...details}} segments={segments} info={current(active)} busy={busy} editor={editor} dirty={dirty} setEditor={setEditor} save={()=>saveTrack()}/>
   </DetailSplit>:<p>{list.length?(preview.length?'Track auf der Karte oder in der Liste auswählen.':previewError?'Übersicht nicht verfügbar. Bitte Seite neu laden.':'Übersicht wird geladen …'):'Keine Tracks in der Auswahl.'}</p>}
   </section></main></div></>
 }

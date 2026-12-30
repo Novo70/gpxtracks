@@ -43,43 +43,39 @@ Voraussetzung ist Docker mit Compose auf dem NAS.
 
 ## Update
 
-1. Eine [SQLite-Sicherung herunterladen und prüfen](SICHERUNG.md). Bisherige Version, Projektname, Einbindungen und `.env` festhalten. **Beim Umstieg von 1.0.0 die eigene `compose.yaml` vor dem Entpacken oder Git-Wechsel außerhalb des Projektordners sichern.** Ab 1.0.1 wird diese Datei mitgeliefert. Bei Git die bisherige lokale Datei danach aus dem Arbeitsverzeichnis verschieben, damit sie den Wechsel nicht blockiert.
-2. Das Release-ZIP im bisherigen Projektordner entpacken, ohne eine weitere Ordnerebene anzulegen. Bei Git-Installation mit `git status --short` lokale Änderungen prüfen und sichern. Den zur gewünschten Release-Version gehörenden Tag wählen, hier für 1.4.0 nach Veröffentlichung des Tags.
+1. Eine [SQLite-Sicherung herunterladen und prüfen](SICHERUNG.md). Bisherige Version, Projektname, Einbindungen und `.env` festhalten. Bei sehr alten Installationen vor dem Austausch die [Hinweise für ältere Versionen](#hinweise-beim-überspringen-älterer-versionen) beachten.
+2. Das Release-ZIP im bisherigen Projektordner entpacken, ohne eine weitere Ordnerebene anzulegen. Bei Git-Installation mit `git status --short` lokale Änderungen prüfen und sichern. Den zur gewünschten Release-Version gehörenden Tag wählen, hier für 1.5.0 nach Veröffentlichung des Tags.
 
    ```bash
    git fetch origin --tags
-   git checkout --detach refs/tags/v1.4.0
+   git checkout --detach refs/tags/v1.5.0
    ```
 
    Bei einem Tag ist „detached HEAD“ normal. Wer einem Branch folgt, verwendet dort weiterhin `git pull --ff-only`.
-3. Die neue `compose.yaml` mit der bisherigen Konfiguration vergleichen. Eigene Volume-Zuordnungen und Sonderoptionen übernehmen. Eine vorhandene `.env` mit `GPX_BACKUP_DIR` weiterverwenden. Beim direkten Umstieg von 1.0.0 oder älter einen bisher direkt eingebundenen NAS-Pfad als `GPX_BACKUP_DIR` hinterlegen. Die alte `compose.backup.yaml` wird seit 1.0.1 nicht mehr benötigt. Alte `-f`-Argumente auch aus Startskripten und Aufgaben entfernen.
+3. Die neue `compose.yaml` mit der bisherigen Konfiguration vergleichen. Eigene Volume-Zuordnungen und Sonderoptionen übernehmen. Eine vorhandene `.env` mit `GPX_BACKUP_DIR` weiterverwenden.
 4. Vor dem Start mit `docker compose config` insbesondere die Zuordnungen für `/data` und `/backup` kontrollieren. Danach neu bauen.
 
    ```bash
    docker compose up -d --build
    ```
 
-5. Die Anwendung neu laden und Version unter **Einstellungen → Über gpxTracks**, Trackzahl und Sicherungsziel prüfen. Fehlende Datenbankstrukturen werden automatisch angelegt. Beim ersten Start nach dem Update werden fehlende Höhengewinne im Hintergrund berechnet und für spätere Starts gespeichert. Bei größeren Archiven kann dies einige Zeit dauern.
+5. Die Anwendung neu laden und die Version unter **Einstellungen → Über gpxTracks**, die Trackzahl und das Sicherungsziel prüfen. Bei der Android-Web-App die Anwendung schließen und erneut öffnen.
 
-### Wechsel von 1.3.0 auf 1.4.0
+Die Daten liegen in `/data/archive.sqlite` im Volume `archive` mit Compose-Projektpräfix. Bei einem unerwartet leeren Archiv zuerst Projektname und Volume prüfen. `docker compose down -v` würde das Volume entfernen. Für die Rückkehr zu einer älteren Version deren passende Sicherung in einem separaten Volume prüfen.
 
-- Prüfe unter **Einstellungen → Kartendarstellung** die übernommene Hintergrundkarte und die verfügbaren Vorlagen. Der bisherige Schalter für das automatische Laden bleibt erhalten.
-- gpxTracks prüft die archivierten Originaldateien im Hintergrund auf OruxMaps-Zusatztexte. Die Zahl im Systemprotokoll gibt an, wie viele Tracks verarbeitet wurden. Nur Tracks mit erkannten Texten zeigen den Abschnitt **Zusatzinformationen aus der GPX-Datei**. Lade nach Abschluss die Seite neu.
-- Für den bisherigen Betrieb im Browser genügt die vorhandene Installation. Für die [Android-Web-App](#android-app-installieren) ist HTTPS erforderlich. Die [3D-Ansicht](#optionale-3d-ansicht) ist optional.
+### Update auf 1.5.0
 
-### Wechsel von 1.2.0 auf 1.3.0
+- gpxTracks aktualisiert das Datenbankschema automatisch. Die archivierten GPX-Dateien müssen nicht erneut importiert werden. Beim ersten Start ergänzt die Anwendung räumliche Suchgrenzen im Hintergrund. Die Umkreissuche funktioniert währenddessen bereits.
+- Unter **Protokoll** auf Fehler bei der Nachberechnung und auf deaktivierte Kartendienste achten. Die [Hinweise zur Fehlerbehebung](BEDIENUNG.md#ereignisprotokoll) erklären, wie du fehlerhafte Auswertungen wiederholst und alte Kartenwerte bereinigst.
+- Einen bearbeiteten Track mit Originaldatei, Bearbeitungsverlauf und persönlichen Wegpunkten prüfen. Beim ersten Aufruf der [3D-Ansicht](#optionale-3d-ansicht) den aktualisierten Anbieterhinweis beachten.
+- Für eigene API-Anwendungen die [Änderung der Trackliste](ARCHITEKTUR.md#datenfluss) berücksichtigen. Lange GPX-Texte werden über einen separaten Endpunkt geladen.
 
-- Beim Start werden die Löschvormerkungen und der Status persönlicher Wegpunkte automatisch eingerichtet. Vorhandene Wegpunkte gelten zunächst als aktiv. Ein erneuter Import der GPX-Dateien ist nicht erforderlich.
-- Nach dem Update bei einem bearbeiteten Track Originaldatei, Bearbeitungsverlauf und Wegpunkte prüfen. Unter **Einstellungen → Persönliche Wegpunkte** die Abstände für Vorschläge und Dublettenhinweise kontrollieren.
-- Eine Sicherung aus 1.2.0 enthält keine Löschvormerkungen. Wer sie zurückspielt, setzt auch den Schutz vor dem Wiederimport auf den damaligen Stand zurück.
+### Hinweise beim Überspringen älterer Versionen
 
-### Zusätzlich beim Wechsel von 1.1.0 oder älter
-
-- Die Anwendung legt die Tabellen für persönliche Wegpunkte und Kategorien beim ersten Start automatisch an. Es sind keine manuellen Datenbankänderungen erforderlich.
-- Eigene Angaben werden über neue Auswahlfelder und Stammdaten erfasst. Alte Freitextwerte für Trackart und Verkehrsmittel werden nicht automatisch übernommen. Nicht unterstützte ältere Angaben werden beim nächsten Speichern der eigenen Angaben (auch bei Mehrfachbearbeitung) entfernt. Bewahre die Sicherung aus der bisherigen Version auf.
-- Beim Update anhand einiger Tracks prüfen, dass die Original-GPX, vorhandene Streckenkorrekturen und eigene Ortskorrekturen weiterhin verfügbar sind. Die neue Aktivitäts- und Wegpunktverwaltung unter **Einstellungen** kontrollieren.
-
-Die Daten liegen in `/data/archive.sqlite` im benannten Volume `archive` mit Compose-Projektpräfix. Einen bisher explizit gesetzten Projektnamen weiterverwenden. Bei einem unerwartet leeren Archiv zuerst Projektname und Volume prüfen. `docker compose down -v` würde das Volume entfernen. Für die Rückkehr zu einer älteren Version deren passende Sicherung in einem separaten Volume prüfen.
+- **1.3.0 oder älter** – Die bisherige Hintergrundkarte wird übernommen. Die Kartendarstellung prüfen und die Seite nach der Nachberechnung der OruxMaps-Texte neu laden.
+- **1.2.0 oder älter** – Vorhandene Wegpunkte gelten zunächst als aktiv. Sicherungen ohne Löschvormerkungen enthalten keinen Schutz vor dem Wiederimport früher gelöschter Tracks.
+- **1.1.0 oder älter** – Vor der ersten Bearbeitung die eigenen Angaben prüfen. Trackart und Verkehrsmittel werden nicht automatisch zugeordnet. Frühere Wetter- und Schwierigkeitsangaben erscheinen nur bei passenden Auswahlwerten. Beim Speichern, auch bei Mehrfachbearbeitung, entfallen nicht mehr unterstützte Werte. Die ursprüngliche Sicherung aufbewahren.
+- **1.0.0 oder älter** – Die eigene `compose.yaml` vor dem Entpacken oder Git-Wechsel außerhalb des Projektordners sichern und aus dem Arbeitsverzeichnis verschieben. Den bisherigen NAS-Sicherungspfad als `GPX_BACKUP_DIR` hinterlegen. Verweise auf `compose.backup.yaml` aus Startskripten und Aufgaben entfernen.
 
 ## Ortssuche aktivieren
 
@@ -99,20 +95,20 @@ Ergebnisse werden je Dienst und Suchbegriff 180 Tage, leere Trefferlisten einen 
 
 ## Hintergrundkarte einrichten
 
-Unter **Einstellungen → Kartendarstellung** die gewünschten Quellen hinzufügen und speichern. Beim Update bleibt der bisherige Kartendienst die erste Wahl. Bei einer bestehenden Kartenadresse ergänzt gpxTracks die fehlenden Vorlagen für Standardkarte und Topografie zur Auswahl. Ohne bisherige Adresse ist zunächst kein Dienst eingerichtet.
+Unter **Einstellungen → Kartendarstellung** die gewünschten Quellen hinzufügen und speichern. Bei einer Neuinstallation ist zunächst kein Dienst eingerichtet. Eine bestehende Kartenliste bleibt beim Update erhalten.
 
 - **Standardkarte** nutzt [OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/).
 - **Topografisch** nutzt [OpenTopoMap](https://www.opentopomap.org/about) mit Geländeschummerung und Höhenlinien.
 - **Satellit (MapTiler)** benötigt einen eigenen [MapTiler-Cloud-Schlüssel](https://cloud.maptiler.com/account/keys/). Nur einen öffentlichen Browser-Schlüssel verwenden und beim Anbieter auf die verwendeten Domains beschränken. Er steht in den Einstellungen, in Datenbanksicherungen und in den Abrufen des Browsers. Keinen geheimen Schlüssel eintragen. Tarif, Kontingent und Lizenzbedingungen des Anbieters prüfen. Der Browser nutzt den Schlüssel für MapTiler-Satellitenbilder und in der 3D-Ansicht auch für das MapTiler-Höhenmodell.
 - **Eigene Karte** benötigt eine HTTPS-Adresse mit je einem Platzhalter für `{z}`, `{x}` und `{y}`, etwa `https://tile.openstreetmap.org/{z}/{x}/{y}.png`. Keine Zugangsdaten, Suchparameter oder Fragmente eingeben. Die Quellenangabe als Text hinterlegen und die maximale native Zoomstufe des Dienstes beachten.
 
-Beim Update und bei der Wiederherstellung älterer Sicherungen werden vorhandene Karteneinstellungen einmalig in die neue Konfiguration übernommen. Eine bereits eingerichtete Kartenliste bleibt erhalten. Der Browser ruft Kacheln für den sichtbaren Ausschnitt direkt beim gewählten Anbieter ab. Dieser erfährt dabei die IP-Adresse und den Kartenausschnitt. Die Auswahl der Hintergrundkarte ist unabhängig von der lokalen Ortssuche. **Hintergrundkarte automatisch laden** abschalten, um alle Hintergrundkarten zu deaktivieren, ohne die Konfiguration zu löschen.
+Bei älteren Archiven mit nur einer Kartenadresse übernimmt gpxTracks diese als erste Karte und ergänzt die fehlenden Vorlagen für Standardkarte und Topografie. Der Browser ruft Kacheln für den sichtbaren Ausschnitt direkt beim gewählten Anbieter ab. Dieser erfährt dabei die IP-Adresse und den Kartenausschnitt. Die Auswahl der Hintergrundkarte ist unabhängig von der lokalen Ortssuche. **Hintergrundkarte automatisch laden** abschalten, um alle Hintergrundkarten zu deaktivieren, ohne die Konfiguration zu löschen.
 
 ### Optionale 3D-Ansicht
 
 MapLibre GL JS wird beim Frontend-Build lokal gebündelt. Beim Öffnen der 3D-Ansicht lädt der Browser das separate Modul und die Geländedaten. Beim ersten Aufruf bestätigst du den Hinweis mit **3D laden**. Dafür braucht der Browser WebGL 2 und Zugriff auf die jeweiligen Kartendienste. Ein zusätzlicher Container oder eine Datenbankmigration ist nicht erforderlich.
 
-Bei aktiver Satellitenvorlage verwendet die Ansicht MapTiler Terrain RGB v2 auch über der topografischen Karte. Diese Abrufe können das Kontingent belasten. Für den Betrieb ohne Schlüssel nur die topografische Vorlage aktivieren. Dann kommen die [Höhendaten von Mapzen](https://registry.opendata.aws/terrain-tiles/) über Amazon S3. Der Browser übermittelt dabei IP-Adresse und angeforderte Kacheln. Eigene Kartenquellen stehen nur in 2D zur Verfügung.
+Bei aktiver Satellitenvorlage verwendet die Ansicht MapTiler Terrain RGB v2 unabhängig von der gewählten Hintergrundkarte. Diese Abrufe können das Kontingent belasten. Ohne aktive Satellitenvorlage ist kein Schlüssel erforderlich. Dann kommen die [Höhendaten von Mapzen](https://registry.opendata.aws/terrain-tiles/) über Amazon S3. Der Browser übermittelt dabei IP-Adresse und angeforderte Kacheln. Auch eigene HTTPS-XYZ-Karten können in 3D verwendet werden, sofern der Anbieter Kachelabrufe für WebGL (CORS) zulässt. Wenn die Karte nicht geladen werden kann, einen anderen Dienst wählen oder die Hintergrundkarte ausschalten. Der separate Höhendienst bleibt dabei aktiv. Sind alle Karten deaktiviert, wird auch die 3D-Ansicht nicht geladen.
 
 ## Start prüfen
 

@@ -12,7 +12,7 @@ import zlib
 
 from fastapi import HTTPException
 
-from . import basemaps, proximity, categories, core, settings, metadata, waypoints
+from . import maintenance, migrations, extractors, basemaps, proximity, categories, core, settings, metadata, waypoints
 
 
 def limit():
@@ -42,30 +42,25 @@ def schema(conn):
 
 
 def compatible(path):
-    with core.db() as live, closing(sqlite3.connect(path.as_uri()+'?mode=ro&immutable=1',uri=True)) as src:
+    # path is the private upload in Session.stage, never the active archive.
+    with core.db() as live, closing(sqlite3.connect(path)) as src:
+        src.row_factory = sqlite3.Row
         src.execute('PRAGMA trusted_schema=OFF')
-        source, target = schema(src), schema(live)
-        if 'gpx_extra' not in source.get('tracks',{}):
-            target['tracks'].pop('gpx_extra',None)
-        if 'deleted_tracks' not in source:
-            target.pop('deleted_tracks',None)
-        else:
-            if src.execute("""SELECT 1 FROM deleted_tracks d LEFT JOIN tracks t ON t.id=d.id
-                WHERE t.id IS NOT NULL OR length(d.id)!=64 OR d.id GLOB '*[^0-9a-f]*' LIMIT 1""").fetchone():
-                raise ValueError()
-        if 'active' not in source.get('waypoints',{}):
-            target['waypoints'].pop('active',None)
-        old_points = {k:dict(v) for k,v in target.items()}
-        for name in ('enabled','position'):
-            old_points['waypoint_categories'].pop(name,None)
-        if source == target or source == old_points:
-            waypoints.check(src)
-        elif source != {k:v for k,v in target.items() if k not in waypoints.TABLES}:
+        source = schema(src)
+        if not migrations.accepts_backup(src, source):
             return False
+        migrations.apply(src)
+        if schema(src) != schema(live):
+            return False
+        if src.execute("""SELECT 1 FROM deleted_tracks d LEFT JOIN tracks t ON t.id=d.id
+            WHERE t.id IS NOT NULL OR length(d.id)!=64 OR d.id GLOB '*[^0-9a-f]*' LIMIT 1""").fetchone():
+            raise ValueError()
+        waypoints.check(src)
+        with src:
+            basemaps.normalize(src, settings.check_url)
         options = dict(src.execute('SELECT name,wert FROM parameter'))
         if 'activities' in options:
             metadata.validate(metadata.catalogue(src))
-        options['basemaps'] = basemaps.migrated(options, settings.check_url)
         options = proximity.DEFAULTS | options
         settings.validate({k:options[k] for k in settings.DEFAULTS}, restoring=True)
         for key in settings.REMEMBER:
@@ -148,27 +143,12 @@ class Session:
 
 
 def copy_rows(conn, tables):
-    legacy = not conn.execute("SELECT 1 FROM incoming.sqlite_schema WHERE name='waypoints'").fetchone()
     for name, columns in tables.items():
-        if name=='tracks' and 'gpx_extra' not in {r[1] for r in conn.execute('PRAGMA incoming.table_info(tracks)')}:
-            columns = [k for k in columns if k!='gpx_extra']
-        if name=='waypoints' and 'active' not in {r[1] for r in conn.execute('PRAGMA incoming.table_info(waypoints)')}:
-            columns = [k for k in columns if k!='active']
         fields = ','.join(f'"{key}"' for key in columns)
         conn.execute(f'DELETE FROM main."{name}"')
-        if legacy and name in waypoints.TABLES:
-            continue
-        if name=='deleted_tracks' and not conn.execute(
-                "SELECT 1 FROM incoming.sqlite_schema WHERE name='deleted_tracks'").fetchone():
-            continue
-        if name=='waypoint_categories' and 'enabled' not in {r[1] for r in conn.execute('PRAGMA incoming.table_info(waypoint_categories)')}:
-            conn.execute('INSERT INTO main.waypoint_categories(id,name,color,version,enabled,position) SELECT id,name,color,version,1,rowid FROM incoming.waypoint_categories')
-            continue
         conn.execute(f'INSERT INTO main."{name}" ({fields}) SELECT {fields} FROM incoming."{name}"')
-    if legacy:
-        waypoints.seed(conn)
-    core.invalidate_gpx_extra(conn)
-    basemaps.migrate(conn, settings.check_url)
+    extractors.invalidate(conn, restoring=True)
+    conn.execute("DELETE FROM extraction_errors")
     conn.executemany('INSERT OR IGNORE INTO parameter(name,wert) VALUES (?,?)',proximity.DEFAULTS.items())
     waypoints.check(conn)
     # A restored schedule must not prune or overwrite files on another NAS.
@@ -178,6 +158,17 @@ def copy_rows(conn, tables):
 
 
 def replace(path):
+    # main.restore_exclusive has already stopped and joined the startup worker.
+    try:
+        with maintenance.exclusive():
+            _replace(path)
+    except maintenance.Busy as exc:
+        raise HTTPException(409, 'Archivwartung läuft bereits. Bitte danach die Sicherung erneut prüfen.') from exc
+    except OSError as exc:
+        raise HTTPException(500, 'Wartungssperre nicht verfügbar. Datenverzeichnis prüfen.') from exc
+
+
+def _replace(path):
     from . import backup, local_osm, regions
     old = previous()
     try:

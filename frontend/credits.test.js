@@ -22,3 +22,9 @@ test('Zusätzliche Kartenquellen bleiben als Text erhalten',()=>{
   assert.equal(credits(active,{...source,credit:'Karte · '+osmLabel}).map,'Karte · '+link)
   assert.equal(credits({...active,osm_mode:'online'},source).map,'Andere Karte')
 })
+
+test('Topografische Quelle behält ihren Lizenzlink in beiden Kartendarstellungen',()=>{
+  const html=credits({...local,tiles_enabled:'1'},{...source,credit:osmLabel+', SRTM · © OpenTopoMap (CC-BY-SA)'}).map
+  assert.ok(html.includes(link))
+  assert.ok(html.includes('<a href="https://opentopomap.org/about">© OpenTopoMap (CC-BY-SA)</a>'))
+})

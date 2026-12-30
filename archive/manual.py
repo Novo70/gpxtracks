@@ -7,16 +7,6 @@ from fastapi import HTTPException
 from . import local_osm, core, locations, route, settings, events
 
 
-def init():
-    with core.db() as c:
-        c.executescript("""
-        CREATE TABLE IF NOT EXISTS track_refresh (
-            id TEXT, kind TEXT, target TEXT, intermediate INTEGER, status TEXT,
-            PRIMARY KEY(id,kind,target));
-        CREATE INDEX IF NOT EXISTS refresh_pending ON track_refresh(kind,status);
-        """)
-
-
 def enqueue(key,kind):
     if kind not in ('places','pois'):
         raise HTTPException(404)

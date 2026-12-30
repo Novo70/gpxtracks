@@ -47,49 +47,6 @@ RETRY_PENDING = -2   # At least one missing area has a future retry.
 RETRIES = (3600,21600,86400,86400,86400)
 
 
-def init():
-    with core.db() as c:
-        c.executescript("""
-        CREATE TABLE IF NOT EXISTS poi_usage(
-            provider TEXT PRIMARY KEY, day INTEGER NOT NULL, requests INTEGER NOT NULL);
-        CREATE TABLE IF NOT EXISTS poi_health(
-            provider TEXT PRIMARY KEY, day INTEGER, success INTEGER, errors INTEGER,
-            offset INTEGER, streak INTEGER, reason TEXT);
-        CREATE TABLE IF NOT EXISTS route_sample(
-            id TEXT, seq INTEGER, point TEXT, km REAL, segment INTEGER,
-            PRIMARY KEY(id,seq));
-        CREATE INDEX IF NOT EXISTS sample_point ON route_sample(point);
-        CREATE TABLE IF NOT EXISTS route_index(
-            id TEXT PRIMARY KEY, spacing INTEGER, provider TEXT, radius INTEGER,
-            cells TEXT, hits TEXT, complete INTEGER);
-        CREATE TABLE IF NOT EXISTS poi_area(
-            provider TEXT, cell TEXT, data TEXT, failures INTEGER DEFAULT 0,
-            PRIMARY KEY(provider,cell));
-        """)
-        if 'retry_at' not in {r['name'] for r in c.execute('PRAGMA table_info(poi_area)')}:
-            c.execute('BEGIN IMMEDIATE')
-            c.execute('ALTER TABLE poi_area ADD COLUMN retry_at REAL DEFAULT 0')
-            c.execute('ALTER TABLE poi_area ADD COLUMN timeouts INTEGER DEFAULT 0')
-            c.execute('UPDATE poi_area SET retry_at=?,failures=0 WHERE failures>=3 AND data IS NULL',(time.time(),))
-            c.execute('UPDATE route_index SET complete=-2 WHERE complete=-1')
-            # The previous worker recorded midnight + 1 as a local budget pause.
-            c.execute('''UPDATE places_limit SET until=0,protected=0 WHERE EXISTS (
-                SELECT 1 FROM poi_usage u WHERE u.provider=places_limit.provider AND u.requests>=100
-                AND abs(places_limit.until-((u.day+1)*86400+1))<0.1)''')
-        c.execute('''CREATE INDEX IF NOT EXISTS poi_schedule ON poi_area(provider,cell,
-            CASE WHEN data='split' THEN 'split' WHEN data IS NOT NULL THEN 'ready' ELSE retry_at END)''')
-        if 'areas_done' not in {r['name'] for r in c.execute('PRAGMA table_info(route_index)')}:
-            with c:
-                if not c.in_transaction:
-                    c.execute('BEGIN IMMEDIATE')
-                c.execute('ALTER TABLE route_index ADD COLUMN areas_done INTEGER DEFAULT 0')
-                c.execute('ALTER TABLE route_index ADD COLUMN areas_total INTEGER')
-        if 'zoom' not in {r['name'] for r in c.execute('PRAGMA table_info(route_sample)')}:
-            c.execute('ALTER TABLE route_sample ADD COLUMN zoom INTEGER NOT NULL DEFAULT 14')
-            c.execute('UPDATE route_index SET spacing=-1, radius=-1')
-        overpass.init(c)
-
-
 def samples(segments, spacing):
     km = 0
     for part, seg in enumerate(segments):

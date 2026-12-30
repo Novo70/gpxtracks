@@ -4,6 +4,8 @@ import unittest
 from unittest.mock import patch
 from fastapi.testclient import TestClient
 from archive.main import app
+from archive import core
+from legacy_fixture import unversion
 
 GPX=b'<gpx xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Test</name><trkseg><trkpt lat="0" lon="0"><time>2025-01-02T10:00:00Z</time></trkpt><trkpt lat="0" lon="2"/></trkseg><trkseg><trkpt lat="40" lon="2"/></trkseg></trk></gpx>'
 H={'X-GPX-Action':'1'}
@@ -157,6 +159,7 @@ class ArchiveTest(unittest.TestCase):
         legacy=Path(os.environ['GPX_DATA'])/'legacy.sqlite'
         legacy.write_bytes(snapshot)
         with sqlite3.connect(legacy) as conn:
+            unversion(conn)
             conn.execute('ALTER TABLE waypoints DROP COLUMN active')
             conn.execute('ALTER TABLE waypoint_categories DROP COLUMN enabled')
             conn.execute('ALTER TABLE waypoint_categories DROP COLUMN position')
@@ -419,6 +422,7 @@ class ArchiveTest(unittest.TestCase):
         legacy=Path(os.environ['GPX_DATA'])/'pre13.sqlite'
         legacy.write_bytes(self.client.get('/api/backup').content)
         with sqlite3.connect(legacy) as c:
+            unversion(c)
             c.execute('DROP TABLE deleted_tracks')
             c.execute("DELETE FROM parameter WHERE name IN ('waypoint_radius','waypoint_duplicate')")
         self.assertTrue(self.post('backup/check',legacy.read_bytes()).json()['token'])
@@ -474,7 +478,7 @@ class ArchiveTest(unittest.TestCase):
         from archive import places
         with patch('archive.places.download',side_effect=HTTPError('url',429,'wait',{'Retry-After':'120'},None)) as fetch:
             self.assertEqual(self.post('places?q=Grebenstein',b'').status_code,503)
-            places.init()
+            core.init()
             self.assertEqual(self.post('places?q=Kassel',b'').status_code,429)
             fetch.assert_called_once()
 
@@ -712,7 +716,7 @@ class ArchiveTest(unittest.TestCase):
         fetch.side_effect=HTTPError('url',429,'wait',{'Retry-After':'120'},None)
         with patch('time.time',return_value=100):
             locations.step()
-            locations.init()
+            core.init()
         with patch('time.time',return_value=150):
             locations.step()
             self.assertEqual(locations.status()['wait'],70)
@@ -787,13 +791,14 @@ class ArchiveTest(unittest.TestCase):
         provider='https://example.test/reverse'
         settings.save(settings.read()|{'reverse':provider})
         with core.db() as c:
+            unversion(c)
             c.execute('DROP TABLE locality')
             c.execute('CREATE TABLE locality(provider TEXT,point TEXT,label TEXT,failures INTEGER DEFAULT 0,PRIMARY KEY(provider,point))')
             c.execute("INSERT INTO track_ends VALUES (?, 'a','b')",(t['id'],))
             c.executemany('INSERT INTO locality(provider,point,label) VALUES (?,?,?)',
                           [(provider,'a','Dorf, Hessen, Deutschland'),(provider,'b','Hessen, Deutschland')])
-        locations.init()
-        locations.init()
+        core.init()
+        core.init()
         with patch('archive.places.request_json') as fetch:
             locations.step()
             data=self.client.get('/api/locations/tracks').json()[t['id']]
@@ -839,7 +844,8 @@ class ArchiveTest(unittest.TestCase):
             b'lat="40" lon="2"',b'lat="0" lon="0.0007"')
         self.post('import?name=hill.gpx',raw)
         t=self.client.get('/api/tracks?q=Tal').json()[0]
-        self.assertEqual(t['description'],'Tal & Wald')
+        self.assertNotIn('description',t)
+        self.assertEqual(self.client.get('/api/tracks/'+t['id']+'/details').json()['description'],'Tal & Wald')
         self.assertTrue(t['loop'])
         self.assertAlmostEqual(t['gap_m'],77.84,places=1)
         with core.db() as c:
@@ -863,7 +869,8 @@ class ArchiveTest(unittest.TestCase):
             b'<om:ext type="ICON">15</om:ext><om:ext type="TEXTO">Klarer Himmel\nTemperatur: 4 &#176;C</om:ext>'
             b'</om:oruxmapsextensions></extensions>')
         key=self.post('import?name=weather.gpx',raw).json()['id']
-        track=self.client.get('/api/tracks').json()[0]
+        self.assertNotIn('gpx_extra',self.client.get('/api/tracks').json()[0])
+        track=self.client.get('/api/tracks/'+key+'/details').json()
         self.assertEqual(track['gpx_extra'],'Klarer Himmel\nTemperatur: 4 °C')
         self.assertEqual(track['description'],'')
         self.assertEqual(self.client.put('/api/tracks/'+key,headers=H,json={
@@ -871,6 +878,7 @@ class ArchiveTest(unittest.TestCase):
         legacy=Path(os.environ['GPX_DATA'])/'pre-extra.sqlite'
         legacy.write_bytes(self.client.get('/api/backup').content)
         with sqlite3.connect(legacy) as c:
+            unversion(c)
             c.execute('ALTER TABLE tracks DROP COLUMN gpx_extra')
         check=self.post('backup/check',legacy.read_bytes()).json()
         self.assertTrue(check['token'])
@@ -878,7 +886,7 @@ class ArchiveTest(unittest.TestCase):
             'token':check['token'],'confirm':'ERSETZEN'}).status_code,200)
         core.backfill(threading.Event())
         restored=self.client.get('/api/tracks').json()[0]
-        self.assertEqual(restored['gpx_extra'],track['gpx_extra'])
+        self.assertEqual(self.client.get('/api/tracks/'+key+'/details').json()['gpx_extra'],track['gpx_extra'])
         self.assertEqual(restored['meta']['Wetter'],'Regen')
         self.assertEqual(self.client.get('/api/tracks/'+key+'/original').content,raw)
 
@@ -891,7 +899,7 @@ class ArchiveTest(unittest.TestCase):
             b'<om:oruxmapsextensions><om:ext type="TEXTO">Wetter</om:ext>'
             b'</om:oruxmapsextensions></extensions></wpt><trk>')
         key=self.post('import?name=weather.gpx',raw).json()['id']
-        self.assertEqual(self.client.get('/api/tracks').json()[0]['gpx_extra'],'Wetter')
+        self.assertEqual(self.client.get('/api/tracks/'+key+'/details').json()['gpx_extra'],'Wetter')
         legacy=Path(os.environ['GPX_DATA'])/'previous-extractor.sqlite'
         legacy.write_bytes(self.client.get('/api/backup').content)
         with sqlite3.connect(legacy) as c:
@@ -901,7 +909,7 @@ class ArchiveTest(unittest.TestCase):
         self.assertTrue(token)
         self.client.post('/api/backup/restore',headers=H,json={'token':token,'confirm':'ERSETZEN'}).raise_for_status()
         core.backfill(threading.Event())
-        self.assertEqual(self.client.get('/api/tracks').json()[0]['gpx_extra'],'Wetter')
+        self.assertEqual(self.client.get('/api/tracks/'+key+'/details').json()['gpx_extra'],'Wetter')
         self.assertEqual(self.client.get('/api/tracks/'+key+'/original').content,raw)
 
     def test_minimum_distance_and_order(self):
@@ -932,7 +940,7 @@ class ArchiveTest(unittest.TestCase):
         bad=self.load()
         self.post('import?name=good.gpx',GPX.replace(b'Test',b'Good'))
         with core.db() as c:
-            c.execute('UPDATE tracks SET gap_m=NULL')
+            c.execute('UPDATE tracks SET description=NULL')
             c.execute('UPDATE tracks SET original=? WHERE id=?',(b'broken',bad['id']))
         errors=[]
         self.assertEqual(core.backfill(threading.Event(),errors.append),1)
@@ -1082,7 +1090,7 @@ class ArchiveTest(unittest.TestCase):
         for t in (100,200):
             with patch('time.time',return_value=t),core.db() as c:
                 route.process(c,params)
-        route.init()
+        core.init()
         with patch('time.time',return_value=3699),core.db() as c:
             route.process(c,params)
             status=self.client.get('/api/route/status').json()
@@ -1118,6 +1126,7 @@ class ArchiveTest(unittest.TestCase):
         provider='https://osm.test/api'
         settings.save(settings.read()|dict(overpass=provider))
         with core.db() as c:
+            unversion(c)
             c.executescript('''
                 DROP TABLE places_limit;
                 CREATE TABLE places_limit(provider TEXT PRIMARY KEY,until REAL NOT NULL);
@@ -1130,8 +1139,7 @@ class ArchiveTest(unittest.TestCase):
             c.execute("INSERT INTO poi_area VALUES (?,'0,0',NULL,3)",(provider,))
             c.execute("INSERT INTO poi_area VALUES (?,'0,1','[]',0)",(provider,))
         with patch('time.time',return_value=80000),core.db() as c:
-            places.init()
-            route.init()
+            core.init()
             self.assertEqual(route.budget(c,provider)['wait'],6400)
             self.assertEqual(self.post('pause/budget',b'').status_code,200)
             self.assertEqual(route.budget(c,provider)['wait'],0)
@@ -1157,7 +1165,7 @@ class ArchiveTest(unittest.TestCase):
         self.assertEqual(self.client.get('/api/route/status').json()['partial'],1)
         self.assertEqual(data['pois'][0]['name'],'Rabenburg')
         self.assertEqual(len(self.client.get('/api/tracks?q=Rabenburg').json()),1)
-        route.init()
+        core.init()
         with core.db() as c,patch('archive.route.match') as match:
             route.process(c,params)
             match.assert_not_called()
@@ -1254,7 +1262,7 @@ class ArchiveTest(unittest.TestCase):
             with core.db() as c,patch('time.time',return_value=now):
                 route.process(c,params)
                 self.assertEqual(c.execute('SELECT failures FROM poi_area').fetchone()[0],0)
-        route.init()
+        core.init()
         with core.db() as c,patch('time.time',return_value=285):
             route.process(c,params)
             self.assertEqual(fetch.call_count,3)
@@ -1320,8 +1328,10 @@ class ArchiveTest(unittest.TestCase):
         with core.db() as c:
             c.execute("INSERT INTO poi_area(provider,cell,data) VALUES (?,'0,0','[]')",(settings.MAIN,))
             c.execute("INSERT INTO poi_area(provider,cell,data) VALUES (?,'1,1','[]')",(settings.BACKUP,))
-        route.init()
-        route.init()
+            c.execute('DROP TABLE extraction_errors')
+            c.execute('PRAGMA user_version=2')
+        core.init()
+        core.init()
         with core.db() as c:
             self.assertEqual(dict(c.execute('SELECT cell,provider FROM poi_area')),
                              {'0,0':settings.MAIN,'1,1':settings.MAIN})
@@ -1377,7 +1387,7 @@ class ArchiveTest(unittest.TestCase):
         with core.db() as c:
             route.prepare(c,params)
             c.execute('INSERT INTO poi_usage VALUES (?,0,100)',(params['overpass'],))
-        route.init()
+        core.init()
         with core.db() as c, patch('time.time',return_value=80000):
             route.process(c,params)
         fetch.assert_not_called()
@@ -1398,7 +1408,7 @@ class ArchiveTest(unittest.TestCase):
             with patch('time.time',return_value=now):
                 locations.step()
                 self.assertEqual(locations.status()['wait'],delay)
-                locations.init()
+                core.init()
         rows=events.read(area='Ortszuordnung')['items']
         self.assertEqual(len(rows),3)
         self.assertIn('DNS',rows[-1]['message'])

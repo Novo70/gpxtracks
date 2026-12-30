@@ -21,7 +21,7 @@ Im Browser `http://<NAS-IP>:8094/gpx/` öffnen und **Importieren** wählen. Beim
 ## Funktionen
 
 - gpxTracks als [Web-App auf Android installieren](docs/INSTALLATION.md#android-app-installieren) und GPX-Dateien über das Teilen-Menü importieren. Dafür sind HTTPS und eine Verbindung zum Server erforderlich.
-- Zwischen Hintergrundkarten wechseln und einzelne Tracks [in 3D ansehen](docs/BEDIENUNG.md#einen-track-in-3d-ansehen). Für die Geländeansicht ruft der Browser externe Karten- und Höhendaten ab.
+- Direkt in der Karte zwischen 2D und [3D](docs/BEDIENUNG.md#einen-track-in-3d-ansehen) wechseln, die Laufrichtung einblenden und die Position mit dem Höhenprofil abgleichen. Für die Geländeansicht ruft der Browser externe Karten- und Höhendaten ab.
 - Den aktuellen Track als KML für Google Earth exportieren, auf Wunsch mit persönlichen Wegpunkten.
 - OruxMaps-Zusatztexte wie Wetterberichte aus der Originaldatei in den Trackdetails lesen.
 - Tracks nach Bestätigung löschen. Beim Sammelimport werden identische, zuvor gelöschte Dateien erkannt und nur auf Wunsch erneut importiert.
@@ -52,11 +52,11 @@ Weitere Ansichten: [Grunddaten](docs/bilder/track.png) · [Drei-Spalten-Ansicht]
 
 ## Geschichte von gpxTracks
 
-Die Datenbank meiner aufgezeichneten Wander- und Radrouten habe ich ursprünglich in Microsoft Access aufgebaut. Diese Access-Datenbank habe ich schrittweise um weitere Funktionen erweitert und dort über VBA-Makros Abfragen von Orts- und POI-Daten integriert. Später habe ich dann mit Hilfe von KI ein Webfrontend zu dieser Datenbank aufgebaut. 
+Die Datenbank meiner aufgezeichneten Wander- und Radrouten habe ich ursprünglich in Microsoft Access aufgebaut. Diese Access-Datenbank habe ich schrittweise um weitere Funktionen erweitert und dort über VBA-Makros Abfragen von Orts- und POI-Daten integriert. Später habe ich mit Hilfe von KI ein Webfrontend zu dieser Datenbank aufgebaut.
 
-Um die Flexibilität zu verbessern und von dem proprietären Access zu lösen, habe ich die Anwendung dann - ebenfalls mit KI-Unterstützung - zu einer unabhängigen Web-Anwendung weiterentwickelt, die über VPN auch mobil erreichbar ist. Dadurch kann ich z. B. direkt im Urlaub die Tracks in die Datenbank aufnehmen und bei Bedarf nachbearbeiten.
+Um die Flexibilität zu verbessern und mich vom proprietären Access zu lösen, habe ich die Anwendung dann - ebenfalls mit KI-Unterstützung - zu einer unabhängigen Web-Anwendung weiterentwickelt, die über VPN auch mobil erreichbar ist. Dadurch kann ich z. B. direkt im Urlaub die Tracks in die Datenbank aufnehmen und bei Bedarf nachbearbeiten.
 
-Die Anwendung befindet sich noch in einem frühen Entwicklungsstadium. Daher kann ich für die fehlerfreie Funktionsfähigkeit keine Garantie übernehmen. 
+Für die fehlerfreie Funktionsfähigkeit kann ich keine Garantie übernehmen.
 
 ## Lizenz
 

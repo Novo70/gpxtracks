@@ -4,7 +4,7 @@
 
 ## Einstieg und Betrieb
 
-- [Installation, Update und optionale Online-Dienste](INSTALLATION.md)
+- [Installation und optionale Online-Dienste](INSTALLATION.md) · [Update](INSTALLATION.md#update)
 - [Bedienung, Suche, eigene Angaben, Wegpunkte, Höhenprüfung und Track-Editor](BEDIENUNG.md)
 - [Lokale OpenStreetMap-Daten und Regionsverwaltung](OSM.md)
 - [Sicherung, GPX-Export und Wiederherstellung](SICHERUNG.md)
@@ -12,5 +12,6 @@
 
 ## Technische Referenz
 
+- [Architektur und Datenflüsse](ARCHITEKTUR.md) · [API für Trackliste und Details](ARCHITEKTUR.md#datenfluss)
 - [Datenbank und gespeicherte Einstellungen](DATENBANK.md)
 - [Optionales OSM-Kommandozeilenwerkzeug](OSM-PILOT.md)

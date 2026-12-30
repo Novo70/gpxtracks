@@ -1,27 +1,10 @@
 import React,{useEffect,useRef,useSyncExternalStore} from 'react'
 import {useMapEvents,Marker} from './MapLayers'
 import L from 'leaflet'
-import {atDistance,indexTrack,nearest,heightAt} from './trackPosition'
+import {nearest,heightAt} from './trackPosition'
 
 export const positionPin=L.divIcon({className:'position-pin',iconSize:[16,16]})
-export function positionStore(segments){
-  const lines=indexTrack(segments),listeners=new Set()
-  let state={pos:null,fixed:false},map
-  function update(pos,fixed=false){
-    state={pos,fixed:!!pos&&fixed}
-    listeners.forEach(f=>f())
-  }
-  return {
-    lines,subscribe:f=>{listeners.add(f);return ()=>listeners.delete(f)},read:()=>state,
-    attach:m=>{map=m},clear:()=>update(null),
-    show(pos,fix=false){if(fix||!state.fixed)update(pos,fix)},
-    profile(k,fix,zoom){
-      const p=atDistance(lines,k)
-      this.show(p,fix)
-      if(p&&zoom)map?.setView(p.center,Math.max(17,map.getZoom()+1))
-    }
-  }
-}
+export {positionStore} from './trackPosition'
 export function usePosition(cursor){
   return useSyncExternalStore(cursor.subscribe,cursor.read)
 }
@@ -41,7 +24,7 @@ export function PositionLayer({cursor}){
   })
   useEffect(()=>{
     pixels.current=null
-    cursor.attach(map)
+    cursor.attach(center=>map.setView(center,Math.max(17,map.getZoom()+1)))
     const escape=e=>{if(e.key==='Escape')cursor.clear()}
     window.addEventListener('keydown',escape)
     return ()=>{window.removeEventListener('keydown',escape);cursor.attach(null)}

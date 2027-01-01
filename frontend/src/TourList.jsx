@@ -1,5 +1,7 @@
 import React,{useEffect,useState} from 'react'
 import {tour,duration,timeLabel} from './filters.js'
+import {QualityBadges} from './QualityReview'
+import {qualityLabels,hoursFor} from './trackQuality.js'
 import {HeightBadge} from './HeightCheck'
 import {kind} from './Overview'
 import Icon from './Icon'
@@ -28,11 +30,11 @@ export function useGains(api,results,settings){
   return [values,failed]
 }
 const labels={from:'Von',to:'Bis',min:'Ab km',max:'Bis km',gainMin:'Aufstieg ab',gainMax:'Aufstieg bis',
-  Tags:'Stichwörter',anyTag:'ODER',rating:'Sterne ab',personal:'Angaben',unreviewed:'Ungeprüft',height:'Höhendaten'}
-const heights={warnings:'Messreihen',spikes:'Einzelwerte',all:'Auffälligkeiten',missing:'Lücken'}
+  Tags:'Stichwörter',anyTag:'ODER',rating:'Sterne ab',personal:'Angaben',unreviewed:'Ungeprüft',height:'Trackprüfung'}
+const heights={...qualityLabels,elevation:'Höhenauffälligkeiten',warnings:'Messreihen',spikes:'Einzelwerte',all:'Auffälligkeiten',missing:'Lücken'}
 export function Chips({values,remove,busy}){
   return <div className="chips">{Object.entries(values).filter(([,v])=>v).map(([k,v])=>{
-    const value=k==='height'?heights[v]:['from','to'].includes(k)?v.split('-').reverse().join('.'):v
+    const value=k==='height'?(heights[v]||'über '+hoursFor(v)+' h'):['from','to'].includes(k)?v.split('-').reverse().join('.'):v
     const label=['q','radius'].includes(k)?value:(labels[k]||k)+(v===true?'':' · '+value)
     return <button key={k} type="button" disabled={busy} onClick={()=>remove(k)} aria-label={label+' entfernen'}>{label} ×</button>
   })}</div>
@@ -44,7 +46,7 @@ export function TourList({list,gains,...props}){
     {list.map(t=><TourRow key={t.id} t={t} gain={gains[t.id]} {...props}/>)}
   </div>
 }
-function TourRow({t,gain,selected,open,busy,current,legend,link,showHeightBadges}){
+function TourRow({t,gain,selected,open,busy,current,legend,link,qualityFilter,showHeightBadges}){
     const linked=React.useSyncExternalStore(link.subscribe,()=>link.read()===t.id)
     const title=t.meta.Trackname||t.title
     const day=t.start?.slice(0,10)
@@ -64,7 +66,8 @@ function TourRow({t,gain,selected,open,busy,current,legend,link,showHeightBadges
         <span><Icon name="up" label="Höhengewinn"/>{gain===undefined?'…':gain===null?'–':gain+' m'}</span>
         <span><Icon name="clock" label="Dauer"/>{timeLabel(duration(t))}</span>
       </span>
-      <small>{[...new Set(Object.values(current(t)).map(p=>p.label).filter(Boolean))].join(' → ')}</small>
+      <small>{[...new Set(['origin','destination'].map(end=>current(t)[end]?.label).filter(Boolean))].join(' → ')}</small>
+      {showHeightBadges&&<QualityBadges track={t} filter={qualityFilter}/>}
       {showHeightBadges&&<HeightBadge check={t.height_check}/>}
     </button>
 }

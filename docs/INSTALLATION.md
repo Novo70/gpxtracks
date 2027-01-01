@@ -44,11 +44,11 @@ Voraussetzung ist Docker mit Compose auf dem NAS.
 ## Update
 
 1. Eine [SQLite-Sicherung herunterladen und prüfen](SICHERUNG.md). Bisherige Version, Projektname, Einbindungen und `.env` festhalten. Bei sehr alten Installationen vor dem Austausch die [Hinweise für ältere Versionen](#hinweise-beim-überspringen-älterer-versionen) beachten.
-2. Das Release-ZIP im bisherigen Projektordner entpacken, ohne eine weitere Ordnerebene anzulegen. Bei Git-Installation mit `git status --short` lokale Änderungen prüfen und sichern. Den zur gewünschten Release-Version gehörenden Tag wählen, hier für 1.5.0 nach Veröffentlichung des Tags.
+2. Das Release-ZIP im bisherigen Projektordner entpacken, ohne eine weitere Ordnerebene anzulegen. Bei Git-Installation mit `git status --short` lokale Änderungen prüfen und sichern. Den zur gewünschten Release-Version gehörenden Tag wählen, hier für 1.6.0 nach Veröffentlichung des Tags.
 
    ```bash
    git fetch origin --tags
-   git checkout --detach refs/tags/v1.5.0
+   git checkout --detach refs/tags/v1.6.0
    ```
 
    Bei einem Tag ist „detached HEAD“ normal. Wer einem Branch folgt, verwendet dort weiterhin `git pull --ff-only`.
@@ -63,15 +63,16 @@ Voraussetzung ist Docker mit Compose auf dem NAS.
 
 Die Daten liegen in `/data/archive.sqlite` im Volume `archive` mit Compose-Projektpräfix. Bei einem unerwartet leeren Archiv zuerst Projektname und Volume prüfen. `docker compose down -v` würde das Volume entfernen. Für die Rückkehr zu einer älteren Version deren passende Sicherung in einem separaten Volume prüfen.
 
-### Update auf 1.5.0
+### Update auf 1.6.0
 
-- gpxTracks aktualisiert das Datenbankschema automatisch. Die archivierten GPX-Dateien müssen nicht erneut importiert werden. Beim ersten Start ergänzt die Anwendung räumliche Suchgrenzen im Hintergrund. Die Umkreissuche funktioniert währenddessen bereits.
-- Unter **Protokoll** auf Fehler bei der Nachberechnung und auf deaktivierte Kartendienste achten. Die [Hinweise zur Fehlerbehebung](BEDIENUNG.md#ereignisprotokoll) erklären, wie du fehlerhafte Auswertungen wiederholst und alte Kartenwerte bereinigst.
-- Einen bearbeiteten Track mit Originaldatei, Bearbeitungsverlauf und persönlichen Wegpunkten prüfen. Beim ersten Aufruf der [3D-Ansicht](#optionale-3d-ansicht) den aktualisierten Anbieterhinweis beachten.
-- Für eigene API-Anwendungen die [Änderung der Trackliste](ARCHITEKTUR.md#datenfluss) berücksichtigen. Lange GPX-Texte werden über einen separaten Endpunkt geladen.
+- Beim ersten Start aktualisiert gpxTracks das Archiv auf Schema 4. Ein erneuter GPX-Import ist nicht erforderlich. Behalte die Sicherung vor dem Update für eine mögliche Rückkehr zur vorherigen Version.
+- Die [Trackprüfung](BEDIENUNG.md#trackauffälligkeiten-prüfen) ergänzt die neuen Hinweise lokal im Hintergrund. Bis zum Abschluss können weitere Treffer hinzukommen. Bisherige Höhenhinweise und Prüfmarkierungen bleiben erhalten. Fehler siehst du unter **Protokoll**.
+- Prüfe unter **Einstellungen → Aktivitäten** die [Höchstgeschwindigkeiten](BEDIENUNG.md#aktivitäten-verwalten). Änderungen wirken auch auf bereits importierte Tracks.
+- Prüfe bei einem bearbeiteten Track die Originaldatei, den Bearbeitungsverlauf und die Wegpunktzuordnungen. Für einen Betrieb ohne externe Abfragen beachte die [Hinweise zum Höhenmodell](#optionales-höhenmodell-im-trackeditor).
 
 ### Hinweise beim Überspringen älterer Versionen
 
+- **1.4.x oder älter** – Die räumlichen Suchgrenzen werden im Hintergrund ergänzt. Die Umkreissuche bleibt verfügbar. Prüfe das [Protokoll](BEDIENUNG.md#ereignisprotokoll) auf fehlerhafte Auswertungen und deaktivierte Karten. Eigene API-Anwendungen müssen [lange GPX-Texte separat abrufen](ARCHITEKTUR.md#datenfluss).
 - **1.3.0 oder älter** – Die bisherige Hintergrundkarte wird übernommen. Die Kartendarstellung prüfen und die Seite nach der Nachberechnung der OruxMaps-Texte neu laden.
 - **1.2.0 oder älter** – Vorhandene Wegpunkte gelten zunächst als aktiv. Sicherungen ohne Löschvormerkungen enthalten keinen Schutz vor dem Wiederimport früher gelöschter Tracks.
 - **1.1.0 oder älter** – Vor der ersten Bearbeitung die eigenen Angaben prüfen. Trackart und Verkehrsmittel werden nicht automatisch zugeordnet. Frühere Wetter- und Schwierigkeitsangaben erscheinen nur bei passenden Auswahlwerten. Beim Speichern, auch bei Mehrfachbearbeitung, entfallen nicht mehr unterstützte Werte. Die ursprüngliche Sicherung aufbewahren.
@@ -109,6 +110,10 @@ Bei älteren Archiven mit nur einer Kartenadresse übernimmt gpxTracks diese als
 MapLibre GL JS wird beim Frontend-Build lokal gebündelt. Beim Öffnen der 3D-Ansicht lädt der Browser das separate Modul und die Geländedaten. Beim ersten Aufruf bestätigst du den Hinweis mit **3D laden**. Dafür braucht der Browser WebGL 2 und Zugriff auf die jeweiligen Kartendienste. Ein zusätzlicher Container oder eine Datenbankmigration ist nicht erforderlich.
 
 Bei aktiver Satellitenvorlage verwendet die Ansicht MapTiler Terrain RGB v2 unabhängig von der gewählten Hintergrundkarte. Diese Abrufe können das Kontingent belasten. Ohne aktive Satellitenvorlage ist kein Schlüssel erforderlich. Dann kommen die [Höhendaten von Mapzen](https://registry.opendata.aws/terrain-tiles/) über Amazon S3. Der Browser übermittelt dabei IP-Adresse und angeforderte Kacheln. Auch eigene HTTPS-XYZ-Karten können in 3D verwendet werden, sofern der Anbieter Kachelabrufe für WebGL (CORS) zulässt. Wenn die Karte nicht geladen werden kann, einen anderen Dienst wählen oder die Hintergrundkarte ausschalten. Der separate Höhendienst bleibt dabei aktiv. Sind alle Karten deaktiviert, wird auch die 3D-Ansicht nicht geladen.
+
+### Optionales Höhenmodell im Trackeditor
+
+Für **Höhenmodell anwenden** und **Höhenmodell verwenden** lädt der Browser Mapzen Terrain Tiles von Amazon S3. Das gilt auch bei deaktivierter Hintergrundkarte, bei **Nur lokal** und mit eingerichtetem MapTiler-Schlüssel. Die [Bedienungsanleitung](BEDIENUNG.md#aufzeichnungslücke-schließen) beschreibt die übertragenen Daten und die Grenzen der Höhenschätzung. Ohne diese Abrufe kannst du weiterhin linear interpolieren oder Höhen von Hand setzen.
 
 ## Start prüfen
 

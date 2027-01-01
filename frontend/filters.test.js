@@ -1,6 +1,7 @@
+import {editorPosition,findings} from './src/trackQuality.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {matches,heightFilterActive,invalidRange,searchParams,tour} from './src/filters.js'
+import {matches,outsideOSM,enteringCoverage,heightFilterActive,invalidRange,searchParams,tour} from './src/filters.js'
 
 const track={km:12,start:'2025-03-01T22:00:00Z',meta:{
   Trackname:'Runde',Aktivität:'Wandern',Schwierigkeit:'Leicht',
@@ -105,4 +106,91 @@ test('Automatische Tourenform bleibt von eigenen Angaben unabhängig',()=>{
   assert.equal(tour({...item,loop:null}),'')
   assert.equal(tour({...item,meta:{Tourenform:'Hin- und Rückweg'}}),'Hin- und Rückweg')
   assert.deepEqual(item.meta,{})
+})
+
+test('Prüfstatus gilt je Art, Höhenhinweise bleiben eigenständig',()=>{
+  const quality={distance:{value:700,reviewed:true},pause:{value:601}}
+  const t={...track,height_check:{warnings:1,reviewed:true,quality}}
+  assert.ok(matches(t,{unreviewed:true}))
+  assert.ok(matches(t,{height:'pause',unreviewed:true}))
+  for(const height of ['distance','warnings','elevation']){
+    assert.ok(matches(t,{height}))
+    assert.ok(!matches(t,{height,unreviewed:true}))
+  }
+  assert.ok(!matches(t,{height:'pause',Tags:'Meer'}))
+})
+
+test('Geschwindigkeit berücksichtigt die aktuelle Aktivität, Dauer die gewählte Grenze',()=>{
+  const quality={speed:{value:50},change:{candidates:[{value:61,segment:0,point:5}]},duration:{value:43200}}
+  const t={...track,activity:'Umbenannt',max_speed:15,height_check:{quality}}
+  assert.ok(matches(t,{height:'speed'}))
+  assert.ok(matches(t,{height:'change'}))
+  assert.ok(!matches(t,{height:'duration:12'}))
+  assert.ok(matches(t,{height:'duration:8'}))
+  assert.ok(matches({...t,activity:'',max_speed:8},{height:'change'}))
+  for(const max_speed of [null,61,90]){
+    assert.ok(!matches({...t,max_speed},{height:'all'}))
+  }
+})
+
+test('Punktabstand öffnet den Punkt vor der Lücke, auch am Segmentende',()=>{
+  const segments=[[[0,0],[1,1]],[[2,2],[3,3],[4,4]]]
+  assert.deepEqual(editorPosition({kind:'distance',segment:1,point:2},segments),{segment:1,point:1})
+  assert.deepEqual(editorPosition({kind:'distance',segment:0,point:1},segments),{segment:0,point:0})
+  for(const kind of ['pause','speed','change','outlier']){
+    assert.deepEqual(editorPosition({kind,segment:1,point:2},segments),{segment:1,point:2})
+  }
+  for(const item of [{kind:'distance',segment:0,point:0},{kind:'distance',segment:0,point:2},{kind:'duration'},{kind:'distance',segment:3,point:1}]){
+    assert.equal(editorPosition(item,segments),null)
+  }
+})
+
+test('Erster passender Tempowechsel folgt der Grenze und führt zum Trennpunkt',()=>{
+  const change={candidates:[{segment:0,point:20,value:40},{segment:0,point:32,value:95}]}
+  const t={...track,height_check:{quality:{change}}}
+  const segments=[Array.from({length:40},()=>[0,0])]
+  for(const [max_speed,point] of [[15,20],[40,32],[90,32],[10,20]]){
+    const [item]=findings({...t,max_speed})
+    assert.deepEqual(editorPosition(item,segments),{segment:0,point})
+    assert.equal(item.value,point===20?40:95)
+  }
+  for(const max_speed of [95,null])assert.deepEqual(findings({...t,max_speed}),[])
+  change.reviewed=true
+  assert.ok(!matches({...t,max_speed:15},{height:'change',unreviewed:true}))
+})
+
+test('Bearbeitungsfilter richtet sich nach der GPX-Fassung, unabhängig von eigenen Angaben',()=>{
+  for(const edited of [0,1]){
+    for(const meta of [track.meta,{}]){
+      const t={...track,edited,meta}
+      assert.equal(matches(t,{personal:'Bearbeitete Tracks'}),!!edited)
+      assert.equal(matches(t,{personal:'Unbearbeitete Tracks'}),!edited)
+      assert.equal(matches(t,{personal:'Bearbeitete Tracks',min:'20'}),false)
+    }
+  }
+})
+
+test('OSM-Filter findet nur bestätigte Lücken und berücksichtigt aktualisierte Ortsdaten',()=>{
+  const f={personal:outsideOSM}
+  const partial={...track,locations:{osm_outside:true}}
+  assert.ok(matches(partial,f))
+  assert.ok(!matches(partial,{...f,min:'15'}))
+  assert.ok(!matches(track,f))
+  assert.ok(!matches(partial,f,null,{}))
+  assert.ok(!matches(partial,f,null,{osm_outside:false}))
+  assert.ok(matches(track,f,null,{osm_outside:true}))
+  assert.ok(matches(track,{}))
+})
+
+test('Wechsel zum Regionsfilter erfordert eine neue Abfrage trotz unverändertem Suchtext',()=>{
+  const coverage={personal:outsideOSM}
+  assert.equal(enteringCoverage(coverage,{}),true)
+  assert.equal(enteringCoverage(coverage,{personal:'Bearbeitete Tracks'}),true)
+  assert.equal(enteringCoverage({...coverage,min:'5'},coverage),false)
+  assert.equal(enteringCoverage({},coverage),false)
+  // After reindexing all previous matches must disappear until confirmed again.
+  const previous={...track,locations:{osm_outside:true}}
+  assert.ok(matches(previous,coverage))
+  assert.ok(!matches(previous,coverage,null,{}))
+  assert.ok(!matches(previous,coverage,null,{osm_outside:false}))
 })

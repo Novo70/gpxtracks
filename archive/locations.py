@@ -39,13 +39,24 @@ def snapshot(c):
     paused = limit and limit[0] > time.time() + 5
     cache = {r['point']: r for r in c.execute('SELECT * FROM locality WHERE zoom=10 AND provider=?', (provider,))}
     local = params['osm_mode']!='online'
-    ends_by_track = {k:json.loads(raw)['ends'] if not error else None for k,raw,error in
-                     c.execute('SELECT id,result,error FROM osm_track')} if local else {}
+    ends_by_track = {}
+    outside = {}
+    if local:
+        for key,raw,error in c.execute('SELECT id,result,error FROM osm_track'):
+            if error:
+                ends_by_track[key] = None
+                continue
+            data = json.loads(raw)
+            ends_by_track[key] = data['ends']
+            if data.get('missing') is not None:
+                outside[key] = data['missing'] > 0
     result = {}
     for track in c.execute('''SELECT t.id,t.location_edits,e.origin,e.destination
                               FROM tracks t LEFT JOIN track_ends e ON e.id=t.id'''):
         edits = json.loads(track['location_edits'])
         ends = result[track['id']] = {}
+        if track['id'] in outside:
+            ends['osm_outside'] = outside[track['id']]
         for end in ENDS:
             row = cache.get(track[end])
             auto = {k: row[k] for k in FIELDS if row and row[k]}

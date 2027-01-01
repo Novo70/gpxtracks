@@ -1,4 +1,4 @@
-"""Persistent elevation findings for immutable, content-addressed tracks."""
+"""Persistent track checks and cached elevation gains."""
 from contextlib import closing
 import hashlib
 import logging
@@ -8,7 +8,7 @@ import sqlite3
 
 from fastapi import HTTPException
 
-from . import core, elevation, events, settings
+from . import track_quality, core, elevation, events, settings
 
 # Bump only when the rules for findings change, not for plot settings.
 VERSION = 1
@@ -16,19 +16,26 @@ VERSION = 1
 
 def init():
     with core.db() as c:
+        # Recover old rows where a failed supplementary check flagged valid heights.
+        c.execute('''UPDATE height_check SET failed=0,quality=NULL WHERE failed=1
+                     AND (reviewed OR spikes OR warnings OR missing OR empty)''')
         c.execute('DELETE FROM height_check WHERE version<>? OR failed=1', (VERSION,))
+        rows = c.execute('SELECT track_id,quality FROM height_check WHERE quality IS NOT NULL')
+        invalid = [(key,) for key, raw in rows if track_quality.decode(raw) is None]
+        c.executemany('UPDATE height_check SET quality=NULL WHERE track_id=?', invalid)
 
 
 def analyze(raw):
-    runs, _, missing = elevation.samples(raw)
+    segment, result = track_quality.measure()
+    runs, _, missing = elevation.samples(raw, on_segment=segment)
     _, spikes, warnings = elevation.inspect_runs(runs)
-    return spikes, len(warnings), missing, int(not runs)
+    return spikes, len(warnings), missing, int(not runs), result()
 
 
 def backfill(stop):
     with core.db() as c:
         ids = [row[0] for row in c.execute('''SELECT id FROM tracks
-            WHERE NOT EXISTS (SELECT 1 FROM height_check WHERE track_id=tracks.id)''')]
+            WHERE NOT EXISTS (SELECT 1 FROM height_check WHERE track_id=tracks.id AND quality IS NOT NULL)''')]
     for key in ids:
         if stop.is_set():
             return
@@ -40,17 +47,19 @@ def backfill(stop):
             values = analyze(row[0])
             failed = 0
         except Exception:
-            logging.exception('Höhendaten konnten nicht geprüft werden')
-            events.record('Track','Höhenprüfung fehlgeschlagen. Neuer Versuch beim nächsten Start.',
+            logging.exception('Trackdaten konnten nicht geprüft werden')
+            events.record('Track','Trackprüfung fehlgeschlagen. Neuer Versuch beim nächsten Start.',
                           'Fehler',track_id=key)
-            values = (0,0,0,0)
+            values = (0,0,0,0,'{}')
             failed = 1
         with core.db() as c:
             c.execute('BEGIN IMMEDIATE')
             if not c.execute('SELECT 1 FROM tracks WHERE id=? AND coalesce(edited,original)=?',(key,row[0])).fetchone():
                 continue
-            c.execute('''INSERT OR IGNORE INTO height_check
-                (track_id,version,spikes,warnings,missing,empty,failed) VALUES (?,?,?,?,?,?,?)''',
+            c.execute('''INSERT INTO height_check
+                (track_id,version,spikes,warnings,missing,empty,quality,failed) VALUES (?,?,?,?,?,?,?,?)
+                ON CONFLICT(track_id) DO UPDATE SET quality=excluded.quality
+                WHERE height_check.quality IS NULL''',
                 (key,VERSION,*values,failed))
 
 
@@ -182,7 +191,9 @@ def run(stop, wake):
 def snapshot(c):
     return {row['track_id']: dict(spikes=row['spikes'],warnings=row['warnings'],
             missing=row['missing'],empty=bool(row['empty']),reviewed=bool(row['reviewed']),
-            failed=bool(row['failed'])) for row in c.execute('SELECT * FROM height_check')}
+            failed=bool(row['failed']), quality_pending=row['quality'] is None,
+            quality_failed=row['quality']=='{}', quality=track_quality.decode(row['quality']) or {})
+            for row in c.execute('SELECT * FROM height_check')}
 
 
 def review(key, reviewed):

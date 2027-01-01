@@ -158,7 +158,7 @@ def extrema(runs, excluded):
     return dict(low=low[1],low_km=low[0],high=high[1],high_km=high[0],excluded=excluded)
 
 
-def samples(raw, origins=None, times=None):
+def samples(raw, origins=None, times=None, on_segment=None):
     distance = 0.0
     runs = []
     missing = 0
@@ -170,12 +170,21 @@ def samples(raw, origins=None, times=None):
             continue
         # The geometry API omits empty segments but includes points without height.
         segment_id += 1
-        if times is not None:
-            times.append([(p.findtext('{*}time') or '').strip() or None for p in points])
+        if times is not None or on_segment:
+            stamps = [(p.findtext('{*}time') or '').strip() or None for p in points]
+            if times is not None:
+                times.append(stamps)
+        if on_segment:
+            coords, lengths = [], []
         for index, point in enumerate(points):
             here = coord(point.get('lat'), point.get('lon'))
+            if on_segment:
+                coords.append(here)
             if last is not None:
-                distance += R * arc(last, here)
+                leg = R * arc(last, here)
+                distance += leg
+                if on_segment:
+                    lengths.append(1000 * leg)
             last = here
             try:
                 height = float(point.findtext('{*}ele', ''))
@@ -191,6 +200,8 @@ def samples(raw, origins=None, times=None):
                     origins.append((segment_id,index))
             previous = height
             runs[-1].append((distance, height))
+        if on_segment:
+            on_segment(segment_id, coords, stamps, lengths)
     return runs, distance, missing
 
 

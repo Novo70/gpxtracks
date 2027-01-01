@@ -25,6 +25,8 @@
 .activity-row input[type=color]{width:44px;height:36px;padding:3px}
 .activity-row input:not([type]){flex:1 1 155px}
 .activity-row select{width:72px}
+.activity-row .activity-speed{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.activity-row .activity-speed input{width:6rem}
 .activity-row label,.activity-row input,.activity-row select{margin:0}
 .activity-row span{display:flex;gap:3px;margin-left:auto}
 .activity-row button{padding:5px 9px;font-size:.88rem}

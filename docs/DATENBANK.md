@@ -1,8 +1,8 @@
 # SQLite-Datenbank
 
-Im Docker-Betrieb liegt die Datenbank unter `/data/archive.sqlite` im Volume `archive`. [migrations.py](../archive/migrations.py) verwaltet alle Schemaänderungen des Archivs. SQLite speichert den letzten abgeschlossenen Schritt in `PRAGMA user_version`. Die Schritte 1 und 2 übernehmen unversionierte Archive und ergänzen den räumlichen Vorfilter. Schritt 3 übernimmt `provider_error`, bereinigt alte Parameter und Overpass-Daten und ergänzt die Fehlerverwaltung der Auswertungen. Die bisherige Marke `center_lat_version` wird als `spatial_bounds_version` übernommen. Die regionalen OSM-Indizes und der separate Höhen-Cache werden getrennt verwaltet.
+Im Docker-Betrieb liegt die Datenbank unter `/data/archive.sqlite` im Volume `archive`. [migrations.py](../archive/migrations.py) verwaltet alle Schemaänderungen des Archivs. SQLite speichert den letzten abgeschlossenen Schritt in `PRAGMA user_version`. Die Schritte 1 und 2 übernehmen unversionierte Archive und ergänzen den räumlichen Vorfilter. Schritt 3 übernimmt `provider_error`, bereinigt alte Parameter und Overpass-Daten und ergänzt die Fehlerverwaltung der Auswertungen. Die bisherige Marke `center_lat_version` wird als `spatial_bounds_version` übernommen. Schritt 4 ergänzt `height_check.quality`. Die regionalen OSM-Indizes und der separate Höhen-Cache werden getrennt verwaltet.
 
-Die Tabelle `parameter` (Zeile mit `name = activities`) enthält den geordneten Aktivitätskatalog als JSON mit stabilen IDs, Symbolen, Farben, Status, Anzeige der Schwierigkeit, Importvorgabe und Versionsnummer. Bis zur ersten Anpassung gelten die Vorgaben aus [metadata.py](../archive/metadata.py). Bei der Mehrfachbearbeitung werden alle Trackrevisionen in einer gemeinsamen Transaktion geprüft. Die Stichwortliste wird vor der Längenprüfung (2.000 Zeichen einschließlich Trennzeichen) normalisiert und dedupliziert. Notizen sind auf 10.000 Zeichen begrenzt.
+Die Tabelle `parameter` (Zeile mit `name = activities`) enthält den geordneten Aktivitätskatalog als JSON mit stabilen IDs, Symbolen, Farben, Status, Anzeige der Schwierigkeit, optionaler Höchstgeschwindigkeit (`max_speed` in km/h), Importvorgabe und Versionsnummer. Bei älteren Katalogen werden fehlende Geschwindigkeitsgrenzen anhand der Aktivitäts-ID ergänzt. Explizites `null` schaltet die Geschwindigkeitsprüfungen für diese Aktivität aus. Bis zur ersten Anpassung gelten die Vorgaben aus [metadata.py](../archive/metadata.py). Bei der Mehrfachbearbeitung werden alle Trackrevisionen in einer gemeinsamen Transaktion geprüft. Die Stichwortliste wird vor der Längenprüfung (2.000 Zeichen einschließlich Trennzeichen) normalisiert und dedupliziert. Notizen sind auf 10.000 Zeichen begrenzt.
 
 Bei der Übernahme älterer Archive bleiben frühere Metadaten zunächst in `tracks.meta` gespeichert. Nicht unterstützte Felder bzw. Auswahlwerte werden beim Lesen ausgeblendet und beim nächsten Speichern eigener Angaben (auch als Mehrfachbearbeitung) entfernt. Die vorherige SQLite-Sicherung ermöglicht bei Bedarf die Auswertung der alten Werte.
 
@@ -41,6 +41,8 @@ Dauerhafte Löschvormerkung: `id` (SHA-256 der Original-GPX-Datei, Primärschlü
 
 ## `track_edits`
 
+Beim Teilen wird der erste Abschnitt als Bearbeitung abgelegt. Die beim Teilen erzeugte GPX-Datei mit dem gewählten Namen ist das Original des zweiten Tracks. Ihr Inhalt bestimmt dessen Track-ID. Beide Änderungen und die Zuordnung der Wegpunkte erfolgen in einer SQLite-Transaktion. Doppelte oder zuvor gelöschte Dateien führen zum Abbruch. Es gibt keine dauerhafte Verknüpfung zwischen den Teilen.
+
 Der [Punkteditor](../archive/track_editor.py) speichert jeden Bearbeitungsstand unter dem zusammengesetzten Primärschlüssel `(id, revision)`.
 
 | Spalte | SQLite-Typ | Bedeutung |
@@ -51,7 +53,7 @@ Der [Punkteditor](../archive/track_editor.py) speichert jeden Bearbeitungsstand 
 | `summary` | TEXT | Zusammenfassung der Änderungen für den Verlauf. |
 | `points` | BLOB | Mit zlib komprimierter JSON-Stand der Trackpunkte. |
 
-Jeder Originalpunkt referenziert sein nichtleeres Segment und seine Position im Import. Verschobene Punkte behalten die Referenz, die Messzeit und ihre GPX-Erweiterungen. Ergänzungen haben keine Originalposition. Bei geschätzter Zeit steht im Punkt zusätzlich `estimated` auf `true`. Die Sicherung enthält alle Stände. Das Zurücknehmen entfernt den letzten Stand, das Zurücksetzen den gesamten Verlauf des Tracks.
+Jeder Originalpunkt referenziert sein nichtleeres Segment und seine Position im Import. Verschobene Punkte behalten die Referenz, die Messzeit und ihre GPX-Erweiterungen. Ergänzungen haben keine Originalposition. Bei geschätzter Zeit steht im Punkt zusätzlich `estimated` auf `true`. Eine aus dem Geländemodell übernommene Höhe trägt die Markierung `terrain: true`. Die bearbeitete GPX nennt die Modellquelle in `src` und erhält eine bereits vorhandene Quellenangabe. Die Sicherung enthält alle Stände. Das Zurücknehmen entfernt den letzten Stand, das Zurücksetzen den gesamten Verlauf des Tracks.
 
 Die aktive GPX, Geometrie, Zeiten, Länge, Start-Ziel-Abstand, Höhenprüfung und Revision werden in einer Transaktion aktualisiert. Der Prüfstatus wird dabei zurückgesetzt. Neu gesetzte Endpunkte ohne Zeit haben NULL als Zeitwert. Bei geänderter Geometrie werden Kartenvorschau und Endkoordinaten ersetzt sowie streckenbezogene Orts- und POI-Ergebnisse verworfen. Gemeinsam verwendete Orts- und Gebietsdaten bleiben erhalten. Die Dublettenprüfung verwendet weiterhin den Hash des Imports.
 
@@ -79,7 +81,9 @@ Die Parameter `backup_path`, `backup_db`, `backup_gpx`, `backup_suffix`, `backup
 
 Die [Höhenprüfung](../archive/height_checks.py) speichert pro unveränderlicher Track-ID die Regelversion, die Anzahl korrigierter Einzelwerte (`spikes`), auffälliger Abschnitte (`warnings`) und fehlender Höhen (`missing`). `empty` kennzeichnet Tracks ohne gültige Höhe. `reviewed` hält die manuelle Prüfung unabhängig von den Zusatzdaten fest. Die SQLite-Sicherung enthält auch diesen Status.
 
-Fehlende Einträge werden beim Start und nach Importen ergänzt. Bei einem Neustart werden fehlgeschlagene Prüfungen (`failed`) wiederholt. Eine geänderte Regelversion macht die bisherigen Ergebnisse einschließlich Prüfstatus ungültig. Änderungen der Glättungsstrecke und der Mindesthöhenänderung beeinflussen die Prüfung nicht.
+Die optionale Spalte `quality` enthält ein versioniertes JSON-Objekt. Es speichert je Art die Prüfmarkierung und Messwerte mit gegebenenfalls nullbasierten Segment- und Punktindizes. Für Geschwindigkeitswechsel enthält `change.candidates` ab Regelversion 3 den ersten bestätigten Wechsel und danach nur neue Höchstwerte des anhaltenden Tempos in zeitlicher Reihenfolge. Die Anzeige wählt den ersten Wert über der aktuellen Grenze. Für andere Arten genügt ein Messwert. Die Auswertung vergleicht ungerundete Werte, bei Gleichstand bleibt die frühere Stelle erhalten. Bei ausstehender Zusatzprüfung ist `quality` NULL, nach einem Fehler steht dort `{}` bis zum nächsten Start. Bestehende Höhendaten einschließlich Prüfstatus bleiben dabei erhalten. Dauer, Spitzengeschwindigkeit und Mindesttempo des auffälligen schnellen Abschnitts sind Messwerte, über deren Anzeige der aktuelle Filter bzw. die Aktivität entscheidet. Änderungen der Aktivität erfordern keine erneute GPX-Analyse. Bei geänderten Messregeln `track_quality.VERSION` erhöhen. Der Dienst ersetzt dann nur die Zusatzbefunde und behält die Höhenmarkierung. Beim Speichern, Rückgängigmachen oder Zurücksetzen im Punkteditor werden alle Ergebnisse samt Prüfstatus neu aufgebaut.
+
+Fehlende Einträge werden beim Start und nach Importen ergänzt. Bei einem Neustart werden fehlgeschlagene Prüfungen (`failed`) wiederholt. Eine geänderte Höhenregelversion macht die bisherigen Ergebnisse einschließlich Prüfstatus ungültig. Änderungen der Glättungsstrecke und der Mindesthöhenänderung beeinflussen die Prüfung nicht.
 
 ## `parameter`
 

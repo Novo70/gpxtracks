@@ -2,6 +2,24 @@
 
 ## Unveröffentlicht
 
+## 1.6.0 – 2027-01-01
+
+### Trackprüfung und Suche
+
+- Die Trackprüfung erkennt jetzt auch GPS-Ausreißer, große Punktabstände, Zeitlücken, lange Aufzeichnungen, hohe Geschwindigkeiten und anhaltende Geschwindigkeitswechsel. Hinweise lassen sich je Art als geprüft markieren und direkt an der Fundstelle im Editor öffnen.
+- Unter **Einstellungen → Aktivitäten** lässt sich die Höchstgeschwindigkeit je Aktivität festlegen. Bei Tracks ohne Aktivität gilt die niedrigste eingetragene Grenze. Bei einem Tempowechsel zeigt der Editor den Beginn der ersten passenden schnellen Phase.
+- Unter **Weitere Filter → Eigene Angaben** kannst du bearbeitete und unbearbeitete Tracks auswählen. Im lokalen und hybriden Betrieb findest du dort auch Tracks, die ganz oder teilweise außerhalb installierter OSM-Regionen liegen. Der Filter aktualisiert die Abdeckung automatisch.
+
+### Trackeditor
+
+- Eine Aufzeichnung lässt sich am ausgewählten Punkt in zwei eigenständige Tracks teilen. Die Vorschau zeigt Länge und Dauer beider Teile. Namen und Aktivitäten kannst du getrennt vergeben. Beim Rückgängigmachen bleibt Teil 2 erhalten.
+- **Lücke schließen** rekonstruiert fehlende Abschnitte zwischen vorhandenen Punkten. Bei einem großen Punktabstand führt die Trackprüfung direkt zum Anfang der Lücke. **Ergänzen** verlängert den Anfang oder das Ende eines Segments.
+- Für beide Werkzeuge und für bereits vorhandene Punkte kannst du Höhen aus dem Geländemodell übernehmen. Der Browser lädt dafür Mapzen-Höhenkacheln von AWS. Bei einer bestehenden Auswahl bleiben Punktzahl, Positionen und Zeiten unverändert.
+
+### Update
+
+- Das Archiv wird automatisch auf Schema 4 aktualisiert. Die neuen Prüfungen laufen beim ersten Start lokal im Hintergrund. Bisherige Höhenhinweise und ihr Prüfstatus bleiben erhalten. Siehe [Update-Anleitung](docs/INSTALLATION.md#update).
+
 ## 1.5.0 – 2026-12-30
 
 ### Karte und Bedienung

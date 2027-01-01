@@ -85,3 +85,17 @@ class HeightCheckTests(unittest.TestCase):
             for track_id,status in [(key,409),('unknown',404)]:
                 result = client.post('/api/tracks/'+track_id+'/height-review',json=True,headers=H)
                 self.assertEqual(result.status_code,status)
+
+    def test_quality_review_endpoint(self):
+        raw = gpx([200,350,200]).replace(b'0.0001', b'0.01')
+        _, key = core.ingest('jump.gpx',raw)
+        height_checks.backfill(threading.Event())
+        with TestClient(app) as client:
+            url = '/api/tracks/'+key+'/quality-review'
+            data = dict(kind='outlier',revision=0,reviewed=True)
+            self.assertEqual(client.post(url,json=data).status_code,403)
+            self.assertEqual(client.post(url,json=dict(data,kind='other'),headers=H).status_code,422)
+            self.assertEqual(client.post(url,json=data,headers=H).status_code,200)
+            check = client.get('/api/height-checks').json()[key]
+            self.assertTrue(check['quality']['outlier']['reviewed'])
+            self.assertFalse(check['reviewed'])

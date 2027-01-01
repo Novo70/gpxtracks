@@ -1,6 +1,6 @@
 import {useState,useEffect} from 'react'
 import L from 'leaflet'
-import {invalidRange,searchParams} from './filters.js'
+import {invalidRange,searchParams,enteringCoverage} from './filters.js'
 
 export function useTrackFilters(settings){
   const [query,setQ]=useState(''),[point,setPoint]=useState(''),[radius,setR]=useState(15),[pick,setPick]=useState(false),[filter,setFilter]=useState('')
@@ -32,7 +32,8 @@ export default function useTrackSearch(filters,refresh,select,paused){
   useEffect(()=>{
     setSearchError('');setSearching(false)
     if(paused||invalid)return
-    if(target===filter&&!notesChanged){
+    const coverageChanged=enteringCoverage(draft,applied)
+    if(target===filter&&!notesChanged&&!coverageChanged){
       if(draft!==applied){apply(draft);select('')}
       return
     }
@@ -44,7 +45,10 @@ export default function useTrackSearch(filters,refresh,select,paused){
         await refresh(target,draft,false,signal)
         if(signal.aborted)return
         setNotesChanged(false)
-        if(target===filter)return
+        if(target===filter){
+          if(coverageChanged)select('')
+          return
+        }
         select('')
         setFocus(valid?{bounds:L.latLng(coords).toBounds(Number(radius)*2000)}:null)
         setAppliedRadius(valid?(place||point)+' · '+Number(radius).toLocaleString('de-DE')+' km':'')

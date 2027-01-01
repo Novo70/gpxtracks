@@ -2,7 +2,7 @@ import React,{useState} from 'react'
 import {preset,selection,sources} from './basemaps'
 import {credits} from './credits'
 import Icon from './Icon'
-import {savedNotice,resetNotice} from './terrainNotice'
+import {savedNotice,resetNotice,rangeNoticeAccepted,resetRangeNotice} from './terrainNotice'
 import './basemaps.css'
 
 const storage='gpx.basemap'
@@ -35,6 +35,7 @@ export function MapPicker({maps}){
 
 export function MapSettings({values,set}){
   const [notice,setNotice]=useState(()=>savedNotice())
+  const [rangeNotice,setRangeNotice]=useState(()=>rangeNoticeAccepted())
   const items=sources(values)
   const first=items.find(p=>p.enabled)
   function save(list){set({...values,basemaps:JSON.stringify(list)})}
@@ -68,6 +69,7 @@ export function MapSettings({values,set}){
       <button type="button" disabled={items.length>=16} onClick={()=>save([...items,{id:uniqueId(),name:'',url:'',credit:'',enabled:true,zoom:19,key:''}])}>+ Eigene Karte</button>
     </div>
     {notice&&<div className="source-row"><button type="button" onClick={()=>{if(resetNotice())setNotice('')}}>3D-Hinweis wieder anzeigen</button><small>Gilt für diesen Browser.</small></div>}
+    {rangeNotice&&<div className="source-row"><button type="button" onClick={()=>{if(resetRangeNotice())setRangeNotice(false)}}>Höhenmodell-Hinweis wieder anzeigen</button><small>Gilt für diesen Browser.</small></div>}
     <small>Die Auswahl am Ebenensymbol gilt für diesen Browser und hat Vorrang vor dem Standard. Nur die gewählte Quelle erhält Anfragen für den Kartenausschnitt.</small>
   </div>
 }

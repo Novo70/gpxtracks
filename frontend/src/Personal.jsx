@@ -1,5 +1,5 @@
 import React,{useId,useState,useRef,useLayoutEffect} from 'react'
-import {tags,tour} from './filters'
+import {tags,tour,outsideOSM} from './filters'
 import {fields} from './trackEdit'
 import Icon from './Icon'
 import './personal.css'
@@ -25,6 +25,7 @@ export function Activities({value,set,tracks}){
       {items.filter(a=>a.enabled).map(a=><option key={a.id} value={a.id}>{a.icon} {a.name}</option>)}
     </select></label>
     <small>Deaktivierte Aktivitäten bleiben bei zugeordneten Tracks erhalten. Die Farbe gilt für die Übersichtskarte.</small>
+    <small>Ein leeres Tempolimit schaltet beide Geschwindigkeitsprüfungen für diese Aktivität aus. Ohne zugeordnete Aktivität gilt der niedrigste eingetragene Wert.</small>
     {items.map((a,i)=>{
       const count=tracks.filter(t=>t.meta.Aktivität===a.id).length
       const change=patch=>update(items.map(row=>row===a?{...row,...patch}:row))
@@ -34,6 +35,10 @@ export function Activities({value,set,tracks}){
         <input aria-label={'Farbe für '+a.name} type="color" value={a.color} onChange={e=>change({color:e.target.value})}/>
         <input aria-label={'Aktivität '+(i+1)} placeholder="Bezeichnung" required maxLength={60} value={a.name} onChange={e=>change({name:e.target.value})}/>
         <small>{count} Tracks</small>
+        <label className="activity-speed">Höchstgeschwindigkeit (km/h)
+          <input type="number" step="any" min="0" placeholder="Aus" value={a.max_speed??''}
+            onChange={e=>change({max_speed:e.target.value===''?null:e.target.valueAsNumber})}/>
+        </label>
         <label><input type="checkbox" checked={a.enabled} onChange={e=>change({enabled:e.target.checked})}/> Aktiv</label>
         <label><input type="checkbox" checked={a.difficulty} onChange={e=>change({difficulty:e.target.checked})}/> Schwierigkeit</label>
         <span>
@@ -43,7 +48,7 @@ export function Activities({value,set,tracks}){
         </span>
       </div>
     })}
-    <button type="button" disabled={items.length>=100} onClick={()=>update([...items,{id:crypto.getRandomValues(new Uint32Array(4)).join('-'),name:'',icon:'•',color:'#1764a5',enabled:true,difficulty:true}])}>+ Aktivität hinzufügen</button>
+    <button type="button" disabled={items.length>=100} onClick={()=>update([...items,{id:crypto.getRandomValues(new Uint32Array(4)).join('-'),name:'',icon:'•',color:'#1764a5',enabled:true,difficulty:true,max_speed:null}])}>+ Aktivität hinzufügen</button>
   </>
 }
 
@@ -122,7 +127,7 @@ export function PersonalView({track,items}){
   </div>)}</dl>
 }
 
-export function PersonalFilters({values,tracks,items,set}){
+export function PersonalFilters({values,tracks,items,set,localOSM}){
   const change=k=>v=>set({...values,[k]:v})
   return <>
     <div className="pair personal-filters">
@@ -135,7 +140,7 @@ export function PersonalFilters({values,tracks,items,set}){
     </div>
     <Keywords value={values.Tags} set={change('Tags')} tracks={tracks}/>
     {tags(values.Tags).length>1&&<label><input type="checkbox" checked={!!values.anyTag} onChange={e=>change('anyTag')(e.target.checked)}/> Mindestens ein Stichwort (ODER)</label>}
-    <Choices title="Eigene Angaben" options={['Ohne Aktivität','Ohne Bewertung','Ohne eigenen Tracknamen','Ohne eigene Angaben','Mit Notizen']}
+    <Choices title="Eigene Angaben" options={['Ohne Aktivität','Ohne Bewertung','Ohne eigenen Tracknamen','Ohne eigene Angaben','Mit Notizen','Bearbeitete Tracks','Unbearbeitete Tracks',...(localOSM?[outsideOSM]:[])]}
       value={values.personal} set={change('personal')} empty="Alle"/>
   </>
 }

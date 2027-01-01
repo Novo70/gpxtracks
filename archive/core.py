@@ -108,6 +108,13 @@ def ingest(name, raw, reimport=False):
             return 'bereits vorhanden', key
         if not reimport and c.execute('SELECT 1 FROM deleted_tracks WHERE id=?',(key,)).fetchone():
             return 'zuvor gelöscht', key
+    values = prepare_import(name, raw)
+    with db() as c:
+        c.execute('BEGIN IMMEDIATE')
+        return insert_import(c, key, values, reimport), key
+
+
+def prepare_import(name, raw):
     root = gpx_xml.parse(raw)
     if root.tag.split('}')[-1] != 'gpx':
         raise ValueError('Kein GPX-Dokument')
@@ -126,21 +133,25 @@ def ingest(name, raw, reimport=False):
     km = R*sum(arc(a,b) for s in segs for a,b in zip(s,s[1:]))
     derived = extractors.evaluate(root, segs)
     title = root.findtext('./{*}trk/{*}name') or Path(name).stem
-    with db() as c:
-        c.execute('BEGIN IMMEDIATE')
-        if c.execute('SELECT 1 FROM tracks WHERE id=?',(key,)).fetchone():
-            return 'bereits vorhanden', key
-        if c.execute('SELECT 1 FROM deleted_tracks WHERE id=?',(key,)).fetchone():
-            if not reimport:
-                return 'zuvor gelöscht', key
-            c.execute('DELETE FROM deleted_tracks WHERE id=?',(key,))
+    return dict(filename=name, title=title, start=times[0] if times else None,
+                  finish=times[-1] if times else None, km=km, segments=json.dumps(segs),
+                  original=raw, **derived)
+
+
+def insert_import(c, key, values, reimport=False, meta=None):
+    # Use the caller transaction for ordinary imports and split tracks.
+    if c.execute('SELECT 1 FROM tracks WHERE id=?',(key,)).fetchone():
+        return 'bereits vorhanden'
+    if c.execute('SELECT 1 FROM deleted_tracks WHERE id=?',(key,)).fetchone():
+        if not reimport:
+            return 'zuvor gelöscht'
+        c.execute('DELETE FROM deleted_tracks WHERE id=?',(key,))
+    if meta is None:
         default = metadata.catalogue(c)['default']
         meta = {'Aktivität':default} if default else {}
-        values = dict(id=key, filename=name, title=title, start=times[0] if times else None,
-                      finish=times[-1] if times else None, km=km, segments=json.dumps(segs),
-                      original=raw, meta=json.dumps(meta), **derived)
-        fields = ','.join(values)
-        placeholders = ','.join('?' for _ in values)
-        added = c.execute(f'INSERT OR IGNORE INTO tracks({fields}) VALUES({placeholders})',
-                          tuple(values.values())).rowcount
-    return ('importiert' if added else 'bereits vorhanden'), key
+    values = dict(values, id=key, meta=json.dumps(meta))
+    fields = ','.join(values)
+    placeholders = ','.join('?' for _ in values)
+    added = c.execute(f'INSERT OR IGNORE INTO tracks({fields}) VALUES({placeholders})',
+                      tuple(values.values())).rowcount
+    return 'importiert' if added else 'bereits vorhanden'

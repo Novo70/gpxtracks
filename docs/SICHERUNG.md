@@ -10,7 +10,7 @@ Die SQLite-Sicherung enthält die Kartenliste einschließlich eines eingetragene
 
 Der Geocode.maps.co-Schlüssel liegt separat im Datenvolume unter `/data/maps-co.key` (nur für den Dateieigentümer lesbar und schreibbar). Die heruntergeladene SQLite-Sicherung enthält ihn nicht. Nach einer Wiederherstellung in einem frischen Volume den Schlüssel erneut unter **Einstellungen** eingeben. Ein vollständiges Backup des Docker-Volumes enthält dagegen auch die Schlüsseldatei.
 
-Über **Sicherung → Sicherung herunterladen** eine konsistente Kopie der SQLite-Datenbank herunterladen. Sie enthält sämtliche zuletzt gespeicherten Tracks, GPX-Originale, eigene Angaben, persönliche Wegpunkte mit Kategorien und Trackzuordnungen, Einstellungen, Kartenvorschauen, Löschvormerkungen für zuvor gelöschte Tracks und die zwischengespeicherten Ortsabfragen. Die Anwendung kann dabei weiterlaufen. Die Datei außerhalb des Docker-Volumes aufbewahren.
+Über **Sicherung → Sicherung herunterladen** eine konsistente Kopie der SQLite-Datenbank herunterladen. Sie enthält sämtliche zuletzt gespeicherten Tracks, GPX-Originale, Bearbeitungsverläufe, Prüfmarkierungen, eigene Angaben, persönliche Wegpunkte mit Kategorien und Trackzuordnungen, Einstellungen, Kartenvorschauen, Löschvormerkungen für zuvor gelöschte Tracks und die zwischengespeicherten Ortsabfragen. Die Anwendung kann dabei weiterlaufen. Die Datei außerhalb des Docker-Volumes aufbewahren.
 
 ## Archiv wiederherstellen
 
@@ -24,7 +24,7 @@ Der Geocode.maps.co-Schlüssel liegt separat im Datenvolume unter `/data/maps-co
 
 **Zurück zum vorherigen Stand** – Unter **Sicherung** die Schaltfläche **Stand vor der letzten Wiederherstellung herunterladen** verwenden. Die heruntergeladene Datei wie oben prüfen und einspielen. Es gibt genau eine solche Rücksicherungskopie. Die nächste Wiederherstellung ersetzt sie. Dateien im Sicherungsordner werden beim Einspielen nicht ersetzt.
 
-**Ältere Sicherungen** – Die Prüfung aktualisiert bei Bedarf das Schema einer temporären Kopie. Die ausgewählte Datei bleibt unverändert. Neuere unbekannte Schemaversionen und ungültige Kartenkonfigurationen werden abgewiesen. Bei abweichenden Tabellen ist gegebenenfalls nur eine Prüfung möglich. Ältere Stände dann zuerst in einer getrennten Installation aktualisieren.
+**Ältere Sicherungen** – Die Prüfung aktualisiert bei Bedarf das Schema einer temporären Kopie. Die ausgewählte Datei bleibt unverändert. Bei einer Sicherung vor Schema 4 werden die zusätzlichen Trackprüfungen nach der Wiederherstellung im Hintergrund nachgeholt. Bereits gespeicherte Höhenprüfmarkierungen bleiben erhalten. Neuere unbekannte Schemaversionen und ungültige Kartenkonfigurationen werden abgewiesen. Bei abweichenden Tabellen ist gegebenenfalls nur eine Prüfung möglich. Ältere Stände dann zuerst in einer getrennten Installation aktualisieren.
 
 - Fehlen die Wegpunkttabellen in einer unterstützten älteren Sicherung, ist die Wegpunktliste nach der Übernahme leer und enthält nur die Standardkategorien. Auch bisherige Besuchsnotizen entfallen.
 - Die bisherige Hintergrundkarte wird bei Bedarf übernommen. Fehlende GPX-Zusatztexte und räumliche Suchgrenzen werden im Hintergrund berechnet. Fehlgeschlagene Auswertungen werden einmal erneut versucht. Die Umkreissuche bleibt verfügbar. Nach Abschluss die Seite neu laden.
@@ -62,7 +62,9 @@ Unter **Sicherung → GPX-Export** die Auswahl treffen und in den Sicherungsordn
 
 - **Nur bearbeitete Tracks** enthält die aktiven Fassungen aus dem Punkteditor. Reine Änderungen an eigenen Angaben und Ortsbezeichnungen zählen nicht als GPX-Bearbeitung.
 - **Alle Tracks in der aktuellen Fassung** verwendet die Bearbeitung, soweit vorhanden, sonst das Original.
-- **Alle Originaldateien** liefert die importierten Bytes.
+- **Alle Originaldateien** liefert die unveränderten Originale. Bei einem geteilten Track ist das für Teil 1 die vollständige Aufzeichnung und für Teil 2 die beim Teilen erzeugte GPX-Datei.
+
+Nach dem [Teilen](BEDIENUNG.md#track-teilen) enthält **Nur bearbeitete Tracks** den ersten Teil. Der zweite zählt erst nach einer eigenen Bearbeitung dazu. Für beide Teilstrecken ohne Überlappung direkt nach dem Teilen **Alle Tracks in der aktuellen Fassung** wählen. Prüfmarkierungen und Bearbeitungsverläufe lassen sich nur aus der SQLite-Sicherung wiederherstellen.
 
 Bearbeitete Dateien erhalten standardmäßig den Zusatz `_bearbeitet`. Der eingestellte Zusatz gilt auch beim Einzeldownload aus den Trackdetails. Die optionale Gruppierung nach Jahr nutzt das Jahr der gespeicherten Startzeit oder `Ohne Datum`. Bei Namenskonflikten ergänzt gpxTracks eine Kennung. Frühere Dateien bleiben bei einem Wechsel von Verzeichnis, Dateizusatz oder Gruppierung erhalten. Der ZIP-Download benötigt temporären Platz im Container und verändert den NAS-Exportstand nicht.
 

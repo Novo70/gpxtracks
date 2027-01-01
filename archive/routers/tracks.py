@@ -47,6 +47,7 @@ def tracks(q:str='',lat:float|None=None,lon:float|None=None,radius:float=15):
         checks = height_checks.snapshot(c)
         params = settings.read()
         activities = {a['id']:a for a in metadata.catalogue(c)['items']}
+        limits = metadata.speed_limits(activities.values())
         threshold = int(params['loop_m'])
         text = q.casefold()
         extra = route.search(c,params,text) if q else set()
@@ -65,6 +66,7 @@ def tracks(q:str='',lat:float|None=None,lon:float|None=None,radius:float=15):
             for end in locations.ENDS:
                 item[end] = item['locations'].get(end, {}).get('label')
             meta=item['meta']=metadata.visible(json.loads(item['meta']))
+            item['max_speed'] = limits.get(meta.get('Aktivität'))
             item['activity'] = activities.get(meta.get('Aktivität'),{}).get('name','')
             description = item.pop('description', '')
             if text and item['id'] not in extra:

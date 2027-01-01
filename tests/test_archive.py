@@ -12,6 +12,21 @@ H={'X-GPX-Action':'1'}
 
 
 class ArchiveTest(unittest.TestCase):
+    def test_speed_fallback_without_activity(self):
+        track = self.load()
+        self.assertEqual(track['max_speed'],15)
+        settings = self.client.get('/api/settings').json()
+        items = settings['activities']['items']
+        items[0].update(name='Wanderung',max_speed=7.5)
+        response = self.client.put('/api/settings',headers=H,json=settings)
+        self.assertEqual(response.status_code,200)
+        self.assertEqual(self.client.get('/api/tracks').json()[0]['max_speed'],7.5)
+        settings = response.json()
+        for item in settings['activities']['items']:
+            item['max_speed'] = None
+        self.assertEqual(self.client.put('/api/settings',headers=H,json=settings).status_code,200)
+        self.assertIsNone(self.client.get('/api/tracks').json()[0]['max_speed'])
+
     def test_activity_catalogue(self):
         def save(data):
             return self.client.put('/api/settings',headers=H,json=data)

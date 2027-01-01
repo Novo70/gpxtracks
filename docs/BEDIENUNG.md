@@ -24,7 +24,7 @@ Pro Datei (bis 32 MiB) entsteht ein Eintrag. Tracksegmente bleiben getrennt; Lü
 
 **Umkreissuche** und **Weitere Filter** lassen sich einzeln aufklappen. Der Browser merkt sich beide Klappzustände. Gültige Änderungen wirken automatisch. Unter der Suche entfernt **×** an einem aktiven Filter nur dieses Kriterium. **Zurücksetzen** löscht die gesamte Suche. Bei einer leeren Trefferliste ist dafür auch **Suche zurücksetzen** verfügbar.
 
-Die Liste lässt sich nach Datum, Name, Länge, Dauer, Höhengewinn oder bei einer Umkreissuche nach Abstand sortieren. Die Dauer enthält Pausen. Beim ersten Start nach dem Update ergänzt der Server die Höhengewinne im Hintergrund und speichert sie für weitere Starts. Neue oder geänderte Tracks und geänderte Höhenparameter können eine Neuberechnung auslösen. Bis dahin steht dort „…“, bei fehlenden Werten „–“. Bei aktiven Höhenmetern als Filter erscheinen passende Tracks nach und nach.
+Die Liste lässt sich nach Datum, Name, Länge, Dauer, Höhengewinn oder bei einer Umkreissuche nach Abstand sortieren. Die Dauer enthält Pausen. Fehlende Höhengewinne berechnet der Server im Hintergrund und speichert sie für weitere Starts. Neue oder geänderte Tracks und geänderte Höhenparameter können eine Neuberechnung auslösen. Bis dahin steht dort „…“, bei fehlenden Werten „–“. Bei aktiven Höhenmetern als Filter erscheinen passende Tracks nach und nach.
 
 Fahre in der Übersicht mit der Maus über einen Eintrag oder eine Linie. Derselbe Track wird in der jeweils anderen Ansicht hervorgehoben. Die Strecke erscheint kräftig blau und breiter, die übrigen Tracks treten in den Hintergrund. Erst ein Klick öffnet den Track.
 
@@ -56,16 +56,30 @@ Unter **Weitere Filter** lassen sich Zeitraum, Kilometer- und Höhengewinngrenze
 
 Stichwörter mit Enter, **+**, Komma oder Semikolon trennen. Die Suche verlangt standardmäßig alle eingegebenen Stichwörter. Für alternative Treffer **Mindestens ein Stichwort (ODER)** aktivieren. Der Filter **Eigene Angaben** findet Tracks mit Notizen, ohne Aktivität, ohne Bewertung, ohne eigenen Tracknamen oder ganz ohne eigene Angaben. Ein automatisch angezeigter GPX-Name zählt dabei nicht als eigener Name.
 
-### Auffällige Höhendaten prüfen
+Unter **Eigene Angaben → Bearbeitete Tracks** findest du alle Tracks mit einer gespeicherten Bearbeitung im Trackeditor, darunter auch früher geschlossene Lücken. **Unbearbeitete Tracks** zeigt die übrigen Tracks. Änderungen an Notizen oder Bewertungen zählen dabei nicht. Nach dem Zurücksetzen auf das Original gilt der Track wieder als unbearbeitet.
 
-Die farbigen Hinweise und der Prüfstatus erscheinen in der Trackliste nur bei aktiver Suche nach auffälligen, korrigierten, fehlenden oder ungeprüften Höhenangaben. Die Hinweise in den Trackdetails bleiben unabhängig von der Suche sichtbar.
+Im lokalen und hybriden Betrieb findest du unter **Eigene Angaben → Tracks außerhalb installierter OSM-Regionen** auch teilweise abgedeckte Tracks. Ein einziger Prüfpunkt außerhalb aller installierten Regionen genügt. Die lokale Auswertung prüft Start und Ende jedes Segments und dazwischen alle 100 m. Kürzere Grenzübertritte können daher unentdeckt bleiben. Ohne installierte Region erscheinen alle erfolgreich ausgewerteten Tracks. Ausstehende und fehlgeschlagene Auswertungen zählen nicht als Treffer. Beim Aktivieren des Filters und während er sichtbar ist, aktualisiert gpxTracks die Regionsabdeckung automatisch. Nach Änderungen an Regionen kann die lokale Auswertung noch laufen. Den Fortschritt zeigt **Dienste & Regionen**.
 
-1. **Weitere Filter → Höhendaten → Alle Auffälligkeiten** wählen. Wahlweise nur **Korrigierte Einzelmessungen**, **Auffällige Messreihen** oder **Fehlende Höhenangaben** auswählen. Letzteres umfasst Lücken und Tracks ganz ohne Höhenwerte.
-2. **Nur ungeprüfte Auffälligkeiten** aktivieren. Das Häkchen allein findet alle noch ungeprüften Auffälligkeiten. Andere Suchbedingungen gelten weiter. Mit **Zurücksetzen** lässt sich die Suche zuvor zurücksetzen.
-3. Einen Treffer öffnen und unter **Details zur Höhenberechnung** die Werte prüfen. **Als geprüft markieren** gilt für alle Hinweise dieses Tracks auf allen Geräten. Bei aktiver Beschränkung auf ungeprüfte Tracks fällt der Treffer sofort aus der Auswahl.
-4. Zum erneuten Prüfen das Häkchen entfernen und nach Aktualisierung der Liste beim Track **Prüfstatus zurücksetzen** wählen. Die Hinweise und Messwerte bleiben in beiden Fällen erhalten.
+### Trackauffälligkeiten prüfen
 
-Beim ersten Start nach dem Update prüft gpxTracks den Bestand lokal im Hintergrund. Neue Dateien werden nach dem Import automatisch berücksichtigt. Während die Fortschrittsanzeige läuft, können weitere Treffer hinzukommen. Fehlgeschlagene Prüfungen stehen im Protokoll und werden beim nächsten Start erneut versucht.
+Unter **Weitere Filter → Trackauffälligkeiten** findest du alle Hinweise gemeinsam oder eine einzelne Art. **Alle Höhenauffälligkeiten** fasst die bisherigen Filter für korrigierte Einzelmessungen, auffällige Messreihen und fehlende Höhenangaben zusammen. **Nur ungeprüfte Auffälligkeiten** berücksichtigt die gewählte Art. Ohne weitere Auswahl genügt ein beliebiger offener Hinweis. Die farbigen Hinweise in der Trackliste erscheinen nur bei aktiver Prüfungssuche.
+
+In den Trackdetails zeigt **Trackprüfung** beim Geschwindigkeitswechsel den ersten passenden Abschnitt, bei den übrigen Hinweisen jeweils den stärksten Treffer. Bei einem örtlich zuordenbaren Hinweis öffnet die Schaltfläche den markierten Punkt im Editor. Bei großen Punktabständen ist das der Punkt vor der Lücke, sodass du direkt **Lücke schließen** wählen kannst. Bei Zeitlücken wird der Punkt nach der Lücke markiert, bei einem Tempowechsel der Beginn des schnellen Abschnitts. Eine Pause, eine echte Spitzkehre oder eine lange Tour kann beabsichtigt sein. Die Prüfungen ändern keine Punkte.
+
+| Hinweis | Kriterium |
+|---|---|
+| GPS-Ausreißer | Beide Nachbarpunkte sind mindestens 100 m vom Einzelpunkt entfernt. Ihr gegenseitiger Abstand beträgt weniger als 25 % der kürzeren Teilstrecke. |
+| Großer Punktabstand | Mindestens 500 m zwischen zwei aufeinanderfolgenden Punkten. Die beiden Strecken eines GPS-Ausreißers zählen weder als Abstand noch für das Tempo. |
+| Zeitlücke | Mindestens 600 s (10 Minuten) zwischen zwei Punkten. |
+| Lange Aufzeichnung | Mehr als 12 Stunden vom ersten bis zum letzten Punkt einschließlich Pausen. Im Dauerfilter stehen 6, 8, 12, 16 und 24 Stunden zur Wahl. |
+| Hohe Geschwindigkeit | Eine Teilstrecke von mindestens 10 m überschreitet die für den Track geltende Höchstgeschwindigkeit. |
+| Geschwindigkeitswechsel | Mindestens 3 aufeinanderfolgende Teilstrecken über mindestens 60 s liegen durchgehend über der Höchstgeschwindigkeit. Das Tempo beträgt dabei mindestens das 2-Fache des mittleren Tempos der 3 vorherigen Teilstrecken. Maßgeblich ist der erste Abschnitt, der beide Bedingungen erfüllt. Angezeigt wird sein niedrigstes Tempo. Ein späterer schnellerer Abschnitt verschiebt den Trennpunkt nicht. |
+
+Die Grenze für beide Hinweise legst du unter **Einstellungen → Aktivitäten** fest. Erhöhst du die Grenze, kann ein späterer Wechsel zum ersten passenden Treffer werden. Der Prüfstatus gilt weiterhin für die gesamte Hinweisart im Track. Ohne zugeordnete Aktivität gilt die niedrigste eingetragene Grenze. Außer bei der Gesamtdauer bleiben Segmentgrenzen getrennt. Zeitprüfungen benötigen gültige Zeitstempel mit Zeitzone. Bei rückwärts laufender oder gleicher Zeit und bei Zeitlücken entfällt die Geschwindigkeitsberechnung für das betroffene Punktpaar.
+
+**Als geprüft markieren** gilt geräteübergreifend für die jeweilige Art im Track. Die Höhenhinweise prüfst du weiterhin gemeinsam unter **Details zur Höhenberechnung**. Ein Track bleibt bei der Suche nach ungeprüften Auffälligkeiten sichtbar, solange ein passender Hinweis offen ist. Zum Rückgängigmachen den Filter für ungeprüfte Auffälligkeiten entfernen und **Prüfstatus zurücksetzen** wählen.
+
+Beim ersten Start nach dem Update auf 1.6.0 prüft gpxTracks den Bestand lokal im Hintergrund. Vorhandene Höhenhinweise und ihr Prüfstatus bleiben währenddessen und bei Fehlern der Zusatzprüfung sichtbar. Neue Dateien werden nach dem Import automatisch berücksichtigt. Während die Fortschrittsanzeige läuft, können weitere Treffer hinzukommen. Fehlgeschlagene Prüfungen stehen im Protokoll und werden beim nächsten Start erneut versucht.
 
 ## Einen Track in 3D ansehen
 
@@ -92,7 +106,7 @@ Unter **Trackdetails → GPX-Dateien und Export → KML für Google Earth** die 
 **Einstellungen** öffnet eine eigene Seite. Beim ersten Aufruf sind alle Bereiche geschlossen. Die Kurzinfos neben den Überschriften zeigen unter anderem die Datenquelle und den Suchradius. Einzelne Bereiche lassen sich unabhängig voneinander öffnen. **Alle aufklappen** und **Alle zuklappen** ändern alle Bereiche gleichzeitig. Der Browser merkt sich die Auswahl für die Sitzung im aktuellen Tab.
 
 - **Datenquellen** legt die Betriebsart und das Aktualisierungsintervall fest.
-- **Aktivitäten** verwaltet Aktivitätsnamen, Symbole, Kartenfarben, Reihenfolge, Aktivierung und Standard für neue Importe.
+- **Aktivitäten** verwaltet Aktivitätsnamen, Symbole, Kartenfarben, Höchstgeschwindigkeiten, Reihenfolge, Aktivierung und Standard für neue Importe.
 - **Persönliche Wegpunkte** legt den Suchradius entlang der Strecke (10 bis 1.000 m, Standard 100 m) und den Abstand für den Dublettenhinweis (0 bis 100 m, Standard 20 m, 0 schaltet den Hinweis aus) fest.
 - **Wegpunktkategorien** verwaltet die Namen, Farben, Reihenfolge und Aktivierung persönlicher Wegpunktkategorien. Die Nutzung wird pro Kategorie in Wegpunkten und unterschiedlichen Tracks angezeigt.
 - **Allgemein** enthält den Standardradius und die Grenze für Rundtouren.
@@ -150,13 +164,17 @@ Die Trefferliste eingrenzen und rechts neben der Sortierung auf das Listensymbol
 
 ### Aktivitäten verwalten
 
+**Höchstgeschwindigkeit (km/h)** gilt für beide Geschwindigkeitsprüfungen. Die Vorgaben sind 15 für Wandern und Spaziergang, 35 für Laufen und 90 für Fahrradtour und Mountainbike. Weitere Aktivitäten starten ohne Grenze. Du kannst einen positiven Wert eingeben oder das Feld leeren, um beide Prüfungen für diese Aktivität auszuschalten. Umbenennen ändert die Grenze nicht. Änderungen wirken nach dem Speichern auch auf den Bestand.
+
+Bei Tracks ohne Aktivität gilt der kleinste eingetragene Wert, auch wenn die zugehörige Aktivität deaktiviert ist. Sind alle Felder leer, entfallen beide Geschwindigkeitsprüfungen.
+
 Unter **Einstellungen → Aktivitäten** Namen, Symbol und Kartenfarbe anpassen, mit den Pfeilen sortieren oder eine neue Aktivität anlegen. **Schwierigkeit** steuert die Anzeige des Felds bei neuen Angaben. Bereits vergebene Werte bleiben bearbeitbar. Die Standardaktivität gilt nur für neue Importe. Eine genutzte Aktivität kann deaktiviert werden. Zum Löschen zunächst alle betroffenen Tracks über die Suche finden und neu zuordnen. Änderungen oben mit **Speichern** übernehmen.
 
 Beim Überspringen älterer Versionen vor dem Speichern die [Update-Hinweise zu früheren Auswahlwerten](INSTALLATION.md#hinweise-beim-überspringen-älterer-versionen) beachten.
 
 ### Originaldatei
 
-**Original-GPX herunterladen** lädt die unveränderte importierte Datei herunter.
+**Original-GPX herunterladen** liefert bei importierten Tracks die unveränderte Eingabedatei. Nach dem Teilen liegt die vollständige Aufzeichnung bei Teil 1. Bei Teil 2 erhältst du die beim Teilen erzeugte GPX-Datei mit dem damals gewählten Namen.
 
 
 ## Tracks löschen
@@ -173,18 +191,34 @@ Die Werkzeugleiste und darunter der Hinweis auf noch nicht gespeicherte Änderun
 
 Ein Klick auf **Höhenprofil** unter der Karte klappt das Diagramm ein und vergrößert die Karte. Ein weiterer Klick blendet es wieder ein. Die Auswahl bleibt dabei erhalten.
 
-In schmalen Spalten verteilen sich die fünf Werkzeuge auf zwei Zeilen. Der Hinweis unter der Werkzeugleiste fasst die noch nicht gespeicherten Änderungen zusammen, z. B. „1 entfernt · 3 Höhen geändert“. Die Werkzeugleiste legt fest, was ein Klick in die Karte bewirkt: **Auswählen**, **Bereich**, **Ergänzen**, **Entfernen** oder **Lücke schließen**. Ein aktives Werkzeug zeigt oben in der Karte einen kurzen Hinweis mit **Fertig**. **Esc** oder ein zweiter Klick auf das Werkzeug kehrt ebenfalls zu **Auswählen** zurück.
+Der Hinweis unter der Werkzeugleiste fasst die noch nicht gespeicherten Änderungen zusammen, z. B. „1 entfernt · 3 Höhen geändert“. Die Werkzeugleiste legt fest, was ein Klick in die Karte bewirkt: **Auswählen**, **Bereich**, **Ergänzen**, **Entfernen** oder **Lücke schließen**. Ein aktives Werkzeug zeigt oben in der Karte einen kurzen Hinweis mit **Fertig**. Mit **Esc** verlässt du das Werkzeug. Beim Schließen einer Lücke mit Höhenmodell **Höhen laden** wählen, damit der Editor die Geländehöhen übernimmt. Mit **Esc** bleiben die bisher eingezeichneten Punkte mit ihren vorläufigen Höhen erhalten.
 
 1. Auf Karte oder Höhenprofil einen Punkt wählen. Beim Überfahren des Profils oder der Strecke in der Karte mit der Maus werden Kilometer, Höhe und Punktnummer angezeigt. Ein roter Punkt markiert den zugehörigen Trackpunkt in der Karte und eine Hilfslinie die Position im Höhenprofil. Die Vorschau verändert die Auswahl nicht. Das Profil zeigt die Höhen des aktuellen Arbeitsstands vor Glättung mit Höhen- und Kilometerachse. Mit den Pfeilen neben der Punktnummer oder den Pfeiltasten der Tastatur zum vorigen oder nächsten Punkt wechseln. Für mehrere Punkte im Profil mit gedrückter Maustaste ziehen, in der Karte mit Umschalt-Klick erweitern, mit Umschalt + Pfeiltaste schrittweise erweitern oder **Bereich** wählen und Anfang und Ende anklicken. Die Auswahl bleibt im Ausgangssegment. **In Karte zeigen** zoomt auf die Auswahl, **Alle Punkte** bzw. **Ganzes Segment** wählt alles. Unter **Punkte genau wählen** lassen sich Segment und Punktnummern eingeben.
 2. Unter **Höhe** setzt **Setzen** der gesamten Auswahl dieselbe Höhe. **Addieren** verschiebt sie um den eingegebenen Betrag, z. B. −5 m. **Interpolieren** berechnet die Höhen anhand der Entfernung zwischen den beiden angrenzenden Punkten. **Glätten** ersetzt jede Höhe der Auswahl durch den Mittelwert aus ihr und bis zu zwei Nachbarn auf jeder Seite. Dafür sind mindestens drei Punkte nötig. Punkte ohne Höhe bleiben leer. **Originalhöhe** stellt die importierte Höhe wieder her und entfernt die Höhenangabe an neu eingefügten Punkten.
 3. Mit dem Werkzeug **Entfernen** löscht ein Einzelklick den getroffenen Punkt nach einer kurzen Verzögerung. Ein Doppelklick zoomt nur. Ein roter Punkt zeigt vorher, welcher Punkt getroffen wird. Weil die Punkte bei geringer Vergrößerung zu dicht liegen, zoomt ein Klick zunächst auf die Stelle heran. Für mehrere Punkte bleibt das Werkzeug aktiv, während im Höhenprofil ein Bereich gezogen oder in der Karte mit Umschalt-Klick erweitert wird. Darunter entfernt **Punkt … entfernen** bzw. **… ausgewählte Punkte entfernen** die Auswahl, auch mit der Taste **Entf** in jedem Werkzeug. Innerhalb eines Segments werden die verbleibenden Nachbarn direkt verbunden. **Track ab Punkt … beginnen** und **Track bei Punkt … beenden** kürzen den Track. Dabei entfallen auch frühere bzw. spätere Segmente. Mindestens zwei Punkte müssen übrig bleiben.
-4. Zum Ergänzen **Ergänzen** wählen und festlegen, wo neue Punkte hinkommen: **Vor dem Start**, **Nach der Auswahl** oder **Am Ende**. Bei fehlendem Anfang vom bisherigen Start aus rückwärts klicken, ansonsten in Laufrichtung. Die Punkte sind durch gerade Linien verbunden. Eine Höhe ist optional. Fehlende Höhen werden als Lücken angezeigt.
+4. **Ergänzen** verlängert das ausgewählte Segment. Bei mehreren Segmenten lässt sich das gewünschte Segment im Werkzeug auswählen. **Vor dem Start** markiert den bisherigen Anfang. Von dort aus rückwärts zeichnen. Bei **Am Ende** in Laufrichtung weiterzeichnen. Für fehlende Punkte zwischen zwei vorhandenen Punkten **Lücke schließen** verwenden.
+   - **Ohne Höhenangaben** ist voreingestellt. Jeder Klick setzt einen Punkt ohne Höhe.
+   - **Feste Höhe vorgeben** verwendet für jeden neuen Punkt den eingetragenen Meterwert.
+   - **Höhenmodell verwenden** lädt bei jedem Kartenklick die benötigten Mapzen-Kacheln von AWS, soweit sie noch nicht im Zwischenspeicher liegen. Es gelten dieselben Datenschutzhinweise wie beim Schließen von Lücken. Der Editor ergänzt Punkte im Abstand von höchstens 25 m und übernimmt den Höhenversatz am bisherigen Rand. Fehlt dort die Höhe, gelten die Modellwerte direkt. Bei einem Ladefehler wird für diesen Klick kein Punkt hinzugefügt. **Rückgängig** entfernt alle mit dem letzten Klick gesetzten Punkte zusammen.
 5. Ein einzeln ausgewählter Punkt hat in der Karte einen orangefarbenen Griff. Zum Verschieben den Griff ziehen. Während des Ziehens zeigt die Karte die neuen Verbindungslinien und die Verschiebung in Metern. Höhe und Messzeit bleiben erhalten. **Zurück an Originalposition** setzt die Koordinaten eines importierten Punkts zurück.
-6. Neu ergänzte Punkte am Anfang oder Ende haben zunächst keine Zeit. Mit **Startzeit ergänzen** oder **Zielzeit ergänzen** Datum und Uhrzeit in der Zeitzone deines Geräts eingeben oder einen Vorschlag berechnen lassen. Die Schätzung lässt sich vor der Übernahme ändern. Erst **Startzeit übernehmen** bzw. **Zielzeit übernehmen** wendet den Wert auf den Arbeitsstand an. **Zeiten entfernen** löscht die Zeiten der ergänzten Punkte am jeweiligen Ende.
+6. Neu ergänzte Punkte am Anfang oder Ende haben zunächst keine Zeit. Die Zeitwerkzeuge gelten für den Anfang und das Ende des gesamten Tracks. Mit **Startzeit ergänzen** oder **Zielzeit ergänzen** Datum und Uhrzeit in der Zeitzone deines Geräts eingeben oder einen Vorschlag berechnen lassen. Die Schätzung lässt sich vor der Übernahme ändern. Erst **Startzeit übernehmen** bzw. **Zielzeit übernehmen** wendet den Wert auf den Arbeitsstand an. **Zeiten entfernen** löscht die Zeiten der ergänzten Punkte am jeweiligen Ende.
 
 Die Schätzung nutzt bis zu 500 m der angrenzenden Aufzeichnung im selben Segment. Intervalle über zwei Minuten, Geschwindigkeiten außerhalb von 0,5 bis 180 km/h und starke Abweichungen vom typischen Tempo entfallen. Mindestens zwei geeignete Intervalle sind nötig. Die App verteilt die Zeiten der neuen Punkte nach Wegstrecke. Fehlt am angrenzenden Messpunkt die Zeit, kann nur der äußere Punkt eine manuelle Zeit erhalten. Ohne Zeit am neuen Start oder Ziel bleiben Dauer und Durchschnittsgeschwindigkeit offen. Ein Hinweis bei den Grunddaten kennzeichnet ergänzte und geschätzte Zeiten.
 
 Ab Zoomstufe 17 erscheinen im Kartenausschnitt blaue Trackpunkte, ab Stufe 19 größere Punkte. Grün zeigt Ergänzungen, Violett Änderungen, Grau die ursprünglichen Positionen verschobener Punkte und Orange die Auswahl.
+
+### Track teilen
+
+Hast du nach der Wanderung die Rückfahrt mit aufgezeichnet, öffne den Geschwindigkeitswechsel aus der Trackprüfung oder wähle den Übergang selbst im Editor. Mit den Pfeiltasten kannst du den Trennpunkt korrigieren. Speichere offene Änderungen vor dem Teilen.
+
+1. Wähle einen einzelnen Punkt zwischen Start und Ziel und klicke in der Punktauswahl auf **Track teilen**.
+2. Prüfe Länge und Dauer beider Teile. Der Trennpunkt gehört zu beiden Tracks. Vorhandene Segmentgrenzen bleiben erhalten.
+3. Vergib Namen und Aktivitäten. Teil 1 übernimmt zunächst die bisherige Aktivität, Teil 2 startet ohne Aktivität. Eigene Aktivitäten wie „Busfahrt“ kannst du vorab unter **Einstellungen → Aktivitäten** anlegen.
+4. Bestätige mit **Track teilen**. Die bisherigen Suchfilter gelten weiter. Setze sie bei Bedarf zurück, um beide Teile zu sehen.
+
+Teil 1 behält das Original, die Bearbeitungshistorie und die weiteren eigenen Angaben. Teil 2 erhält eine eigenständige GPX-Datei aus dem gespeicherten Stand. Sie enthält den gewählten Tracknamen und ist die Originaldatei von Teil 2. Aus ihrem Inhalt wird die neue Track-ID berechnet. Manuelle Ortsangaben bleiben beim ursprünglichen Start bzw. Ziel. Persönliche Wegpunkte mit Besuchsnotizen und Besuchszeit folgen dem näheren Teil, bei Gleichstand Teil 1. Prüfe die Zuordnung besonders bei gemeinsam befahrenen Strecken.
+
+**Rückgängig** und **Original wiederherstellen** ändern nur die Punktfolge des ersten Tracks. Der zweite Track bleibt erhalten. Namen, Aktivitäten, Ortsangaben und Wegpunktzuordnungen werden dabei nicht zurückgesetzt. So können sich die beiden Tracks anschließend überlappen.
 
 ### Aufzeichnungslücke schließen
 
@@ -193,11 +227,27 @@ Ist der Weg während einer Aufnahme ausgefallen und zeigt der Track eine gerade 
 1. Den letzten Punkt **vor** der Lücke auswählen. Alternativ beide direkt aufeinanderfolgenden Randpunkte markieren. Die Pfeile zeigen, in welcher Richtung der Weg aufgezeichnet wurde.
 2. In der Werkzeugleiste **Lücke schließen** wählen. Die gestrichelte Linie führt zum nächsten Punkt desselben Segments. Das Werkzeug bleibt am Segmentende und bei einer größeren Auswahl deaktiviert.
 3. Den Weg vom ersten zum zweiten Randpunkt mit einem oder mehreren Klicks nachzeichnen. Den zweiten Randpunkt selbst auslassen. **Rückgängig** entfernt den letzten Schritt.
-4. **Lücke fertig** wählen und den Verlauf prüfen. Über **Speichern …** vergleichen und speichern.
+4. Unter **Höhenberechnung** das Verfahren wählen. **Linear interpolieren** ist vorausgewählt und funktioniert offline. Bei **Höhenmodell verwenden** ergänzt der Editor entlang der gezeichneten Linie Punkte im Abstand von höchstens 25 m. Bei Kurven den Weg genau nachzeichnen.
+5. Mit **Lücke fertig** oder **Höhen laden und Lücke abschließen** beenden. Im Höhenprofil das Ergebnis prüfen und über **Speichern …** vergleichen und speichern.
 
 [Beispiel mit zwei eingefügten Punkten](bilder/reparatur.png)
 
-Mit jedem Klick verteilt gpxTracks den Höhenunterschied und die verstrichene Zeit neu auf die gezeichnete Wegstrecke. Bei einem Viertel der Wegstrecke entfallen also ein Viertel der Höhendifferenz und ein Viertel der Zeit auf den ersten Abschnitt. Das ist eine Schätzung ohne Geländemodell oder Pausenerkennung. Die Randwerte bleiben erhalten. Fehlt eine Randhöhe, bleiben die neuen Höhen leer. Fehlen Zeitstempel oder steigen sie nicht an, bleiben die neuen Zeiten leer. Getrennte GPX-Segmente werden nicht verbunden.
+Beim Zeichnen interpoliert gpxTracks die Höhen zunächst linear nach Wegstrecke. Fehlt eine Randhöhe, bleiben die neuen Höhen zunächst leer. Beide Verfahren schätzen die Zeit nach Wegstrecke ohne Pausenerkennung. Fehlen Zeitstempel oder steigen sie nicht an, bleiben die neuen Zeiten leer. Getrennte GPX-Segmente werden nicht verbunden.
+
+Beim Schließen einer Lücke lädt **Höhenmodell verwenden** erst beim Abschluss die benötigten [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) von Amazon S3, auch bei eingerichteter MapTiler-Karte. AWS erhält die IP-Adresse und die Kachelnummern des betreffenden Gebiets. Die GPX-Datei wird nicht übertragen. Ein MapTiler-Schlüssel und die 3D-Ansicht sind dafür nicht erforderlich. [Quellen und Nutzungshinweise](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) bei der Weitergabe beachten.
+
+Die gemessenen Randpunkte bleiben unverändert. gpxTracks gleicht den Unterschied zwischen Modell und Messung an beiden Enden gleitend nach Wegstrecke aus. Bei nur einer Randhöhe gilt deren Versatz für die ganze Lücke. Ohne Randhöhen gelten die Modellwerte direkt. Es sind Schätzungen des Geländes. Bei Brücken, Tunneln und steilen Hängen kann der tatsächliche Weg deutlich davon abweichen. Die bearbeitete GPX-Datei nennt die Quelle an ergänzten Modellpunkten im Feld `src`.
+
+**Rückgängig** nimmt die Übernahme des Modells in einem Schritt zurück. Bei fehlenden Kacheln bleibt der Entwurf erhalten. Erneut versuchen oder **Linear interpolieren** wählen. Große Lücken mit mehr als 5.000 Punkten einschließlich Randpunkten oder mehr als 64 Höhenkacheln bitte in kürzeren Abschnitten bearbeiten.
+
+### Höhen für einen vorhandenen Bereich ersetzen
+
+1. Im Editor mit **Bereich** oder durch Ziehen im Höhenprofil die zu korrigierenden Punkte auswählen. Bei einer früher linear geschlossenen Lücke nur die eingefügten Punkte markieren. Die gemessenen Randpunkte außerhalb der Auswahl dienen zum Abgleich.
+2. Unter **Höhe** auf **Höhenmodell anwenden** klicken. Der Browser lädt dafür dieselben Mapzen-Kacheln von AWS wie beim Schließen einer Lücke. Es gelten dieselben Größenlimits und Einschränkungen bei Brücken und Tunneln.
+3. Falls die Rückfrage erscheint, mit **Höhen übernehmen** bestätigen. Wählst du dabei **Diesen Hinweis zukünftig nicht mehr anzeigen**, überspringt der Browser die Rückfrage bei der nächsten Anwendung. Unter **Einstellungen → Kartendarstellung → Höhenmodell-Hinweis wieder anzeigen** lässt sich der Hinweis für diesen Browser wieder aktivieren.
+4. Das Höhenprofil prüfen und speichern oder die Korrektur mit **Rückgängig** verwerfen. Bei Ladefehlern bleibt die Auswahl unverändert.
+
+Der Editor ersetzt die Höhen einschließlich des ersten und letzten markierten Punkts, auch wenn dort Messwerte vorliegen. Positionen, Zeiten und Punktzahl bleiben gleich. Bei großen Punktabständen kann das Profil deshalb Details des Geländes auslassen. Auch ein einzelner Punkt lässt sich korrigieren. Ohne Nachbarhöhen außerhalb der Auswahl, etwa beim gesamten Segment, werden die Modellwerte direkt übernommen. Die bearbeitete GPX nennt die Modellquelle bei geänderten Höhen zusätzlich zu einer eventuell vorhandenen Quelle.
 
 ### Änderungen prüfen und speichern
 
@@ -215,7 +265,7 @@ Mit jedem Klick verteilt gpxTracks den Höhenunterschied und die verstrichene Ze
 | Esc | Werkzeug beenden bzw. Auswahl auf den ersten Punkt verkleinern |
 | Strg + Z / Strg + Y (Mac: ⌘) | Rückgängig / Wiederholen |
 
-Die Trackansicht und Suche verwenden danach den gespeicherten Stand. Die Höhenprüfung läuft erneut. Dadurch kann der Track aus einer gefilterten Liste verschwinden. Bei geänderter Strecke werden Orte und Sehenswürdigkeiten entsprechend der Konfiguration neu ausgewertet. Manuelle Ortsangaben bleiben erhalten. Prüfe sie bei geändertem Start oder Ziel.
+Die Trackansicht und Suche verwenden danach den gespeicherten Stand. Die Trackprüfung läuft erneut und setzt die Prüfmarkierungen zurück. Dadurch kann der Track aus einer gefilterten Liste verschwinden. Bei geänderter Strecke werden Orte und Sehenswürdigkeiten entsprechend der Konfiguration neu ausgewertet. Manuelle Ortsangaben bleiben erhalten. Prüfe sie bei geändertem Start oder Ziel.
 
 **Gespeicherte Änderungen** zeigt den Verlauf. Ohne offene Bearbeitung kannst du die letzte Speicherung zurücknehmen oder den gesamten Bearbeitungsverlauf mit **Original wiederherstellen** löschen. Beide Aktionen haben eine Vorschau. Die importierte Datei bleibt immer über **Original-GPX herunterladen** verfügbar. Für die geänderte Fassung gibt es **Bearbeitete GPX herunterladen** mit dem unter **Sicherung & Export** eingestellten Dateizusatz (Standard `_bearbeitet`). Die GPX-Beschreibung stammt weiterhin vom Import und kann frühere Streckenwerte enthalten.
 
@@ -239,7 +289,7 @@ Die Korrektur gilt für die Extremwerte, die Profilkurve und die geglätteten Su
 
 Unter **Details zur Höhenberechnung** stehen für jede korrigierte Einzelmessung der Streckenkilometer sowie die ursprüngliche und die interpolierte Höhe. Wähle **Auf Karte zeigen**, um den Messpunkt zu markieren. Bei einer auffälligen Messreihe wird der gesamte Abschnitt hervorgehoben. Der Marker zeigt darin den Punkt mit der größten Höhenabweichung vom Mittelwert der beiden Randhöhen. **Ganzer Track** entfernt die Markierung und zeigt wieder den vollständigen Track. Die Kartenansicht ändert den Prüfstatus nicht.
 
-Die Einzelheiten **auffälliger Höhenmessreihen** erscheinen in den aufgeklappten Details. Die Trackliste zeigt die Hinweise nur bei gezielter Suche nach Höhendaten. Der Hinweis nennt den Streckenabschnitt und ändert keine Höhenwerte. Innerhalb von höchstens 250 m müssen mindestens zwei aufeinanderfolgende Messungen mindestens 20 m über oder unter beiden Randhöhen liegen. Die Randhöhen dürfen höchstens 3 m voneinander abweichen. Vor und nach dem Ausschlag müssen jeweils vier Messpunkte einschließlich des Randpunkts in einem Höhenbereich von höchstens 5 m liegen. Auch ein echter Geländeeinschnitt oder eine Kuppe kann diese Bedingungen erfüllen.
+Die Einzelheiten **auffälliger Höhenmessreihen** erscheinen in den aufgeklappten Details. Die Trackliste zeigt die Hinweise bei aktiver [Prüfungssuche](#trackauffälligkeiten-prüfen). Der Hinweis nennt den Streckenabschnitt und ändert keine Höhenwerte. Innerhalb von höchstens 250 m müssen mindestens zwei aufeinanderfolgende Messungen mindestens 20 m über oder unter beiden Randhöhen liegen. Die Randhöhen dürfen höchstens 3 m voneinander abweichen. Vor und nach dem Ausschlag müssen jeweils vier Messpunkte einschließlich des Randpunkts in einem Höhenbereich von höchstens 5 m liegen. Auch ein echter Geländeeinschnitt oder eine Kuppe kann diese Bedingungen erfüllen.
 
 Unter **Einstellungen → Höhenberechnung** legst du für alle Tracks fest, welche Werte in den Grunddaten stehen. Die Glättung ist standardmäßig aktiv. Nach dem Speichern wird auch ein geöffneter Track neu berechnet.
 

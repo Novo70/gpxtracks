@@ -12,8 +12,8 @@ Alle Pfade in der Tabelle beziehen sich auf `archive/`.
 | HTTP | `routers/` bündelt Tracks, Editor, Höhen, Wegpunkte, Orte, Regionen und Einstellungen. `common.py` prüft und begrenzt Anfragedaten. |
 | Import und Speicherung | `core.py` öffnet Datenbankverbindungen, importiert und löscht Tracks. `gpx_xml.py` liest GPX ohne DTD und schreibt XML mit lokalen Namensräumen. |
 | Schema und Auswertungen | `migrations.py` aktualisiert das Archiv. `extractors/` registriert die Auswertungen. `backfill.py` ergänzt fehlende Werte. |
-| Bearbeitung | `track_editor.py` verwaltet Änderungen und Historie. `metadata.py` prüft eigene Angaben und Aktivitäten. |
-| Geometrie und Höhe | `geometry.py` berechnet Kugelabstände und Suchgrenzen. `proximity.py` prüft Wegpunktabstände. `overview.py` erzeugt Vorschauen. `elevation.py` und `height_checks.py` liefern Profil, Kennzahlen und Prüfhinweise. |
+| Bearbeitung | `track_editor.py` verwaltet Änderungen und Historie. `track_split.py` teilt die gespeicherte Punktfolge und ordnet Wegpunkte zu. Die Importfunktionen `prepare_import` und `insert_import` trennen die GPX-Auswertung von der Schreibtransaktion. `metadata.py` prüft eigene Angaben und Aktivitäten. |
+| Geometrie und Höhe | `geometry.py` berechnet Kugelabstände und Suchgrenzen. `proximity.py` prüft Wegpunktabstände. `overview.py` erzeugt Vorschauen. `elevation.py` und `height_checks.py` liefern Profil, Kennzahlen und Prüfhinweise. `track_quality.py` nutzt beim selben GPX-Durchlauf die Punktabstände und Zeiten pro Segment. |
 | Orte und POIs | `places.py`, `locations.py`, `manual.py`, `route.py`, `overpass.py` und `categories.py` koordinieren Ortssuche, Streckenauswertung, Kategorien und Dienstpausen. |
 | Regionale Daten | `regions.py`, `catalog.py`, `local_osm.py` und `osm_*.py` verwalten Quellen, Installation und lokale Abfragen. |
 | Konfiguration | `settings.py` trennt öffentliche und gespeicherte Einstellungen. `basemaps.py` liefert Vorlagen und prüft Kartenquellen. `providers.py` verwaltet Dienstzugänge. |
@@ -31,7 +31,10 @@ Unter `frontend/src/` verbindet `App.jsx` Navigation, Auswahl und Bearbeitungsdi
 | `useTrackOverview.js`, `useMapView.js` | Übersichtslinien, Kartendarstellung, Vollbild und geteilte Ansicht |
 | `Basemaps.jsx`, `basemaps.js` | Auswahl und Konfiguration der vom Backend gelieferten Karten. Eine Vorlagen-URL bestimmt, welche Funktionen und Schlüsselparameter zulässig sind. |
 | `Terrain.jsx`, `scene.js`, `terrainBase.js`, `terrainDirection.js`, `terrainNotice.js` | Im Kartenbereich ist jeweils nur Leaflet oder die bei Bedarf geladene MapLibre-Szene aktiv. Beide verwenden `MapTools.jsx` und die gemeinsame Profilposition aus `trackPosition.js`. Rasterkarte und Geländemodell haben getrennte Quellen. |
-| `TrackEditor.jsx`, `Waypoints.jsx`, `WaypointLibrary.jsx`, `TrackSummary.jsx` | Trackbearbeitung, Wegpunktbearbeitung und Detailanzeige |
+| `GapRepair.jsx`, `terrainGap.js`, `terrainSources.js` | Der Editor lädt das Höhenmodell auf Wunsch beim Schließen einer Lücke, beim Verlängern eines Segments oder nach Bestätigung für die Auswahl. Alle drei Verfahren teilen sich Abruf, Kachelcache und Randabgleich. Beim Verlängern und beim Lückenschluss verdichtet dieselbe Funktion den gezeichneten Weg. Die 3D-Ansicht und der Editor teilen die Quellendefinitionen. Für die GPX-Bearbeitung nutzt der Browser ausschließlich Terrarium-Kacheln auf Zoomstufe 13. Er interpoliert bilinear über Kachelgrenzen. `points.js` verteilt Zeit und Höhenkorrektur nach Wegstrecke. |
+| `trackQuality.js`, `QualityReview.jsx`, `HeightCheck.jsx` | Prüfhinweise, Geschwindigkeits- und Dauergrenzen, Markierungen und Fortschritt der Hintergrundprüfung |
+| `TrackEditor.jsx`, `SplitTrack.jsx`, `points.js` | Punktauswahl, Bearbeitungsverlauf, Höhen- und Zeitkorrekturen sowie Vorschau der Teilung |
+| `Waypoints.jsx`, `WaypointLibrary.jsx`, `TrackSummary.jsx` | Wegpunktbearbeitung und Detailanzeige |
 | `Services.jsx`, `Regions.jsx` | Dienststatus, lokale OSM-Regionen und Regionskatalog |
 
 ## Datenfluss
@@ -39,6 +42,8 @@ Unter `frontend/src/` verbindet `App.jsx` Navigation, Auswahl und Bearbeitungsdi
 Beim Import bleiben die GPX-Originalbytes erhalten. Ihr SHA-256-Wert identifiziert den Track. Beschreibung und OruxMaps-Texte stammen aus dem Original. Abstand und Suchgrenzen beziehen sich auf die aktuelle Geometrie. Speichern, Rückgängig und Zurücksetzen aktualisieren die Geometriewerte in derselben Transaktion wie die Bearbeitung.
 
 `GET /api/tracks` liefert die Liste einschließlich eigener Angaben. Seit 1.5.0 fehlen die Felder `description` und `gpx_extra` in der Listenantwort. Der Server durchsucht bei einer Textsuche weiterhin die Originalbeschreibung. `GET /api/tracks/{key}/details` liefert nur `description` und `gpx_extra`. Die Geometrie bleibt unter `/api/tracks/{key}/geometry` abrufbar. Die Zusatztexte gehören nicht zur Freitextsuche.
+
+Die Liste liefert in `height_check.quality` die zusätzlichen Messwerte und in `max_speed` die wirksame Grenze in km/h. Die Oberfläche wendet die Grenze beim Filtern und Anzeigen an. `locations.osm_outside` ist bei einer erfolgreichen lokalen Auswertung genau dann wahr, wenn mindestens eine Stichprobe außerhalb aller installierten Auszüge liegt. Bei ausstehender, fehlgeschlagener oder abgeschalteter lokaler Prüfung fehlt das Feld. Bei aktivem Regionsfilter aktualisiert die Oberfläche die Abdeckung über `GET /api/locations/tracks`.
 
 Die Umkreissuche prüft pro Track zunächst eine Kugelkappe um den ersten Punkt. Ihr Radius schließt alle Punkte ein. Bei weniger als einer Halbkugel bleiben auch die kürzeren Großkreisbögen zwischen den Punkten darin. Bei größeren Ausdehnungen und fehlenden Werten entfällt der Ausschluss. SQLite liefert nur die Kandidaten zur genauen Abstandsberechnung. Getrennte Segmente bleiben getrennt. Es gibt keinen räumlichen Index, die Vorauswahl prüft weiterhin eine Zeile pro Track.
 
@@ -48,7 +53,7 @@ Die Umkreissuche prüft pro Track zunächst eine Kugelkappe um den ersten Punkt.
 
 ## Start und Wiederherstellung
 
-Die Schritte in `migrations.STEPS` laufen in einer gemeinsamen Transaktion. Version 0 umfasst leere und bisher unversionierte Archive. Schritt 1 vereinheitlicht die historischen Strukturen, Schritt 2 ergänzt den räumlichen Vorfilter. Schritt 3 übernimmt `provider_error`, entfernt `poi_m`, vereinigt die historischen Overpass-Spiegel, übernimmt die Versionsmarke der Suchgrenzen und legt `extraction_errors` an. Die historischen Overpass-Adressen sind im Migrationsschritt festgelegt. Eine spätere Änderung der aktiven Server beeinflusst die Übernahme nicht. Die Versionsnummer des Schemas ist unabhängig von der Anwendungsversion.
+Die Schritte in `migrations.STEPS` laufen in einer gemeinsamen Transaktion. Version 0 umfasst leere und bisher unversionierte Archive. Schritt 1 vereinheitlicht die historischen Strukturen, Schritt 2 ergänzt den räumlichen Vorfilter. Schritt 3 übernimmt `provider_error`, entfernt `poi_m`, vereinigt die historischen Overpass-Spiegel, übernimmt die Versionsmarke der Suchgrenzen und legt `extraction_errors` an. Die historischen Overpass-Adressen sind im Migrationsschritt festgelegt. Eine spätere Änderung der aktiven Server beeinflusst die Übernahme nicht. Schritt 4 ergänzt die Spalte `height_check.quality`. Die Versionsnummer des Schemas ist unabhängig von der Anwendungsversion.
 
 ### Normalisierung beim Start
 

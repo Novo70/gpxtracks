@@ -19,7 +19,7 @@ Die Online-Ergänzung benötigt die entsprechenden aktivierten Dienste unter **E
 
 Bei Online-Ergänzung werden gerundete Ortskoordinaten und Overpass-Kartenausschnitte übermittelt. Abdeckung bezieht sich auf die Gebietsgrenze des Auszugs. Fehlende Einzelobjekte innerhalb dieser Grenze lösen keine zusätzliche Abfrage aus. Für POIs wird die Strecke alle 100 m und an Segmentenden geprüft. Ein Kartenausschnitt an der Grenze kann auch lokal abgedeckte Teile enthalten. Bei sehr kurzen Grenzübertritten oder Rundung kann die Zuordnung abweichen.
 
-Die [Umkreissuche](BEDIENUNG.md#tracks-suchen-und-anzeigen) verwendet in den lokalen Betriebsarten vorhandene Ortsnamen und Koordinaten aus den Regionsdatenbanken. Dafür ist kein erneuter Download erforderlich. Im Mischbetrieb wird der eingegebene Ortsname erst über **Weitere Orte online suchen** an den konfigurierten Dienst übermittelt. Für einen Offline-Einsatz **Nur lokal** wählen, unter **Einstellungen → Kartendarstellung** das automatische Laden der Hintergrundkarte abschalten und die Aktualisierung auf **Nur manuell** lassen. Die Auswahl **Keine Hintergrundkarte** allein genügt in 3D nicht, da für das Gelände weiterhin externe Höhendaten abgerufen werden. Das Laden von Regionsdaten erfordert Internet und übermittelt die gewählte Region an Geofabrik.
+Die [Umkreissuche](BEDIENUNG.md#tracks-suchen-und-anzeigen) verwendet in den lokalen Betriebsarten vorhandene Ortsnamen und Koordinaten aus den Regionsdatenbanken. Dafür ist kein erneuter Download erforderlich. Im Mischbetrieb wird der eingegebene Ortsname erst über **Weitere Orte online suchen** an den konfigurierten Dienst übermittelt. Für einen Offline-Einsatz **Nur lokal** wählen, unter **Einstellungen → Kartendarstellung** das automatische Laden der Hintergrundkarte abschalten und die Aktualisierung auf **Nur manuell** lassen. Die Auswahl **Keine Hintergrundkarte** allein genügt in 3D nicht, da für das Gelände weiterhin externe Höhendaten abgerufen werden. Auch im [Trackeditor](BEDIENUNG.md#höhen-für-einen-vorhandenen-bereich-ersetzen) für einen Betrieb ohne externe Abrufe auf das Höhenmodell verzichten. Die Trackprüfung selbst läuft lokal. Das Laden von Regionsdaten erfordert Internet und übermittelt die gewählte Region an Geofabrik.
 
 ## Regionen verwalten
 
@@ -54,6 +54,8 @@ sudo docker compose logs --no-color --tail=150 gpx
 ```
 
 ## Ergebnisse lesen
+
+Unter **Weitere Filter → Eigene Angaben → Tracks außerhalb installierter OSM-Regionen** findest du im lokalen und hybriden Betrieb Strecken mit mindestens einer nicht abgedeckten Stichprobe. Auch wenn Start und Ziel sowie einzelne POIs bekannt sind, kann die Strecke zwischendurch die Region verlassen. Die Streckendetails nennen die Anzahl der Stichproben außerhalb der Regionen. Während der Neuauswertung ist die Trefferliste noch unvollständig.
 
 Für Start und Ziel zählt die nächstgelegene Ortslage innerhalb des eingestellten Abstands. Bei einem Stadtteil (`suburb` oder `quarter`) ergänzt gpxTracks den Gemeindenamen, wenn Endpunkt und Stadtteil derselben eindeutigen Gemeinde zugeordnet sind. So erscheint beispielsweise **Marburg (Biegenviertel)**, auch wenn der Ortspunkt von Marburg außerhalb des Suchradius liegt. Dörfer und Weiler behalten ihren Namen. Die Gruppierung im Höhenprofil bleibt davon unabhängig.
 

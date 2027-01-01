@@ -9,7 +9,7 @@ from fastapi import HTTPException
 
 from .gpx_xml import serialize
 from .extractors import REGISTRY, geometry_values
-from . import core, elevation, height_checks, settings, overview
+from . import core, elevation, height_checks, settings, overview, track_split
 
 
 def groups(root):
@@ -68,6 +68,8 @@ def validated(data, original):
                     raise ValueError()
                 point = dict(original[part][ref],lat=lat,lon=lon)
                 last = ref
+            if h is not None and p.get('terrain') is True:
+                point['terrain'] = True
             points.append(dict(point,ele=h))
         result.append(points)
     if sum(map(len,result)) < 2:
@@ -102,6 +104,17 @@ def render(root, original, segments):
                     ele = ET.Element(ns+'ele')
                     ele.text = str(p['ele'])
                     node.insert(0,ele)
+            if p.get('terrain'):
+                src = node.find('{*}src')
+                if src is None:
+                    src = ET.Element(ns+'src')
+                    preceding = ('ele','time','magvar','geoidheight','name','cmt','desc')
+                    pos = next((i for i,n in enumerate(node) if n.tag.removeprefix(ns) not in preceding),len(node))
+                    node.insert(pos,src)
+                credit = ('gpxTracks / Mapzen Terrain Tiles (AWS), adjusted elevation / '
+                          'https://github.com/tilezen/joerd/blob/master/docs/attribution.md')
+                if credit not in (src.text or ''):
+                    src.text = (src.text+' / ' if src.text else '')+credit
             children.append(node)
         group[:] = children + [n for n in group if n.tag != nodes[0].tag]
     for parent in [root,*root.findall('{*}metadata')]:
@@ -191,7 +204,15 @@ def apply(key, body, save):
         raise HTTPException(409,'Track inzwischen geändert. Bitte Editor neu öffnen.')
     before = versions[0] if versions else original
     action = body['action']
-    if action=='save':
+    if action=='split':
+        after, second = track_split.divide(before, body['segment'], body['point'])
+        second_root = ET.fromstring(row['original'])
+        if save:
+            track_split.name_tracks(second_root, body['second']['name'])
+        second_raw = render(second_root, original, second)
+        if len(second_raw)>32*1024*1024:
+            raise HTTPException(413,'Zweiter Track ist zu groß.')
+    elif action=='save':
         after = validated(body['segments'],original)
         if before==after:
             raise HTTPException(422,'Keine Änderung am Track.')
@@ -206,16 +227,27 @@ def apply(key, body, save):
     new = stats(after,raw,params,original)
     lines, old = geometry(after),geometry(before)
     summary = changes(before,after)
+    if action=='split':
+        if not save:
+            return dict(first=new, second=stats(second,second_raw,params,original),
+                        activity=json.loads(row['meta']).get('Aktivität',''))
+        summary = track_split.SPLIT_PREFIX + summary
+        values = core.prepare_import('Teil-2.gpx', second_raw)
+        values['time_note'] = time_note(second)
+        links = track_split.assignments(key, lines, geometry(second))
     if not save:
         prior = row['original'] if before==original else render(ET.fromstring(row['original']),original,before)
         edits = json.loads(row['location_edits'])
         warn = any(edits.get(end) and old[i][i]!=lines[i][i] for i,end in [(0,'origin'),(-1,'destination')])
-        return dict(before=stats(before,prior,params,original),after=new,summary=summary,warn=warn)
+        removed = history if action=='reset' else history[:1] if action=='undo' else []
+        split_warning = any(h['summary'].startswith(track_split.SPLIT_PREFIX) for h in removed)
+        return dict(before=stats(before,prior,params,original),after=new,summary=summary,warn=warn,
+                    split_warning=split_warning)
 
     derived = geometry_values(lines)
     assignments = ','.join(f'{name}=?' for name in derived)
     checks = height_checks.analyze(raw)
-    if action=='save':
+    if action in ('save','split'):
         snapshot = zlib.compress(json.dumps(after,separators=(',',':')).encode())
     with core.db() as c:
         c.execute('BEGIN IMMEDIATE')
@@ -233,8 +265,8 @@ def apply(key, body, save):
         else:
             c.execute('INSERT INTO track_edits(id,revision,summary,points) VALUES (?,?,?,?)',
                       (key,row['revision']+1,summary,snapshot))
-        c.execute('''INSERT OR REPLACE INTO height_check(track_id,version,spikes,warnings,missing,empty)
-                     VALUES(?,?,?,?,?,?)''',(key,height_checks.VERSION,*checks))
+        c.execute('''INSERT OR REPLACE INTO height_check(track_id,version,spikes,warnings,missing,empty,quality)
+                     VALUES(?,?,?,?,?,?,?)''',(key,height_checks.VERSION,*checks))
         if c.execute("SELECT 1 FROM parameter WHERE name='backup_auto_gpx' AND wert='1'").fetchone():
             if after==original:
                 c.execute('DELETE FROM export_queue WHERE id=?',(key,))
@@ -246,4 +278,7 @@ def apply(key, body, save):
             ends = [f'{lat:.3f},{lon:.3f}' for lat,lon in (lines[0][0],lines[-1][-1])]
             c.execute('INSERT OR REPLACE INTO track_ends VALUES(?,?,?)',(key,*ends))
             c.execute('INSERT OR REPLACE INTO track_preview VALUES(?,?)',(key,json.dumps(overview.simplify(lines))))
+        if action=='split':
+            second_id = track_split.store(c, key, row, body, values, links)
+            return dict(ok=True, geometry_changed=True, second_id=second_id)
     return dict(ok=True,geometry_changed=old!=lines)

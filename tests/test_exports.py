@@ -147,6 +147,29 @@ class ExportTest(unittest.TestCase):
     def restore(self, token, confirm='ERSETZEN'):
         return self.client.post('/api/backup/restore',headers=H,json=dict(token=token,confirm=confirm))
 
+    def test_restore_schema_three_keeps_review_original_and_editor_history(self):
+        import sqlite3
+        from contextlib import closing
+
+        self.edit(123)
+        path = self.root / 'schema3.sqlite'
+        path.write_bytes(self.client.get('/api/backup').content)
+        with closing(sqlite3.connect(path)) as db, db:
+            db.execute('ALTER TABLE height_check DROP COLUMN quality')
+            db.execute('PRAGMA user_version=3')
+            db.execute('UPDATE height_check SET reviewed=1 WHERE track_id=?',(self.key,))
+        self.edit(456)
+        check = self.client.post('/api/backup/check',headers=H,content=path.read_bytes())
+        self.assertEqual(check.status_code,200,check.text)
+        result = self.restore(check.json()['token'])
+        self.assertEqual(result.status_code,200,result.text)
+        track = self.client.get('/api/tracks').json()[0]
+        self.assertTrue(track['height_check']['reviewed'])
+        self.assertEqual(self.client.get(self.editor.replace('/editor','/original')).content,GPX)
+        editor = self.client.get(self.editor).json()
+        self.assertEqual(len(editor['history']),1)
+        self.assertEqual(editor['segments'][0][0]['ele'],123)
+
     def test_restore_with_edits_and_recovery(self):
         self.edit(123)
         settings.save(dict(settings.read(),backup_auto_gpx='1',backup_schedule='weekly'))

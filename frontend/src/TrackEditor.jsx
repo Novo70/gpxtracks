@@ -8,8 +8,10 @@ import {profileLayout} from './profileLayout'
 import {positionPin} from './Position'
 import {indexTrack,nearest as nearestOnTrack} from './trackPosition'
 import {MapPicker} from './Basemaps'
-import {fillGap,distance,interpolate,cut,extension,estimate,withTime,sameTrack,smooth} from './points'
+import {fillGap,extensionPoint,distance,interpolate,cut,extension,estimate,withTime,sameTrack,smooth} from './points'
 import {summarize,shortcut} from './editorModel'
+import {GapRepair,useEditorTerrain,ExtensionOptions,RangeTerrainNotice} from './GapRepair'
+import SplitTrack from './SplitTrack'
 import './trackEditor.css'
 
 const xy=p=>[p.lat,p.lon]
@@ -43,7 +45,6 @@ const ICONS={
   gap:'M4 17c3-8 5-8 8 0s5 8 8 0M4 17h.01M20 17h.01',
   undo:'M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3',
   redo:'M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3',
-  focus:'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   prev:'M15 18l-6-6 6-6',next:'M9 18l6-6-6-6',
   erase:'M4 7h16M10 11v6M14 11v6M9 7V4h6v3M6 7l1 13h10l1-13'
 }
@@ -60,7 +61,6 @@ const TOOLS=[
 ]
 // Below this zoom points lie too close together for single clicks.
 const ERASE_ZOOM=17
-const PLACES=[['prepend','Vor dem Start'],['after','Nach der Auswahl'],['append','Am Ende']]
 
 function Dots({parts,source,s,a,b}){
   const [view,refresh]=useState(0)
@@ -314,7 +314,7 @@ const stats=[
 ]
 const titles={save:'Änderungen speichern',undo:'Letzte Speicherung rückgängig machen',reset:'Original wiederherstellen'}
 
-export default function TrackEditor({maps,page,api,lock,busy,saved}){
+export default function TrackEditor({maps,page,api,lock,busy,activities,saved}){
   const [data,setData]=useState(),[error,fail]=useState('')
   const {id,range,revision}=page.start||{}
   const url='tracks/'+id+'/editor'
@@ -326,10 +326,10 @@ export default function TrackEditor({maps,page,api,lock,busy,saved}){
   },[id])
   if(!data)return <><AppHeader title="Track-Editor"><button onClick={page.back}>← Zurück</button></AppHeader>
     <div className="imports" role="status">{error||(id?'Track wird geladen …':'Bitte zuerst einen Track wählen.')}</div></>
-  return <Work {...{page,data,api,url,maps,lock,busy,saved}} range={revision===data.revision?range:null}/>
+  return <Work {...{page,data,api,url,maps,lock,busy,activities,saved}} range={revision===data.revision?range:null}/>
 }
 
-function Work({page,data,api,url,maps,lock,busy,saved,range}){
+function Work({page,data,api,url,maps,lock,busy,activities,saved,range}){
   const [state,set]=useState(()=>({
     parts:data.segments,...(range?.first!=null?{s:range.segment,a:range.first+1,b:range.last-1}:single(range?.segment??0,range?.point??0))
   }))
@@ -337,7 +337,8 @@ function Work({page,data,api,url,maps,lock,busy,saved,range}){
   const part=parts[s],point=part[a],dirty=useMemo(()=>!sameTrack(parts,data.segments),[parts,data])
   const pending=useMemo(()=>dirty?summarize(data.segments,parts):'',[dirty,parts,data])
   const [past,back]=useState([]),[future,forward]=useState([])
-  const [mode,tool]=useState('select'),[place,setPlace]=useState('append')
+  const [mode,tool]=useState('select'),[end,setEnd]=useState(true)
+  const [method,setMethod]=useState('none')
   const [value,input]=useState(''),[height,setHeight]=useState('')
   const [error,fail]=useState(''),[preview,show]=useState(null)
   const [dragged,drag]=useState(null),[hover,writeHover]=useState(null),[zoomTo,frame]=useState(null)
@@ -353,6 +354,11 @@ function Work({page,data,api,url,maps,lock,busy,saved,range}){
   const original=useMemo(()=>coords(data.original),[data])
   const lines=useMemo(()=>coords(parts),[parts])
   const repairing=mode==='gap'
+  const gapRepair=useEditorTerrain({part,start:state.gap,first:a,last:b,lock,fail,close:()=>tool('select'),
+    applyRange:segment=>commit(parts.map((p,k)=>s===k?segment:p)),
+    apply:result=>commit(parts.map((p,k)=>s===k?result.segment:p),single(s,result.last))})
+  const {useTerrain,setUseTerrain}=gapRepair
+  const finishGap=repairing?gapRepair.finishGap:()=>tool('select')
   const adding=mode==='add'||repairing
   const canGap=a+1<part.length&&b<=a+1
   useLayoutEffect(()=>{page.dirty.current=dirty},[dirty])
@@ -360,10 +366,20 @@ function Work({page,data,api,url,maps,lock,busy,saved,range}){
     fail('')
     try{fn()}catch(e){fail(e.message)}
   }
+  function selectEndpoint(j,atEnd){
+    fail('')
+    setEnd(atEnd)
+    set({parts,...single(j,atEnd?parts[j].length-1:0)})
+  }
   function switchTool(next){
     fail('')
+    if(next==='add'){
+      setMethod('none')
+      selectEndpoint(s,end)
+    }
     if(next==='gap'){
       if(!canGap)return fail('Zum Schließen einer Lücke bitte den letzten Punkt vor der Lücke wählen.')
+      setUseTerrain(false)
       set({parts,s,a,b:a,gap:a})
     }
     setAnchor(next==='range')
@@ -408,7 +424,15 @@ function Work({page,data,api,url,maps,lock,busy,saved,range}){
     back([...past.slice(-39),{state,repairing}]);forward([]);set({parts:next,...pos})
     if(mode!=='erase'&&(!adding||repairing&&pos.gap==null))tool('select')
   }
-  function replace(seg){commit(parts.map((p,i)=>i===s?seg:p))}
+  function replace(seg){
+    const updated=seg.map((p,i)=>{
+      if(!p.terrain||p.ele===part[i].ele&&p.lat===part[i].lat&&p.lon===part[i].lon)return p
+      const copy={...p}
+      delete copy.terrain
+      return copy
+    })
+    commit(parts.map((p,i)=>i===s?updated:p))
+  }
   function adjust(kind){
     attempt(()=>{
       if(kind==='interpolate')return replace(interpolate(part,a,b))
@@ -445,24 +469,23 @@ function Work({page,data,api,url,maps,lock,busy,saved,range}){
         const segment=fillGap(part,state.gap,b,lat,lng)
         return commit(parts.map((p,k)=>s===k?segment:p),{...single(s,b+1),gap:state.gap})
       }
-      const j=place==='prepend'?0:place==='append'?parts.length-1:s
-      const seg=[...parts[j]],i=place==='prepend'?0:place==='append'?seg.length:b+1
-      const ele=height.trim()?Number(height.replace(',','.')):null
-      if(ele!=null&&!(Math.abs(ele)<=100000))throw Error('Bitte die Höhe prüfen.')
-      seg.splice(i,0,{lat,lon:lng,ref:null,part:seg[0].part,ele,time:null})
-      commit(parts.map((p,k)=>j===k?seg:p),single(j,i))
+      const next=extensionPoint(part.at(end?-1:0),lat,lng,method==='fixed'?height:null)
+      const apply=segment=>commit(parts.map((p,k)=>k===s?segment:p),single(s,end?segment.length-1:0))
+      if(method==='terrain')return gapRepair.extend(end,next,apply)
+      apply(end?[...part,next]:[next,...part])
     })
   }
-  async function submit(action,confirm=false){
+  async function submit(action,confirm=false,split=null){
     lock(true);fail('')
-    const body=JSON.stringify({revision:data.revision,action,segments:action==='save'?parts:undefined})
+    const location=action==='split'?(confirm?{segment:preview.segment,point:preview.point}:{segment:s,point:a}):null
+    const body=JSON.stringify({...location,...split,revision:data.revision,action,segments:action==='save'?parts:undefined})
     try{
       const result=await api(url+(confirm?'?save=true':''),{method:'POST',body})
       if(confirm){
         page.dirty.current=false
-        await saved(result.geometry_changed)
+        await saved(result.geometry_changed,result.second_id)
       }else{
-        show({...result,action})
+        show({...result,...location,action})
         dialog.current.showModal()
       }
     }catch(e){fail(e.message)}finally{lock(false)}
@@ -477,10 +500,10 @@ function Work({page,data,api,url,maps,lock,busy,saved,range}){
     e.preventDefault()
     if(command==='undo')undo()
     else if(command==='redo')redo()
-    else if(command==='previous')a>0&&choose(s,a-1)
-    else if(command==='next')b<part.length-1&&choose(s,b+1)
-    else if(command==='extendLeft')a>0&&set({...state,a:a-1})
-    else if(command==='extendRight')b<part.length-1&&set({...state,b:b+1})
+    else if(command==='previous'&&!repairing)a>0&&choose(s,a-1)
+    else if(command==='next'&&!repairing)b<part.length-1&&choose(s,b+1)
+    else if(command==='extendLeft'&&!repairing)a>0&&set({...state,a:a-1})
+    else if(command==='extendRight'&&!repairing)b<part.length-1&&set({...state,b:b+1})
     else if(command==='delete')remove('delete')
     else if(command==='escape'){fail('');if(mode!=='select')tool('select');else if(a!==b)set({...state,b:a})}
     else if(command==='focus')focusSelection()
@@ -498,7 +521,7 @@ function Work({page,data,api,url,maps,lock,busy,saved,range}){
   },[part,a,b])
   const km=i=>fmt(graph.points[s][i].km,2)
   const many=a!==b
-  const hint=mode==='range'?(anchor?'Ersten Punkt des Bereichs anklicken.':'Jetzt das Ende des Bereichs anklicken.'):mode==='add'?(place==='prepend'?'Vom bisherigen Start aus rückwärts klicken.':'Jeder Kartenklick fügt einen Punkt ein.'):
+  const hint=mode==='range'?(anchor?'Ersten Punkt des Bereichs anklicken.':'Jetzt das Ende des Bereichs anklicken.'):mode==='add'?(!end?'Vom bisherigen Start aus rückwärts klicken.':'Vom bisherigen Ende aus weiterzeichnen.'):
     repairing?'Fehlenden Weg in Laufrichtung anklicken.':
     mode==='erase'?(zoom<ERASE_ZOOM?'Zum Entfernen näher heranzoomen. Ein Klick zoomt auf die Stelle.':'Angeklickter Punkt wird entfernt.'):null
   const hovered=hover&&lines[hover[0]]?.[hover[1]]
@@ -509,7 +532,7 @@ function Work({page,data,api,url,maps,lock,busy,saved,range}){
         <button title="Wiederholen (Strg+Y)" aria-label="Wiederholen" disabled={busy||!future.length} onClick={redo}><Icon name="redo"/></button>
       </span>
       <button disabled={busy} onClick={page.back}>Abbrechen</button>
-      <button disabled={busy||!dirty} className="primary" onClick={()=>submit('save')}>Speichern …</button>
+      <button disabled={busy||!dirty||repairing&&useTerrain} className="primary" onClick={()=>submit('save')}>Speichern …</button>
     </AppHeader>
     {error&&<p role="alert">{error}<button aria-label="Hinweis schließen" onClick={()=>fail('')}>×</button></p>}
     {busy&&<small role="status" className="te-busy">Track wird verarbeitet …</small>}
@@ -543,7 +566,7 @@ function Work({page,data,api,url,maps,lock,busy,saved,range}){
           {!!maps.options.length&&<div className="map-tools"><MapPicker maps={maps}/></div>}
           {(hint||dragged)&&<div className="te-map-hint" role="status">
             {dragged?'Verschiebung · '+fmt(distance(point,dragged)*1000,1)+' m':hint}
-            {!dragged&&<button onClick={()=>tool('select')}>Fertig</button>}
+            {!dragged&&<button onClick={finishGap}>{repairing&&useTerrain?'Höhen laden':'Fertig'}</button>}
           </div>}
         </div>
         <Plot {...{graph,s,a,b,choose,selectRange,hover,setHover}}/>
@@ -552,20 +575,16 @@ function Work({page,data,api,url,maps,lock,busy,saved,range}){
         <div className="te-sticky">
           <div className="te-toolbar" role="toolbar" aria-label="Werkzeug für Kartenklicks">
             {TOOLS.map(([key,label,help])=><button key={key} data-tool={key} title={help} aria-pressed={mode===key}
-              disabled={key==='gap'&&!canGap&&mode!=='gap'} onClick={()=>mode===key&&key!=='select'?tool('select'):switchTool(key)}>
+              disabled={key==='gap'&&!canGap&&mode!=='gap'} onClick={()=>mode===key&&key!=='select'?finishGap():switchTool(key)}>
               <Icon name={key}/>{label}</button>)}
           </div>
           <div className={'te-pending'+(dirty?' te-dirty':'')} role="status">
             {dirty?<><strong>Nicht gespeichert</strong> · {pending}</>:'Keine ungespeicherten Änderungen'}
           </div>
         </div>
-        {mode==='add'&&<div className="te-card te-mode">
-          <div className="te-segmented" role="radiogroup" aria-label="Neue Punkte einfügen">
-            {PLACES.map(([key,label])=><button key={key} role="radio" aria-checked={place===key} onClick={()=>setPlace(key)}>{label}</button>)}
-          </div>
-          <label>Höhe neuer Punkte (m, optional)<input inputMode="decimal" value={height} onChange={e=>setHeight(e.target.value)}/></label>
-          <small>Jeder Klick in die Karte fügt einen Punkt ein. Mit Esc oder „Fertig“ beenden.</small>
-        </div>}
+        {mode==='add'&&<ExtensionOptions count={parts.length} index={s}
+          selectSegment={j=>selectEndpoint(j,end)} setEnd={value=>selectEndpoint(s,value)}
+          {...{end,method,setMethod,height,setHeight}}/>}
         {mode==='erase'&&<div className="te-card te-mode te-erase">
           <p>Ein Einzelklick entfernt den Punkt nach kurzer Verzögerung. Ein Doppelklick zoomt nur. Für mehrere Punkte einen Bereich im Höhenprofil ziehen und hier entfernen.</p>
           <div className="te-buttons">
@@ -575,23 +594,16 @@ function Work({page,data,api,url,maps,lock,busy,saved,range}){
           </div>
           <small>Beim Kürzen entfallen auch alle Segmente vor dem neuen Start oder nach dem neuen Ziel. Strg+Z macht jeden Schritt rückgängig.</small>
         </div>}
-        {repairing&&<div className="te-card te-mode">
-          <strong>Lücke von Punkt {state.gap+1} bis {b+2}</strong>
-          <p>Den fehlenden Weg in Laufrichtung anklicken. Der nächste aufgezeichnete Punkt bleibt das Ende der Lücke.</p>
-          <small>{b-state.gap} ergänzt · Höhe und Zeit werden nach Wegstrecke interpoliert.</small>
-          {(part[state.gap].ele==null||part[b+1].ele==null)&&<small>Eine Randhöhe fehlt. Neue Höhen bleiben leer.</small>}
-          {!(Date.parse(part[b+1].time)>Date.parse(part[state.gap].time))&&<small>Gültige, aufsteigende Randzeiten fehlen. Neue Zeiten bleiben leer.</small>}
-          <button onClick={()=>tool('select')}>Lücke fertig</button>
-        </div>}
+        {repairing&&<GapRepair part={part} start={state.gap} last={b} {...gapRepair}/>}
 
         <div className="te-card te-selection" role="group" aria-label="Auswahl">
           <div className="te-selection-head">
-            <button aria-label="Voriger Punkt (←)" title="Voriger Punkt (←)" disabled={!a} onClick={()=>choose(s,a-1)}><Icon name="prev"/></button>
+            <button aria-label="Voriger Punkt (←)" title="Voriger Punkt (←)" disabled={repairing||!a} onClick={()=>choose(s,a-1)}><Icon name="prev"/></button>
             <div>
               <h2>{many?`Punkte ${a+1}–${b+1}`:`Punkt ${a+1}`} <span>von {part.length}{parts.length>1?' · Segment '+(s+1):''}</span></h2>
               <small>{many?`km ${km(a)} – ${km(b)} · ${fmt((graph.points[s][b].km-graph.points[s][a].km)*1000,0)} m`:`km ${km(a)}`}</small>
             </div>
-            <button aria-label="Nächster Punkt (→)" title="Nächster Punkt (→)" disabled={b===part.length-1} onClick={()=>choose(s,b+1)}><Icon name="next"/></button>
+            <button aria-label="Nächster Punkt (→)" title="Nächster Punkt (→)" disabled={repairing||b===part.length-1} onClick={()=>choose(s,b+1)}><Icon name="next"/></button>
           </div>
           <dl className="te-facts">
             <div><dt>Höhe</dt><dd>{many?selection:fmt(point.ele)+' m'}</dd></div>
@@ -599,17 +611,21 @@ function Work({page,data,api,url,maps,lock,busy,saved,range}){
               <div><dt>Zeit</dt><dd>{point.time?new Date(point.time).toLocaleString('de-DE'):'ohne Zeit'}</dd></div>}
             {!many&&<div className="te-wide"><dt>Position</dt><dd>{fmt(point.lat,6)}, {fmt(point.lon,6)}</dd></div>}
           </dl>
+          {!many&&point.terrain&&<small>Höhe aus Geländemodell · Mapzen Terrain Tiles</small>}
           {!many&&point.ref==null&&<small className="te-tag te-tag-new">Neu ergänzter Punkt</small>}
           {!many&&point.ref!=null&&point.ele!==origin.ele&&<small className="te-tag">Originalhöhe {fmt(origin.ele)} m</small>}
           {!many&&origin&&moved(point,origin)&&<div className="te-moved">
             <small className="te-tag">Um {fmt(distance(point,origin)*1000,1)} m verschoben</small>
             <button onClick={()=>movePoint(origin)}>Zurück an Originalposition</button>
           </div>}
+          {!many&&dirty&&!repairing&&<small>Vor dem Teilen bitte Änderungen speichern.</small>}
           {!many&&!adding&&mode!=='erase'&&<small className="te-help">Zum Verschieben den orangefarbenen Griff in der Karte ziehen.</small>}
           <div className="te-buttons">
-            <button onClick={focusSelection} title="Auswahl in der Karte zeigen (F)"><Icon name="focus"/>In Karte zeigen</button>
+            <button onClick={focusSelection} title="Auswahl in der Karte zeigen (F)">In Karte zeigen</button>
             {many&&<button onClick={()=>set({...state,b:a})}>Nur ersten Punkt</button>}
-            {(a>0||b<part.length-1)&&<button onClick={()=>set({...state,a:0,b:part.length-1})}>{parts.length>1?'Ganzes Segment':'Alle Punkte'}</button>}
+            {!repairing&&(a>0||b<part.length-1)&&<button onClick={()=>set({...state,a:0,b:part.length-1})}>{parts.length>1?'Ganzes Segment':'Alle Punkte'}</button>}
+            {!many&&<button disabled={dirty||(!s&&!a)||(s===parts.length-1&&a===part.length-1)}
+              onClick={()=>submit('split')}>Track teilen</button>}
           </div>
           <details className="te-exact" {...exactPanel}>
             <summary>Punkte genau wählen</summary>
@@ -639,6 +655,9 @@ function Work({page,data,api,url,maps,lock,busy,saved,range}){
             <button disabled={b-a<2} onClick={()=>adjust('smooth')} title="Gleitender Mittelwert über je fünf Punkte">Glätten</button>
             <button onClick={()=>adjust('restore')}>Originalhöhe</button>
           </div>
+          {!adding&&<div className="te-buttons">
+            <button onClick={gapRepair.updateRange}>Höhenmodell anwenden</button>
+          </div>}
           <small>Interpolieren verbindet die Höhen vor und nach der Auswahl. Glätten mittelt jede Höhe mit ihren Nachbarn.</small>
         </details>
 
@@ -668,14 +687,16 @@ function Work({page,data,api,url,maps,lock,busy,saved,range}){
         </details>
       </div>
     </div>
+    <RangeTerrainNotice dialog={gapRepair.rangeDialog} first={a} last={b} confirm={gapRepair.confirmRange}/>
     <dialog className="settings-dialog" ref={page.dialog}>
       <h2>Ungespeicherte Änderungen verwerfen?</h2>
       {pending&&<p>{pending}</p>}
       <button onClick={()=>page.dialog.current.close()}>Weiter bearbeiten</button>
       <button onClick={()=>page.close(page.pending.current)}>Verwerfen</button>
     </dialog>
-    <dialog className="settings-dialog te-preview" ref={dialog}>
-      {preview&&<>
+    <dialog className="settings-dialog te-preview" ref={dialog} onClose={()=>show(null)}>
+      {preview?.action==='split'?<SplitTrack {...{preview,activities,duration}} title={data.title}
+        close={()=>dialog.current.close()} confirm={fields=>{dialog.current.close();submit('split',true,fields)}}/>:preview&&<>
         <h2>{preview.action==='save'?'Änderungen prüfen':titles[preview.action]}</h2>
         <p className="te-summary">{preview.summary}</p>
         <table><thead><tr><th>Track</th><th>Bisher</th><th>Danach</th></tr></thead>
@@ -684,6 +705,7 @@ function Work({page,data,api,url,maps,lock,busy,saved,range}){
             return <tr key={label} className={before!==after?'te-changed':undefined}><th>{label}</th><td>{before}</td><td>{after}</td></tr>
           })}</tbody>
         </table>
+        {preview.split_warning&&<p className="te-warn">Teil 2 bleibt als eigener Track erhalten. Der wiederhergestellte Abschnitt kann dadurch doppelt vorliegen. Namen, Aktivitäten, Ortsangaben und Wegpunktzuordnungen bleiben unverändert.</p>}
         {preview.warn&&<p className="te-warn">Start oder Ziel hat sich verschoben. Bitte die beibehaltenen manuellen Ortsangaben prüfen.</p>}
         <p><small>{preview.action==='reset'?'Alle gespeicherten Trackänderungen werden gelöscht.':'Die Originaldatei bleibt unverändert.'}</small></p>
         <div><button onClick={()=>dialog.current.close()}>Zurück zum Editor</button>

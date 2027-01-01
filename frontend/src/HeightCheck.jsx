@@ -2,8 +2,8 @@ import React,{useEffect,useState} from 'react'
 import {hasFindings} from './filters.js'
 
 export function HeightBadge({check}){
-  if(check?.failed)return <small className="height-alert">Höhenprüfung fehlgeschlagen</small>
-  if(!hasFindings(check))return null
+  if(check?.failed)return <small className="height-alert">Trackprüfung fehlgeschlagen</small>
+  if(!hasFindings(check))return check?.quality_failed?<small>Zusatzprüfung fehlgeschlagen</small>:null
   return <small className="height-badge">
     {check.warnings>0&&<span className="height-alert">{check.warnings} {check.warnings===1?'auffällige Messreihe':'auffällige Messreihen'}</span>}
     {check.spikes>0&&<span>{check.spikes} {check.spikes===1?'korrigierter Einzelwert':'korrigierte Einzelwerte'}</span>}
@@ -13,8 +13,8 @@ export function HeightBadge({check}){
 }
 
 export function HeightReview({check,review,busy,editing}){
-  if(!check)return <small>Höhenprüfung läuft …</small>
-  if(check.failed)return <small>Höhenprüfung fehlgeschlagen. Siehe Protokoll.</small>
+  if(!check)return <small>Trackprüfung läuft …</small>
+  if(check.failed)return <small>Trackprüfung fehlgeschlagen. Siehe Protokoll.</small>
   if(!hasFindings(check))return null
   return <div className="height-review">
     <strong>{check.reviewed?'✓ Geprüft':'Noch nicht geprüft'}</strong>
@@ -27,8 +27,8 @@ export function HeightReview({check,review,busy,editing}){
 
 export function useHeightProgress(results,setList,api){
   const [error,setError]=useState(false)
-  const pending=results.filter(t=>!t.height_check).length
-  const failed=results.filter(t=>t.height_check?.failed).length
+  const pending=results.filter(t=>!t.height_check||t.height_check.quality_pending).length
+  const failed=results.filter(t=>t.height_check?.failed||t.height_check?.quality_failed).length
   useEffect(()=>{
     if(!pending)return
     const controller=new AbortController()
@@ -40,7 +40,11 @@ export function useHeightProgress(results,setList,api){
         if(signal.aborted)return
         setError(false)
         // Apply only newly computed results. A late response must not undo a review.
-        setList(rows=>rows.map(t=>!t.height_check&&checks[t.id]?{...t,height_check:checks[t.id]}:t))
+        setList(rows=>rows.map(t=>{
+          const next=checks[t.id],current=t.height_check
+          if(!next||current&&!current.quality_pending)return t
+          return {...t,height_check:current?{...next,reviewed:current.reviewed}:next}
+        }))
       }catch{if(!signal.aborted)setError(true)}
       if(!signal.aborted)timer=setTimeout(poll,2500)
     }
@@ -48,8 +52,8 @@ export function useHeightProgress(results,setList,api){
     return ()=>{controller.abort();clearTimeout(timer)}
   },[pending,api,setList])
   return <>
-    {pending>0&&<small role="status">{error?'Höhenprüfung nicht erreichbar. Neuer Versuch folgt.':
-      'Höhenprüfung läuft · '+(results.length-pending)+' von '+results.length+' ausgewertet'}</small>}
-    {failed>0&&<small role="alert">Höhenprüfung bei {failed} {failed===1?'Track':'Tracks'} fehlgeschlagen. Siehe Protokoll.</small>}
+    {pending>0&&<small role="status">{error?'Trackprüfung nicht erreichbar. Neuer Versuch folgt.':
+      'Trackprüfung läuft · '+(results.length-pending)+' von '+results.length+' ausgewertet'}</small>}
+    {failed>0&&<small role="alert">Trackprüfung bei {failed} {failed===1?'Track':'Tracks'} fehlgeschlagen. Siehe Protokoll.</small>}
   </>
 }

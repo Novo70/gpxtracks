@@ -3,12 +3,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import {nearest} from './trackPosition.js'
 import {addTrackDirection,showTrackDirection} from './terrainDirection.js'
 import {rasterBackground,backgroundLayer,replaceBackground} from './terrainBase.js'
-
-function elevations(key){
-  return !key
-    ?{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:15}
-    :{type:'raster-dem',url:'https://api.maptiler.com/tiles/terrain-rgb-v2/tiles.json?key='+encodeURIComponent(key),encoding:'mapbox'}
-}
+import {elevations} from './terrainSources.js'
 
 function point(coordinates,name,color){
   return {type:'Feature',geometry:{type:'Point',coordinates},properties:{name,color}}

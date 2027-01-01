@@ -50,6 +50,35 @@ class RegionTest(unittest.TestCase):
         return settings.save(settings.read()|dict(osm_mode=mode,reverse='https://test.invalid/reverse',
                          overpass=settings.MAIN,route_places='1'))
 
+    def test_track_coverage_uses_route_samples_and_follows_local_index(self):
+        def coverage():
+            return {t['id']:t['locations'].get('osm_outside') for t in self.client.get('/api/tracks').json()}
+
+        self.mode('local')
+        self.assertIsNone(coverage()[self.key])
+        self.assertTrue(local_osm.index_next())
+        self.assertTrue(coverage()[self.key])  # No region installed.
+        self.install()
+        regions.invalidate()
+        self.assertIsNone(coverage()[self.key])
+        self.assertTrue(local_osm.index_next())
+        self.assertIs(coverage()[self.key],False)
+
+        self.mode('hybrid')
+        detour = GPX.replace(b'<trkpt lat="50" lon="9.01"/>',
+                             b'<trkpt lat="50" lon="9.12"/><trkpt lat="50" lon="9.01"/>')
+        _,key = core.ingest('Abstecher.gpx',detour)
+        self.assertTrue(local_osm.index_next())
+        self.assertIs(coverage()[key],True)
+        live = self.client.get('/api/locations/tracks').json()
+        self.assertIs(live[key]['osm_outside'],True)
+        self.assertIs(live[self.key]['osm_outside'],False)
+        with core.db() as c:
+            c.execute('UPDATE osm_track SET error=1 WHERE id=?',(key,))
+        self.assertIsNone(coverage()[key])
+        self.mode('online')
+        self.assertIsNone(coverage()[self.key])
+
     def test_local_automatic_endpoints_filter_search_and_deduplication(self):
         self.install()
         self.install('germany')

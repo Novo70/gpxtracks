@@ -7,6 +7,7 @@ import BackupPanel from './Backup'
 import TrackEditor from './TrackEditor'
 import TrackDirection from './TrackDirection'
 import {useBasemap} from './Basemaps'
+import {QualityReview} from './QualityReview'
 import {HeightReview,useHeightProgress} from './HeightCheck'
 import Services from './Services'
 import RadiusFilter from './RadiusFilter'
@@ -27,7 +28,7 @@ import DetailSplit from './DetailSplit'
 import Terrain from './Terrain'
 import MapTools from './MapTools'
 import {TourList,Chips,useGains} from './TourList'
-import {matches,sortTracks,heightFilterActive} from './filters.js'
+import {matches,sortTracks,heightFilterActive,outsideOSM} from './filters.js'
 import {Overview,colors,kind,createHighlight,trackBlue} from './Overview'
 import L from 'leaflet'
 import React,{useEffect,useState,useMemo,useRef} from 'react'
@@ -114,7 +115,7 @@ function WaypointDownload({track,hasNotes}){
   </div>
 }
 
-function Details({deleteTrack,searching,waypoints,waypointItems,catalog,profile,t,openEditor,locate,review,manual,save,busy,segments,info,route,focus,settings,editor,setEditor,dirty}){
+function Details({qualityFilter,deleteTrack,searching,waypoints,waypointItems,catalog,profile,t,openEditor,locate,review,manual,save,busy,segments,info,route,focus,settings,editor,setEditor,dirty}){
   const items=settings.activities.items
   const hasNotes=waypointItems.some(p=>!!p.note)
   if(editor)return <>
@@ -138,6 +139,7 @@ function Details({deleteTrack,searching,waypoints,waypointItems,catalog,profile,
       {t.distance_km!=null&&<span>Abstand zum Suchpunkt: {distance(t.distance_km)}</span>}
     </div>}
   </Panel>
+  <QualityReview track={t} filter={qualityFilter} {...{segments,openEditor,review,busy}}/>
   <Panel name="metadata" title="Eigene Angaben"><PersonalView track={t} items={items}/></Panel>
   <Panel name="places" title="Start, Ziel und Streckenverlauf" initial>
     <TrackLocations track={t} info={info} segments={segments} edits={t.location_edits}/>
@@ -194,7 +196,9 @@ export default function App(){
     setDraft(old=>({...old,[key]:''}))
   }
   const heightProgress=useHeightProgress(results,setList,api)
-  const list=useMemo(()=>sortTracks(results.filter(t=>(!importIds||importIds.has(t.id))&&matches(t,applied,gains[t.id])),order,gains),[results,applied,gains,order,importIds])
+  const [updates,setUpdates]=useState({})
+  const coverageUpdates=applied.personal===outsideOSM?updates:null
+  const list=useMemo(()=>sortTracks(results.filter(t=>(!importIds||importIds.has(t.id))&&matches(t,applied,gains[t.id],coverageUpdates?.[t.id])),order,gains),[results,applied,gains,order,importIds,coverageUpdates])
   const legend=useMemo(()=>colors(settings?.activities.items||[]),[settings])
   const {geometry,setGeometry,preview,previewError}=useTrackOverview(catalog,list,api,say)
   const [editor,setEditor]=useState(null)
@@ -204,27 +208,9 @@ export default function App(){
     if(t.id===selected)setPane('map')
     else guard(()=>{select(t.id);setPane('map')})
   }
-  const [updates,setUpdates]=useState({})
   const current=t=>updates[t.id]||t.locations
-  const pending=settings&&(settings.reverse||settings.osm_mode!=='online')&&catalog.some(t=>Object.values(current(t)).some(p=>
-    ['In Bearbeitung','Dienst pausiert'].includes(p.state)))
-  useEffect(()=>{
-    if(!pending)return
-    const controller=new AbortController()
-    let timer
-    async function poll(){
-      try{
-        const data=await api('locations/tracks',{signal:controller.signal})
-        if(!controller.signal.aborted)setUpdates(data)
-      }catch(e){
-        if(!controller.signal.aborted)say('Ortsdaten konnten nicht aktualisiert werden: '+e.message)
-      }finally{
-        if(!controller.signal.aborted)timer=setTimeout(poll,5000)
-      }
-    }
-    timer=setTimeout(poll,5000)
-    return ()=>{clearTimeout(timer);controller.abort()}
-  },[pending,settings,catalog])
+  const pending=settings&&(settings.reverse||settings.osm_mode!=='online')&&catalog.some(t=>['origin','destination'].some(end=>
+    ['In Bearbeitung','Dienst pausiert'].includes(current(t)[end]?.state)))
   const [version,reloadRoute]=useState(0)
   const route=useRoute(selected,settings,api,version,setUpdates)
   const [sight,setSight]=useState(null)
@@ -283,6 +269,26 @@ export default function App(){
     }
   }
   const page=usePages(busy,{dirty,run:guard})
+  // Local index results may change after a region download even when every
+  // endpoint was already assigned. Refresh while the coverage filter is visible.
+  const watchCoverage=applied.personal===outsideOSM&&settings?.osm_mode!=='online'&&!page.name
+  useEffect(()=>{
+    if(!pending&&!watchCoverage)return
+    const controller=new AbortController()
+    let timer
+    async function poll(){
+      try{
+        const data=await api('locations/tracks',{signal:controller.signal,cache:'no-store'})
+        if(!controller.signal.aborted)setUpdates(data)
+      }catch(e){
+        if(!controller.signal.aborted)say('Ortsdaten konnten nicht aktualisiert werden: '+e.message)
+      }finally{
+        if(!controller.signal.aborted)timer=setTimeout(poll,pending?5000:10000)
+      }
+    }
+    timer=setTimeout(poll,watchCoverage?0:5000)
+    return ()=>{clearTimeout(timer);controller.abort()}
+  },[pending,watchCoverage,settings,catalog])
   const canTerrain=!!active&&!wp.moving&&!editor&&!pick&&!page.name
   const showTerrain=terrain&&canTerrain&&segments.length>0
   useEffect(()=>{if(!canTerrain)setTerrain(false)},[canTerrain])
@@ -298,13 +304,18 @@ export default function App(){
       else page.show(key,group)
     })
   }
-  function reviewHeight(reviewed){
+  function reviewCheck(reviewed,kind){
     if(busy||editor||!active)return
     run(async()=>{
-      await api('tracks/'+active.id+'/height-review',{method:'POST',body:JSON.stringify(reviewed)})
-      const updated={...active,height_check:{...active.height_check,reviewed}}
+      const endpoint=kind?'quality-review':'height-review'
+      const body=kind?{reviewed,kind,revision:active.revision}:reviewed
+      await api('tracks/'+active.id+'/'+endpoint,{method:'POST',body:JSON.stringify(body)})
+      const check=active.height_check
+      const quality=check.quality
+      const change=kind?{quality:{...quality,[kind]:{...quality[kind],reviewed}}}:{reviewed}
+      const updated={...active,height_check:{...check,...change}}
       setList(rows=>rows.map(t=>t.id===updated.id?updated:t))
-      if(!matches(updated,applied,gains[updated.id])){
+      if(!matches(updated,applied,gains[updated.id],current(updated))){
         select('')
         setPane('list')
       }
@@ -319,7 +330,7 @@ export default function App(){
     })
   }
   async function refresh(q=filter,filters=applied,reload=false,signal){
-    const items=await api('tracks?'+q,{signal})
+    const items=await api('tracks?'+q,{signal,cache:'no-store'})
     if(signal?.aborted)return
     const all=q && reload?await api('tracks'):items
     if(!q||reload)setCatalog(all)
@@ -403,7 +414,7 @@ export default function App(){
     })
   }
   return <>
-  {page.name==='editor'&&settings&&<TrackEditor maps={maps} page={page} api={api} lock={lock} busy={busy} saved={async geometryChanged=>{
+  {page.name==='editor'&&settings&&<TrackEditor activities={settings.activities.items} maps={maps} page={page} api={api} lock={lock} busy={busy} saved={async (geometryChanged,secondId)=>{
     setSight(null);highlightHeight(null)
     if(geometryChanged)setGeometry({})
     try{
@@ -415,10 +426,12 @@ export default function App(){
       return
     }
     page.close()
+    if(secondId)say('Track geteilt. Beide Teile sind gespeichert. Aktive Filter gelten weiter.')
   }}/>}
   {page.name==='einstellungen'&&settings&&<Settings tracks={catalog} api={api} page={page} message={msg} initial={settings} busy={busy} save={(values,delta)=>run(async()=>{
     const updated=await api('settings',{method:'PUT',body:JSON.stringify(values)})
     if(updated.activities.version!==settings.activities.version||values.api_key||JSON.stringify(updated.categories)!==JSON.stringify(settings.categories)||['osm_mode','osm_m','loop_m','reverse','route_places','sample_m','overpass'].some(k=>updated[k]!==settings[k]))await refresh(filter,applied,true)
+    if(updated.osm_mode==='online'&&draft.personal===outsideOSM)removeFilter('personal')
     if(applied.Aktivität&&!updated.activities.items.some(a=>a.id===applied.Aktivität))removeFilter('Aktivität')
     configure(updated);if(!point.trim()&&updated.radius!==settings.radius)setR(updated.radius)
     page.close(delta)
@@ -469,7 +482,7 @@ export default function App(){
   {point&&!valid&&<small role="alert">Koordinaten und Radius (0,1 bis 1000 km) prüfen.</small>}
   <button className="filter-toggle" type="button" aria-expanded={filtersOpen} aria-controls="filter-fields"
     onClick={()=>showFilters(!filtersOpen)}>Weitere Filter</button>
-  <div id="filter-fields" hidden={!filtersOpen}><Filters items={settings?.activities.items||[]} tracks={catalog} values={draft} set={setDraft}/></div>
+  <div id="filter-fields" hidden={!filtersOpen}><Filters localOSM={['local','hybrid'].includes(settings?.osm_mode)} items={settings?.activities.items||[]} tracks={catalog} values={draft} set={setDraft}/></div>
   {invalid&&<small role="alert">Bitte die Unter- und Obergrenzen prüfen.</small>}
   {hasSearch&&<button type="button" className="reset-search" onClick={resetSearch}>Zurücksetzen</button>}
   </fieldset>
@@ -501,7 +514,7 @@ export default function App(){
   {!busy&&!searching&&!list.length&&hasSearch&&<div className="no-results">
     <p>Keine passenden Tracks gefunden.</p><button disabled={!!editor} onClick={resetSearch}>Suche zurücksetzen</button>
   </div>}
-  <TourList {...{list,selected,open,current,legend,gains,link}} busy={busy||searching} showHeightBadges={heightFilterActive(applied)}/>
+  <TourList qualityFilter={applied.height} {...{list,selected,open,current,legend,gains,link}} busy={busy||searching} showHeightBadges={heightFilterActive(applied)}/>
   </aside>
   <section ref={section} data-expanded={!!active&&expanded}
     data-split={!!active&&beside&&!expanded&&!full&&!pick}
@@ -549,7 +562,7 @@ export default function App(){
   </MapContainer></>}</div>
   {active&&<Profile data={profile} towns={route?.towns} cursor={cursor}/>}
   {active?<DetailSplit key={active.id} {...{section,expanded,expand,dirty,beside,setBeside,widthShare,setWidthShare}}>
-    <Details deleteTrack={deleteTrack} searching={searching} waypoints={wp.panel} waypointItems={wp.assigned} catalog={catalog} profile={profile} openEditor={range=>visit('editor',{id:active.id,revision:active.revision,range})} locate={locateHeight} review={reviewHeight} manual={<ManualSearch key={active.id} id={active.id} settings={settings} data={route} api={api} reload={reloadRoute}/>} route={route} focus={focusSight} settings={settings} key={active.id+':'+active.revision} t={{...active,...details}} segments={segments} info={current(active)} busy={busy} editor={editor} dirty={dirty} setEditor={setEditor} save={()=>saveTrack()}/>
+    <Details qualityFilter={applied.height} deleteTrack={deleteTrack} searching={searching} waypoints={wp.panel} waypointItems={wp.assigned} catalog={catalog} profile={profile} openEditor={range=>visit('editor',{id:active.id,revision:active.revision,range})} locate={locateHeight} review={reviewCheck} manual={<ManualSearch key={active.id} id={active.id} settings={settings} data={route} api={api} reload={reloadRoute}/>} route={route} focus={focusSight} settings={settings} key={active.id+':'+active.revision} t={{...active,...details}} segments={segments} info={current(active)} busy={busy} editor={editor} dirty={dirty} setEditor={setEditor} save={()=>saveTrack()}/>
   </DetailSplit>:<p>{list.length?(preview.length?'Track auf der Karte oder in der Liste auswählen.':previewError?'Übersicht nicht verfügbar. Bitte Seite neu laden.':'Übersicht wird geladen …'):'Keine Tracks in der Auswahl.'}</p>}
   </section></main></div></>
 }

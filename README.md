@@ -28,7 +28,8 @@ Im Browser `http://<NAS-IP>:8094/gpx/` öffnen und **Importieren** wählen. Beim
 - Tracks mit Aktivität, Tourenform, Bewertung, Wetter, Schwierigkeit, Stichwörtern und Notizen ergänzen sowie nach diesen und weiteren Kriterien suchen und filtern.
 - Persönliche Wegpunkte auf der Karte anlegen, bearbeiten und mit eigenen Kategorien versehen. Nahe Wegpunkte finden, mehreren Tracks zuordnen und für jeden Besuch eine eigene Notiz hinterlegen. Ausgewählte Tracks als ZIP und aktuelle GPX-Kopien mit persönlichen Wegpunkten herunterladen.
 - Lokale OpenStreetMap-Regionen für Orte und Sehenswürdigkeiten installieren. Online-Dienste und Hintergrundkarte sind optional.
-- Höhenwerte korrigieren, Trackpunkte ergänzen oder verschieben und Tracks kürzen. Frühere Stände bleiben über den Bearbeitungsverlauf zugänglich.
+- Mit der [Trackprüfung](docs/BEDIENUNG.md#trackauffälligkeiten-prüfen) GPS-Ausreißer, Lücken sowie auffällige Höhen, Geschwindigkeiten und Aufzeichnungszeiten finden. Über die Filter auch die lokale OSM-Abdeckung prüfen.
+- Im [Trackeditor](docs/BEDIENUNG.md#track-bearbeiten) Punkte korrigieren, Aufzeichnungslücken schließen und [Tracks teilen](docs/BEDIENUNG.md#track-teilen). Auf Wunsch Geländehöhen von Mapzen über AWS für neue oder vorhandene Punkte übernehmen.
 - SQLite-Sicherungen und GPX-Exporte herunterladen oder auf dem NAS ablegen. Die SQLite-Sicherung umfasst auch die eigenen Angaben und persönlichen Wegpunkte. Ein Archiv lässt sich nach einer Prüfung vollständig wiederherstellen.
 
 Für den Betrieb ohne externe Abfragen die [Hinweise zu lokalen Daten](docs/OSM.md) beachten. Sicherungen enthalten persönliche Orts- und Zeitdaten. Eine Kopie außerhalb des NAS aufbewahren.

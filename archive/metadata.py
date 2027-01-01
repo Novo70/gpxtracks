@@ -4,8 +4,10 @@ import re
 
 from fastapi import HTTPException
 
+SPEED_DEFAULTS = {'0':15, '1':15, '2':90, '3':90, '4':35}
+
 DEFAULT = dict(version=0, default='', items=[
-    dict(id=str(i), name=name, icon=icon, color='#'+color, enabled=True, difficulty=i<5)
+    dict(id=str(i), name=name, icon=icon, color='#'+color, enabled=True, difficulty=i<5, max_speed=SPEED_DEFAULTS.get(str(i)))
     for i,(name,icon,color) in enumerate([
         ('Wandern','🥾','00786b'), ('Spaziergang','🚶','64820d'), ('Fahrradtour','🚲','1456b3'),
         ('Mountainbike','🚵','7545a5'), ('Laufen','🏃','af2358'), ('Autofahrt','🚗','a04707'),
@@ -19,7 +21,21 @@ FIELDS = {'Trackname','Aktivität','Tags','Wetter','Notizen',*OPTIONS}
 
 def catalogue(c):
     row = c.execute("SELECT wert FROM parameter WHERE name='activities'").fetchone()
-    return json.loads(row[0]) if row else DEFAULT
+    if not row:
+        return DEFAULT
+    data = json.loads(row[0])
+    # Older catalogues and backups predate speed limits. Explicit null disables checks.
+    if isinstance(data, dict) and isinstance(data.get('items'), list):
+        for item in data['items']:
+            if isinstance(item, dict) and isinstance(item.get('id'), str):
+                item.setdefault('max_speed', SPEED_DEFAULTS.get(item['id']))
+    return data
+
+
+def speed_limits(items):
+    limits = {item['id']:item['max_speed'] for item in items}
+    limits[None] = min((v for v in limits.values() if v is not None), default=None)
+    return limits
 
 
 def validate(data):
@@ -34,6 +50,9 @@ def validate(data):
                 or not re.fullmatch('#[a-fA-F0-9]{6}',a['color']) or not 1<=len(a['icon'].strip())<=12
                 or not isinstance(a['enabled'],bool) or not isinstance(a['difficulty'],bool)):
             raise ValueError('Symbol und Farbe der Aktivitäten prüfen.')
+        limit = a['max_speed']
+        if limit is not None and (type(limit) not in (int,float) or not 0 < limit < float('inf')):
+            raise ValueError('Höchstgeschwindigkeit muss positiv oder leer sein.')
         a['name'] = a['name'].strip()
         if not 1<=len(a['name'])<=60 or a['name'].casefold() in names:
             raise ValueError('Jede Aktivität braucht einen eindeutigen Namen (maximal 60 Zeichen).')

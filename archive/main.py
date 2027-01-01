@@ -36,7 +36,6 @@ async def lifespan(app):
     core.init()
     settings.init()
     local_osm.synchronize()
-    height_checks.init()
     events.record('System', 'Anwendung gestartet.')
     app.state.restore = restore.Session()
     app.state.active = 0
@@ -50,6 +49,7 @@ async def lifespan(app):
 
 
 def start_workers(app):
+    height_checks.init()
     app.state.stop = threading.Event()
     app.state.height_wake = threading.Event()
     regions.job.clear()

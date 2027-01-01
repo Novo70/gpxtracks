@@ -237,7 +237,12 @@ def _maintenance(c):
         reason TEXT NOT NULL, PRIMARY KEY(track_id,extractor))""")
 
 
-STEPS = (_legacy, _spatial, _maintenance)
+def _quality(c):
+    if 'quality' not in {row[1] for row in c.execute('PRAGMA table_info(height_check)')}:
+        c.execute('ALTER TABLE height_check ADD COLUMN quality TEXT')
+
+
+STEPS = (_legacy, _spatial, _maintenance, _quality)
 
 
 def check_version(c):

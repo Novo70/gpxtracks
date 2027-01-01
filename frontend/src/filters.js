@@ -1,3 +1,5 @@
+import {findings} from './trackQuality.js'
+
 const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase()
 export function tags(value){
   const unique=new Map()
@@ -12,12 +14,23 @@ export const hasFindings=c=>!!(c&&!c.failed&&(c.warnings||c.spikes||c.missing))
 
 export const heightFilterActive=f=>Boolean(f.height||f.unreviewed)
 
-export function matches(t,f,gain){
+export const outsideOSM='Tracks außerhalb installierter OSM-Regionen'
+
+// Unlike static personal filters, entering the coverage filter needs current
+// regional results even if neither the text nor the radius has changed.
+export const enteringCoverage=(draft,applied)=>draft.personal===outsideOSM&&applied.personal!==outsideOSM
+
+export function matches(t,f,gain,locations=t.locations){
+  if(f.personal===outsideOSM&&locations?.osm_outside!==true)return false
   if((f.gainMin||f.gainMax)&&(gain==null||f.gainMin&&gain<+f.gainMin||f.gainMax&&gain>+f.gainMax))return false
   const check=t.height_check
   if(heightFilterActive(f)){
-    if(!hasFindings(check)||f.unreviewed&&check.reviewed)return false
-    if(f.height&&f.height!=='all'&&!check[f.height])return false
+    const kind=f.height?.split(':')[0]
+    const any=!kind||kind==='all'
+    const height=hasFindings(check)&&(!f.unreviewed||!check.reviewed)&&
+      (any||kind==='elevation'||(['warnings','spikes','missing'].includes(kind)&&check[kind]))
+    if(!height&&!findings(t,f.height).some(item=>
+      (any||kind===item.kind)&&(!f.unreviewed||!item.reviewed)))return false
   }
   const day=t.start?.slice(0,10)
   if(f.from && (!day || day<f.from) || f.to && (!day || day>f.to))return false
@@ -26,6 +39,7 @@ export function matches(t,f,gain){
   if(f.rating&&+(m.Bewertung||0)<+f.rating)return false
   if(f.Tourenform&&f.Tourenform!==tour(t))return false
   if(f.Wetter&&!tags(m.Wetter).includes(f.Wetter))return false
+  if(f.personal==='Bearbeitete Tracks'&&!t.edited||f.personal==='Unbearbeitete Tracks'&&t.edited)return false
   if(f.personal==='Ohne Aktivität'&&m.Aktivität||f.personal==='Ohne Bewertung'&&m.Bewertung||
     f.personal==='Ohne eigenen Tracknamen'&&m.Trackname||f.personal==='Ohne eigene Angaben'&&Object.values(m).some(v=>v.trim())||
     f.personal==='Mit Notizen'&&!m.Notizen)return false

@@ -1,7 +1,7 @@
 import json
 from fastapi import APIRouter, HTTPException, Request
 from starlette.concurrency import run_in_threadpool
-from .. import height_checks, core, settings, elevation
+from .. import track_quality, height_checks, core, settings, elevation
 from .common import payload
 
 router = APIRouter()
@@ -28,6 +28,18 @@ async def review_heights(key:str,request:Request):
     if not isinstance(reviewed,bool):
         raise HTTPException(422,'Ungültiger Prüfstatus.')
     return await run_in_threadpool(height_checks.review,key,reviewed)
+
+
+@router.post('/api/tracks/{key}/quality-review')
+async def review_quality(key: str, request: Request):
+    try:
+        data = json.loads(await payload(request, 256))
+    except ValueError:
+        data = None
+    if (not isinstance(data, dict) or data.get('kind') not in track_quality.KINDS
+            or type(data.get('revision')) is not int or type(data.get('reviewed')) is not bool):
+        raise HTTPException(422, 'Ungültiger Prüfstatus.')
+    return await run_in_threadpool(track_quality.review, key, data['kind'], data['revision'], data['reviewed'])
 
 
 @router.get('/api/tracks/{key}/elevation')
